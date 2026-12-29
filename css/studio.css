@@ -121,3 +121,5 @@ progress{width:100%;height:10px;accent-color:var(--marker)}
 .st-cell.none span{background:var(--print);color:var(--ink);text-shadow:none;padding:6px 10px;border-radius:var(--r-control);max-width:94%;line-height:1.2}
 @media (max-width:379px){.st-name{visibility:hidden}.st-top{padding-right:8px}}
 .gripping,.gripping .st-cell,.gripping .st-text{touch-action:none}
+.st-tap{display:grid;grid-template-columns:repeat(auto-fill,56px);gap:10px 8px}.st-tap li{position:relative;box-shadow:0 0 0 1px var(--line)}
+.st-tap b{position:absolute;top:-6px;left:-6px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:grid;place-items:center;font-size:.8125rem;background:var(--marker);color:var(--on-marker)}

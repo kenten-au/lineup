@@ -1,0 +1,63 @@
+// Walks the real app in a browser with a simulated camera: first run, coaching, capture, feedback, layout, export, offline.
+// The three journeys don't depend on each other, so they run at the same time in separate browser profiles.
+// Run: npm install && npx playwright install chromium && npm run e2e
+import { chromium } from 'playwright';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
+const ROOT = path.resolve(import.meta.dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+// Served under /lineup/, the way GitHub Pages does it.
+const server = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/lineup\/?/, '/').replace(/\/$/, '/index.html')); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/lineup/`;
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const errors = [], outside = [], T = 12000;
+async function open(welcomed) {
+  const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, hasTouch: true, isMobile: true, permissions: ['camera'], acceptDownloads: true });
+  if (welcomed) await ctx.addInitScript(() => localStorage.getItem('lineup.settings') || localStorage.setItem('lineup.settings', '{"welcomed":true}'));
+  const page = await ctx.newPage(); page.setDefaultTimeout(T);
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); });
+  return page;
+}
+/** Steps inside one journey depend on each other, so a failure ends that journey only. */
+async function journey(name, steps) {
+  for (const [what, fn] of steps) { try { await fn(); console.log(`ok   ${name}: ${what}`); } catch (e) { console.error(`FAIL ${name}: ${what}\n${e.message}`); process.exitCode = 1; return; } }
+}
+const library = page => page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h }))); }; }; }));
+async function until(fn, what) { const end = Date.now() + T; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out waiting for ' + what); await new Promise(r => setTimeout(r, 150)); } }
+
+const [a, b, c] = await Promise.all([open(false), open(true), open(true)]);
+await Promise.all([
+  journey('shoot', [
+    ['first run asks what you want to do', async () => {
+      await a.goto(base); await a.getByRole('button', { name: 'Get started' }).click(); await a.getByText('Take better photos').click();
+      await until(async () => /#\/shoot/.test(a.url()) || (await a.getByRole('button', { name: 'Continue' }).isVisible() && (await a.getByRole('button', { name: 'Continue' }).click(), true)), 'the end of the introduction'); await a.waitForURL(/#\/shoot/);
+    }],
+    ['a shot style opens the camera and stores the photo', async () => {
+      await a.goto(base + '?a#/shot/landscape'); await a.getByText('Try this shot').click(); await a.getByRole('button', { name: /open camera/i }).click();
+      await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);
+      await a.getByRole('button', { name: /take (a )?photo|shutter/i }).first().click(); await a.waitForURL(/#\/photo\//);
+      const [p] = await library(a); assert.equal(p.source, 'camera'); assert.ok(p.w > 0 && p.size > 0);
+    }],
+    ['feedback appears after the shot', () => a.getByRole('button', { name: 'Keep it' }).waitFor()],
+  ]),
+  journey('create', [
+    ['imported photos keep every byte', async () => {
+      await b.goto(base + '#/photos'); const files = ['portrait', 'food', 'group', 'street'].map(n => path.join(ROOT, `assets/ref/${n}.jpg`));
+      const [chooser] = await Promise.all([b.waitForEvent('filechooser'), b.getByRole('button', { name: /import|add photos/i }).first().click()]); await chooser.setFiles(files);
+      const got = await until(async () => { const l = await library(b); return l.length === files.length && l; }, 'the import');
+      const order = (x, y) => x - y; assert.deepEqual(got.map(p => p.size).sort(order), files.map(f => fs.statSync(f).size).sort(order));
+    }],
+    ['a layout exports at Instagram size', async () => {
+      const ids = (await library(b)).map(p => p.id);
+      await b.goto(base + '?c#/create/new?photos=' + ids.join(',')); await b.getByRole('button', { name: 'Use this layout' }).click(); await b.waitForURL(/#\/create\/(?!new)/);
+      await b.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.shared = await Promise.all(d.files.map(async f => { const i = await createImageBitmap(f); return [f.name, i.width, i.height]; })); }; });
+      await b.getByRole('button', { name: /^save/i }).first().click(); await b.getByRole('button', { name: /save \d+ photos?/i }).click(); await b.waitForFunction(() => window.shared?.length);
+      for (const [name, w, h] of await b.evaluate(() => window.shared)) { assert.match(name, /^lineup-\d+/); assert.deepEqual([w, h], [1080, 1350]); }
+    }],
+  ]),
+  journey('screens', ['shoot', 'photos', 'create', 'learn', 'learn/golden-spiral', 'settings', 'shot/portrait'].map((r, n) => [r + ' opens', async () => {
+    await c.goto(base + `?s${n}#/${r}`); await c.locator('h1').first().waitFor(); assert.equal(await c.getByText("This screen didn't open").count(), 0);
+  }])),
+]);
+await journey('whole app', [['no errors in the console', () => assert.deepEqual(errors, [])], ['nothing is sent to any other site', () => assert.deepEqual(outside, [])]]);
+await browser.close(); server.close();

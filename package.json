@@ -1,0 +1,13 @@
+{
+  "name": "lineup",
+  "private": true,
+  "type": "module",
+  "description": "Photo coaching while you shoot, and layouts for Instagram. The app itself has no dependencies or build step; this file only runs the tests.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "node tests/e2e.mjs",
+    "refresh-offline": "node tests/content.test.mjs --write"
+  },
+  "devDependencies": { "playwright": "^1.66.1" }
+}

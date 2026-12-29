@@ -4,7 +4,7 @@ import { makeCanvas, context, toBlob, asFile, saveFiles } from '../images.js';
 import { getPhoto, current } from '../store.js';
 import { settings } from '../settings.js';
 import { RATIOS, slidesOf, slideCount, rects, photoRect, place } from './templates.js';
-import { paintFull, loadType } from './render.js';
+import { paintFull, loadType, mini, release } from './render.js';
 
 export const exportSize = (ratio, width = 1080) => { const r = RATIOS[ratio], k = Math.min(width / r.w, Math.sqrt(16e6 / (r.w * r.h))); return { W: Math.round(r.w * k), H: Math.round(r.h * k) }; };
 export async function renderSlide(doc, i, { width = 1080, type = 'image/jpeg', onMissing } = {}) {
@@ -41,7 +41,7 @@ export function openExport(doc, bank, onCaption) {
     const btns = batches.map((b, i) => h('button', { type: 'button', class: 'btn primary wide', dataset: { save: i }, onclick: async e => {
       const el = e.currentTarget; let r; try { r = await saveFiles(b); } catch (err) { toast(err.message); return; }
       if (r === 'cancelled' || dead) return; if (!el.dataset.done) { el.dataset.done = 1; left--; } el.classList.remove('primary'); el.replaceChildren(icon('check'), batches.length > 1 ? `Saved ${i * 10 + 1} to ${i * 10 + b.length}` : 'Saved');
-      if (!left) { s.close(); howTo(doc, total, onCaption); }
+      if (!left) { s.close(); howTo(doc, total, onCaption, bank); }
     } }, icon('download'), batches.length > 1 ? `Save photos ${i * 10 + 1} to ${i * 10 + b.length}` : `Save ${plural(b.length, 'photo')}`));
     // Photos that vanished or can't be opened since the editor loaded: say so before anything is saved.
     const lost = miss.size ? h('p', { class: 'st-warn small', role: 'status' }, icon('triangle-alert'), h('span', {}, `A photo on slide ${[...miss].join(', ')} could not be opened, so its space is blank. Go back and replace it.`)) : '';
@@ -54,10 +54,12 @@ export function captionField(doc, onCaption) {
   const cap = h('textarea', { rows: 4, value: doc.caption || '', placeholder: 'Where was this? What was happening?', oninput: () => { doc.caption = cap.value; onCaption?.(); } });
   return [h('label', { class: 'field' }, h('span', {}, 'Caption'), cap), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(cap.value); toast('Caption copied'); } catch { cap.select(); toast('Press and hold the text to copy it'); } } }, icon('copy'), 'Copy caption'), h('span', { class: 'quiet small' }, 'Saved with this draft.'))];
 }
-export function howTo(doc, total, onCaption) {
-  const split = doc.mode === 'split', story = doc.ratio === '9:16';
-  const steps = split ? ['This adds 3 posts to your followers\' feeds, one after another.', 'Post photo 3 first, then photo 2, then photo 1.', 'On your profile they line up as one wide picture. Your next posts will shift it unless you post three at a time.']
-    : story ? ['Open Instagram, start a story and choose the photos in order.', 'Pinch out if Instagram zooms in, so nothing is cut off.']
-      : ['Open Instagram and start a new post.', total > 1 ? `Tap Select, then choose the ${total} photos in order, starting with lineup-01.` : 'Choose the photo.', `Tap the crop button and pick ${doc.ratio} (or Original), so nothing is cut off.`, 'Add your caption and share.'];
-  sheet('How to post it', h('ol', { class: 'st-steps' }, steps.map(t => h('li', {}, t))), ...captionField(doc, onCaption));
+export function howTo(doc, total, onCaption, bank) {
+  // A phone's photo picker shows no file names, so show the slides themselves, numbered in the order to tap them.
+  const split = doc.mode === 'split', story = doc.ratio === '9:16', phone = matchMedia('(pointer:coarse)').matches, all = slidesOf(doc); if (split) all.reverse();
+  const order = phone && total > 1 ? h('ol', { class: 'st-tap', 'aria-label': 'Order to choose them in' }, all.map((x, i) => h('li', {}, mini(x.section, x.part, RATIOS[doc.ratio], 56, bank), h('b', {}, i + 1)))) : null;
+  const steps = split ? ['This adds 3 posts to your followers\' feeds, one after another.', phone ? 'Post them one at a time, in the order shown here. The right side goes first.' : 'Post lineup-03 first, then lineup-02, then lineup-01.', 'On your profile they line up as one wide picture. Your next posts will shift it unless you post three at a time.']
+    : story ? ['Open Instagram, start a story and ' + (total === 1 ? 'choose the photo.' : phone ? 'tap the photos in the order shown here.' : 'choose the photos in order, starting with lineup-01.'), 'Pinch out if Instagram zooms in, so nothing is cut off.']
+      : ['Open Instagram and start a new post.', total > 1 ? phone ? `Tap Select, then tap the ${total} photos in the order shown here.` : `Tap Select, then choose the ${total} photos in order, starting with lineup-01.` : 'Choose the photo.', `Tap the crop button and pick ${doc.ratio} (or Original), so nothing is cut off.`, 'Add your caption and share.'];
+  const s = sheet('How to post it', order, h('ol', { class: 'st-steps' }, steps.map(t => h('li', {}, t))), ...captionField(doc, onCaption)); s.closed.then(() => release(s.el));
 }

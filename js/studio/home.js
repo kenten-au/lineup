@@ -14,8 +14,20 @@ export async function importFiles(files, onStep) {
   if (bad) toast(`${plural(bad, 'file')} could not be opened as a photo`);
   return recs.sort((a, b) => timeOf(a) - timeOf(b)).map(r => r.id);
 }
+/** Is the library empty? Known before the tap, because iPhone opens its photo picker only straight from one. null = not sure. */
+let empty = null, checks = 0;
+async function checkLibrary() { const id = ++checks; empty = null; try { const n = (await listPhotos()).length; if (id === checks) empty = n === 0; } catch { /* the sheet still works */ } }
+// Wait for a long import to finish instead of reading the whole library after every photo.
+let soon = 0; addEventListener('library', () => { empty = null; checks++; clearTimeout(soon); soon = setTimeout(checkLibrary, 400); }); checkLibrary();
+/** Nothing in Lineup yet, so go straight to the phone's own photos. */
+async function fromDevice(max, multiple) {
+  const files = await pickImages({ multiple }); if (!files.length) return [];
+  const note = h('p', { 'aria-live': 'polite' }, 'Adding your photos'), s = sheet('Adding photos', h('div', { class: 'row' }, h('span', { class: 'busy' }), note));
+  try { if (files.length > max) toast(`Took the first ${max} photos`); return await importFiles(files.slice(0, max), (i, n) => { note.textContent = `Adding photo ${i} of ${n}`; }); } finally { s.close(); }
+}
 /** Choose photos from Lineup or from the device. Resolves to ids in the order tapped (empty when closed). */
 export async function choosePhotos({ max = MAX_PHOTOS, title = 'Choose photos', single = false, min = 1, hint = '' } = {}) {
+  if (empty) return fromDevice(single ? 1 : max, !single);   // before any await, or iPhone blocks the picker
   const all = (await listPhotos()).sort((a, b) => timeOf(b) - timeOf(a)), picked = [], urls = []; let result = [], s;
   if (single) max = 1;
   const go1 = h('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => { result = picked.slice(); s.close(); } }, 'Choose photos'), tiles = new Map();
