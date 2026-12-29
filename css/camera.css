@@ -37,7 +37,7 @@ body.cam-on main{min-height:0}
 .cam-zoom button[aria-pressed=true]{background:#2A2F33;color:var(--marker);font-weight:740}
 .cam-ref{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 0;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-ref img{width:38px;height:48px;object-fit:cover;border-radius:var(--r-print)}.cam-ref[aria-pressed=true] img{outline:3px solid var(--marker)}
-.cam-controls{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr)) auto repeat(2,minmax(44px,1fr));align-items:center;justify-items:center;padding:4px 10px 12px;max-width:480px;margin:auto}
+.cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));align-items:center;justify-items:center;padding:4px 10px 12px;max-width:480px;margin:auto}
 .cam-slot{width:48px;height:48px}.cam-thumb{display:block;width:48px;height:48px;border-radius:var(--r-print);overflow:hidden;outline:2px solid #fff}.cam-thumb img{width:100%;height:100%;object-fit:cover}
 .cam-shutter{width:76px;height:76px;padding:5px;border:4px solid #fff;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation;transition:border-color .2s}
 .cam-shutter i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s,background .2s}
@@ -52,7 +52,8 @@ body.cam-on main{min-height:0}
 .cam-thanks{position:absolute;inset:0;z-index:2;background:#000;display:grid;align-content:center;justify-items:center;gap:14px;padding:calc(var(--safe-t) + 16px) 20px calc(var(--safe-b) + 20px);text-align:center;overflow:auto}
 .cam-thanks img{max-height:42dvh;max-width:80%;border-radius:var(--r-print)}.cam-thanks .stack{width:min(100%,360px)}.cam-big{font-size:1.375rem;font-weight:600}
 /* Briefing, setup and problems */
-.cam-panel{grid-area:1/1/-1/-1;overflow:auto;width:min(100%,520px);margin:0 auto;padding:4px 20px 28px;display:grid;align-content:start;gap:18px}
+.cam-panel{grid-area:1/1/-1/-1;grid-auto-rows:max-content;overflow:auto;width:min(100%,520px);margin:0 auto;padding:4px 20px 28px;display:grid;align-content:start;gap:18px}
+.cam-brief{min-height:100%;grid-template-rows:auto auto auto 1fr auto auto}.cam-brief .cam-tip{align-self:start}
 .cam-panel-top{margin:0 -12px;min-height:44px}
 .cam-ol{display:grid;gap:12px;counter-reset:n}.cam-ol li{counter-increment:n;display:grid;grid-template-columns:1.6em 1fr;font-size:1.0625rem}.cam-ol li::before{content:counter(n);font-weight:740}
 .cam .cam-ol li::before{color:var(--marker)}
@@ -63,18 +64,19 @@ body.cam-on main{min-height:0}
 /* While the camera is open, short messages sit above the shutter instead of over it */
 body.cam-on #toasts{bottom:calc(var(--safe-b) + 164px)}
 @media (orientation:portrait) and (max-height:620px){
-  .cam-say{font-size:1rem;min-height:44px}.cam-tray{height:46px}.cam-controls{padding-block:0 6px}.cam-shutter{width:64px;height:64px}
+  .cam-say{font-size:1rem;min-height:44px}.cam-tray{height:46px}.cam-ref,.cam-ref img{height:42px}.cam-controls{padding-block:0 6px}.cam-shutter{width:64px;height:64px}
   .cam-handoff .cam-say{font-size:1.3rem;min-height:56px}.cam-handoff .cam-shutter{width:80px;height:80px}
 }
 @media (orientation:landscape){
-  .cam{grid-template:"tools stage say" minmax(0,1fr) "tools stage side" auto/60px minmax(0,1fr) clamp(172px,27vw,340px)}
+  .cam{grid-template:"tools stage say" minmax(0,1fr) "tools stage side" auto/60px minmax(0,1fr) clamp(196px,27vw,340px)}
   .cam-tools{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 2px}
   .cam-say{font-size:1.15rem;padding:10px 12px}
   .cam-tray{padding:0 8px;height:52px}.cam-zoom{gap:0}
-  .cam-controls{grid-template:"s s s s" auto "a b c d" auto/repeat(4,1fr);gap:6px 0;padding:0 8px 8px}
+  .cam-controls{grid-template:"s s s s" auto "a b c d" auto/1fr 1fr 1fr 1fr;gap:6px 0;padding:0 8px 8px}
   .cam-controls .cam-shutter{grid-area:s}
   .cam-handoff .cam-controls{grid-template:"s s" auto "a c" auto/1fr 1fr}.cam-likethis img{height:44px;width:36px}
   body.cam-on #toasts{bottom:calc(var(--safe-b) + 12px)}
   .cam-thanks img{max-height:34dvh}
 }
 @media (orientation:landscape) and (max-height:360px){.cam-tool{height:42px}.cam-tools{gap:0}.cam-shutter,.cam-handoff .cam-shutter{width:64px;height:64px}.cam-say,.cam-handoff .cam-say{font-size:1rem}}
+.cam .chip,.cam .chip svg{flex:none}

@@ -60,7 +60,7 @@ body.immersive .tabs{display:none} body.immersive main{padding:0}
 .row{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap} .stack{display:grid;gap:var(--s4)} .stack.tight{gap:var(--s2)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--s4)*-1);padding:4px var(--s4)} .chips::-webkit-scrollbar{display:none}
 .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--print);white-space:nowrap;font-weight:560;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.chip svg{width:18px;height:18px} .chip[aria-pressed=true],.chip[aria-current=true]{border-color:var(--marker);background:var(--marker);color:var(--on-marker)}
+.chip svg{width:18px;height:18px;flex:none} .chip[aria-pressed=true],.chip[aria-current=true]{border-color:var(--marker);background:var(--marker);color:var(--on-marker)}
 .field{display:grid;gap:6px}.field>span{font-weight:600}
 input[type=text],select,textarea{min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:var(--r-control);background:var(--print);width:100%;font-size:16px}
 input[type=range]{width:100%;height:44px;accent-color:var(--marker)}

@@ -111,7 +111,8 @@ function crisp({ l, w, h }) {
   const varc = sq / n - (sum / n) ** 2;
   return varc < .0006 ? null : clamp(Math.sqrt(edge / n / varc) / 1.6);
 }
-/** box: {x,y,w,h} as fractions, for example a face. `subject` is the brightness inside it, `sharpness` is measured there too. */
+/** box: {x,y,w,h} as fractions, for example a face. `subject` is the brightness inside it, `sharpness` is measured there too.
+ *  Sharpness guide, from the reference photos: sharp ones score .27 to .86, the same photos blurred score under .1. */
 export function measure(source, box) {
   const [sw, sh] = sizeOf(source), none = { brightness: .5, contrast: 0, clippedLight: 0, clippedDark: 0, sharpness: 0, subject: null };
   if (!sw || !sh || (isVideo(source) && source.readyState < 2)) return none;
