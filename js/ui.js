@@ -43,7 +43,7 @@ export function toast(message, { action, onAction, ms = 3200 } = {}) {
 }
 /** const s = sheet('Title', content); s.close(); s.closed is a promise. */
 export function sheet(title, ...content) {
-  const d = h('dialog', { class: 'sheet', 'aria-label': title });
+  const d = h('dialog', { class: 'sheet', 'aria-label': title, tabindex: '-1', autofocus: true });
   const close = () => d.open && d.close();
   d.append(h('div', { class: 'sheet-in' }, h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('x', 'Close', close)), ...content));
   d.addEventListener('click', e => { if (e.target === d) close(); });
