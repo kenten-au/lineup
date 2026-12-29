@@ -1,0 +1,56 @@
+// One kind of photo: see the guide on a real example, then how to take it.
+import { h, icon, iconBtn, go, pickImages, toast } from '../ui.js';
+import { imageSize } from '../images.js';
+import { styleById } from '../data/styles.js';
+import { principleById } from '../data/principles.js';
+import { load, LOOK, OVERLAYS, flipFor, lastShot, rememberShot, cameraURL, back, refFor } from './common.js';
+
+const FLASH = { avoid: ['zap-off', 'Leave flash off'], helps: ['zap', 'Flash can help'], 'close-only': ['zap', 'Flash only up close'] };
+export async function render(root, { id }) {
+  const s = styleById(id);
+  if (!s) return go('#/shoot');
+  const last = lastShot(), kept = last?.id === id && s.overlays.includes(last.overlay);
+  let guide = kept ? last.overlay : s.overlays[0], flip, url;
+  const p = await load(s.ref, { whole: true, eager: true, animate: true, circle: true, guide, flip: kept ? last.flip : undefined });
+  flip = kept ? last.flip || 0 : flipFor(guide, p.ref.focus);
+
+  const look = h('p', { class: 'gd-look', 'aria-live': 'polite' }), tryIt = h('a', { class: 'btn primary wide', onclick: () => rememberShot({ id, overlay: guide, flip }) }, icon('camera'), 'Try this shot');
+  const turn = h('button', { type: 'button', class: 'btn plain gd-turn', onclick: () => { flip = (flip + 1) % (OVERLAYS[guide].flips || 1); set(); } }, icon('rotate-cw'), 'Turn the guide');
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide on the photo' }, [...s.overlays, null].map(o => h('button', { type: 'button', class: 'chip', dataset: { o: o || '' }, onclick: () => { guide = o; flip = o ? flipFor(o, p.ref.focus) : 0; set(); } }, o ? OVERLAYS[o].short : 'Photo only')));
+  const again = iconBtn('pencil', 'Draw the guide again', () => p.replay(), { class: 'icon-btn gd-replay' });
+  p.el.append(again);
+  const words = () => {
+    for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.o === (guide || '')));
+    look.textContent = guide ? LOOK[guide] : 'Look at the whole photo first. Where does your eye go?';
+    again.hidden = !guide; turn.hidden = !(OVERLAYS[guide]?.flips > 1);
+    tryIt.href = cameraURL(id, { overlay: guide, flip });
+  };
+  const set = () => { p.show(guide, flip); words(); };
+  words();
+
+  const credit = h('p', { class: 'quiet small gd-credit' }, p.ref.author ? `Photo: ${p.ref.author}` : null);
+  const own = h('button', { type: 'button', class: 'btn plain gd-own', onclick: async () => {
+    if (url) { URL.revokeObjectURL(url); url = null; p.use({ ...(await refFor(s.ref)), id: s.ref }); own.lastChild.textContent = 'See the guides on my own photo'; credit.hidden = false; return; }
+    const [f] = await pickImages({ multiple: false }); if (!f) return;
+    try {
+      const { w, h: hh } = await imageSize(f); url = URL.createObjectURL(f);
+      p.use({ src: url, w, h: hh, focus: [.5, .5], alt: 'Your own photo', id: s.ref }); own.lastChild.textContent = 'Go back to the example photo'; credit.hidden = true;
+    } catch { toast('That photo could not be opened. Try a different one.'); }
+  } }, icon('image-plus'), h('span', {}, 'See the guides on my own photo'));
+
+  const [fi, ft] = FLASH[s.flash] || FLASH.avoid;
+  root.append(h('div', { class: 'page gd-shot' },
+    h('header', { class: 'page-head' }, back('#/shoot', 'Back to all shots'), h('h1', {}, s.name)),
+    h('div', { class: 'gd-cols' },
+      h('div', { class: 'gd-stage' },
+        h('div', { class: 'gd-hero' }, p.el),
+        chips, look, h('div', { class: 'row gd-tools' }, turn, own), credit),
+      h('div', { class: 'gd-body' },
+        h('section', {}, h('h2', {}, 'Why it works'), h('p', {}, s.why)),
+        h('section', {}, h('h2', {}, 'How to take it'), h('ol', { class: 'gd-steps' }, s.steps.map(t => h('li', {}, t)))),
+        h('section', {}, h('h2', {}, 'Easy mistakes'), h('ul', { class: 'gd-list' }, s.mistakes.map(t => h('li', {}, t)))),
+        h('section', {}, h('h2', {}, 'Light and flash'), h('p', { class: 'gd-flash' }, icon(fi), h('span', {}, h('strong', {}, ft + '. '), s.flashTip))),
+        h('section', {}, h('h2', {}, 'Ideas behind this shot'), h('ul', { class: 'gd-links' }, s.principles.map(principleById).filter(Boolean).map(x => h('li', {}, h('a', { href: '#/learn/' + x.id }, h('span', {}, h('strong', {}, x.name), h('span', { class: 'quiet small' }, x.line)), icon('chevron-right')))))))),
+    h('div', { class: 'gd-dock' }, tryIt)));
+  return () => { p.stop(); if (url) URL.revokeObjectURL(url); };
+}

@@ -50,9 +50,11 @@ route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => hadWorker && toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 12000 });
+    if (reg.waiting) offer(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
-      w?.addEventListener('statechange', () => { if (w.state === 'installed' && hadWorker) toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 12000 }); });
+      w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
     });
   }).catch(e => console.warn('Offline mode unavailable', e));
   let reloading = false;

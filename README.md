@@ -1,0 +1,75 @@
+# Lineup
+
+A web app that helps beginners take better photos. It draws guides on the camera, says what to do next in plain words, and lets you arrange the results into Instagram posts. Plain HTML, CSS and JavaScript: no account, no server, no build step.
+
+## Who it is for
+
+- **People who want to take better photos.** Pick a kind of photo, see a guide on a real example, then try it.
+- **People who want good photos of themselves.** Set up the shot, hand over the phone, and Lineup tells the other person what to do.
+- **People making Instagram posts.** Arrange photos into posts and slides. This also works well on a desktop.
+
+## Run it on your computer
+
+```sh
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000>. Opening `index.html` directly will not work, because the app uses JavaScript modules.
+
+Cameras only work on `https://` or `localhost`. To use a phone's camera, publish the app first.
+
+## Publish on GitHub Pages
+
+1. Run `node tests/content.test.mjs --write`. This updates the offline file list and version in `sw.js`. Do it after every change, or people keep seeing the old version.
+2. Push the project to a GitHub repository.
+3. In the repository, open Settings, then Pages. Choose "Deploy from a branch", your main branch and the root folder.
+4. Open the address GitHub shows, on your phone.
+
+All paths are relative, so it works from `https://name.github.io/repository/`.
+
+## Privacy
+
+Photos and layouts are stored in your browser, on your device. The app only loads its own files, and the content security policy in `index.html` blocks requests to other sites. GitHub, as the host, can see that the page was visited, as with any website.
+
+A browser can clear stored data when space runs low or a site isn't used for a while. Save the photos you want to keep to your phone.
+
+## What depends on the phone
+
+| | iPhone (Safari) | Android (Chrome) |
+|---|---|---|
+| Camera permission | May be asked again each time, including in the Home Screen version | Usually remembered |
+| Install | Share, then Add to Home Screen | Browser menu, then Install or Add to Home screen |
+| Home Screen storage | Separate from Safari's, so photos don't carry over | Shared with Chrome |
+| Flash, lenses and photo size | Limited to what Safari offers web pages | Varies by phone and browser |
+| Saving | Share sheet, then Save Image | Share sheet or Downloads |
+
+A web page can't use Night mode, Portrait mode or the other processing in the phone's own camera app. You can take those photos there and import them.
+
+## Test
+
+```sh
+node --test tests/content.test.mjs
+```
+
+This checks that the offline list is complete and that every style, idea, guide, icon and example photo exists. Camera behaviour, permission prompts and saving need a check on a real phone.
+
+## Project map
+
+| Path | What it holds |
+|---|---|
+| `js/main.js` | Routes and tabs |
+| `js/overlays.js` | The guide shapes |
+| `js/data/` | Styles, ideas and example photo loading |
+| `js/guide/` | Welcome, Shoot, Learn and Settings |
+| `js/camera/`, `js/vision.js` | Camera and live coaching |
+| `js/photos/` | Library and feedback after a shot |
+| `js/studio/` | Post and slide layouts |
+| `sw.js` | Offline support |
+| `docs/ARCHITECTURE.md` | Rules and contracts between the parts |
+
+## Credits
+
+- Icons: [Lucide](https://lucide.dev), ISC licence
+- Typeface: Archivo, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Archivo.txt`)
+- Face and object detection: MediaPipe, Apache License 2.0 (`vendor/mediapipe/LICENSE`)
+- Example photos: authors, licences and sources are in `assets/ref/refs.json` and in the app under Settings, Credits
