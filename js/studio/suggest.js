@@ -1,11 +1,11 @@
 // Turns a set of photos into whole posts. Pure: no DOM.
-import { MAX_SLIDES, COLLAGE_COUNT, RATIOS, makeSection, orientation, ratioOf, cropLoss, slideCount, takes, layoutsFor } from './templates.js';
+import { MAX_SLIDES, COLLAGE_COUNT, RATIOS, makeSection, orientation, ratioOf, shapeLoss, slideCount, takes, layoutsFor, timeOf } from './templates.js';
 
 /** The best layout for 1 to 20 photos on one slide: the one that hides least. */
 export function bestLayout(photos, ratio) {
   const n = photos.length; if (n === 1) return 'single'; if (n === 20) return 'contact20'; if (n === 9) return 'contact9';
   const R = RATIOS[ratio].h / RATIOS[ratio].w, byId = Object.fromEntries(photos.map(p => [p.id, p]));
-  const loss = id => { const s = makeSection(id, photos, ratio); return s.cells.reduce((t, c) => t + cropLoss(ratioOf(byId[c.photo]), c.w / (c.h * R)), 0) / n; };
+  const loss = id => { const s = makeSection(id, photos, ratio); return s.cells.reduce((t, c) => t + shapeLoss(byId[c.photo], c.w / (c.h * R)), 0) / n; };
   let best = 'rows', low = loss('rows') + (n <= 6 ? .08 : 0);
   if (n <= 6) for (const id of layoutsFor(n)) { if (['rows', 'stack3', 'polaroid', 'film', 'cols3', 'strip', 'center5'].includes(id)) continue; const l = loss(id); if (l < low) { low = l; best = id; } }
   return best;
@@ -13,19 +13,49 @@ export function bestLayout(photos, ratio) {
 const pack = (photos, ratio) => makeSection(bestLayout(photos, ratio), photos, ratio);
 const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 export const slideRange = n => ({ min: Math.max(1, Math.ceil(n / 20)), max: Math.min(MAX_SLIDES, Math.max(1, n)) });
-/** How many photos go on each slide: a full first photo, then a changing rhythm, and a quiet last slide. */
+/** How many photos go on each slide: one strong opener, an even middle, one quiet closer. */
 export function spread(n, slides) {
-  const { min, max } = slideRange(n), s = Math.min(max, Math.max(min, slides)), counts = Array(s).fill(1), W = [4, 2, 9, 3, 1, 6, 2, 4];
-  const fixed = i => s > 1 && (i === 0 || (s > 3 && i === s - 1));
-  const cap = i => 20, open = counts.map((_, i) => i).filter(i => !fixed(i));
-  let left = n - s; const room = open.length * 19, pool = left > room ? counts.map((_, i) => i) : open;
-  while (left > 0) { let pick = -1, need = Infinity; for (const i of pool) { if (counts[i] >= cap(i)) continue; const v = counts[i] / W[i % W.length]; if (v < need) { need = v; pick = i; } } counts[pick]++; left--; }
-  return counts;
+  const { min, max } = slideRange(n), s = Math.min(max, Math.max(min, slides)); if (s === 1) return [n];
+  const ends = s > 3 ? 2 : 1, m = s - ends, inner = Math.min(n - ends, m * 20), extra = inner % m, base = Math.floor(inner / m);
+  const mid = Array.from({ length: m }, (_, i) => base + Math.floor((i + 1) * extra / m) - Math.floor(i * extra / m));
+  // Only when the middle is full at 20 each do the first and last slides take more.
+  const left = n - ends - inner, last = ends === 2 ? Math.floor(left / 2) : 0;
+  return [1 + left - last, ...mid, ...(ends === 2 ? [1 + last] : [])];
 }
 /** Mix layouts over a chosen number of slides, in the order given. */
 export function mix(photos, slides, ratio = '4:5') { let at = 0; return spread(photos.length, slides).map(c => pack(photos.slice(at, at += c), ratio)); }
 /** A calm number of slides for this many photos. */
 export const goodSlides = n => { const { min, max } = slideRange(n); return Math.max(min, Math.min(max, n <= 4 ? n : Math.round(2 + Math.sqrt(n) * 1.05))); };
+
+/** For browsing before any photos are chosen: how many photos each one suits and when to use it. */
+export const GALLERY = [
+  { name: 'A few photos', ids: ['each', 'matte', 'grid', 'magazine', 'stack3', 'strip', 'polaroid'] },
+  { name: 'A lot of photos', ids: ['mix', 'collage', 'hero', 'film', 'contact9', 'marked', 'contact20'] },
+  { name: 'One wide photo', ids: ['pano'] },
+  { name: 'Stories', ids: ['story'] },
+  { name: 'Profile grid', ids: ['split'] },
+];
+export const SUITS = {
+  each: { min: 1, max: 20, show: 3, when: 'When every photo is strong enough to stand alone.' },
+  matte: { min: 1, max: 20, show: 3, when: 'When you mix tall and wide photos and want nothing cropped.' },
+  grid: { min: 2, max: 60, show: 5, when: 'When a few photos belong together on one slide.' },
+  magazine: { min: 4, max: 60, show: 4, when: 'When one wide photo sets the scene for three details.' },
+  stack3: { min: 3, max: 60, show: 3, when: 'When your photos are wide and you want them to stay wide.' },
+  strip: { min: 5, max: 60, show: 5, when: 'When there is one big moment and small ones around it.' },
+  polaroid: { min: 3, max: 60, show: 5, when: 'For friends, parties and days out.' },
+  mix: { min: 5, max: 60, show: 14, when: 'For a whole trip or day, without choosing favorites first.' },
+  collage: { min: 7, max: 60, show: 9, when: 'When you want people to keep swiping.' },
+  hero: { min: 5, max: 60, show: 9, when: 'When one photo should stop people before the rest.' },
+  film: { min: 4, max: 60, show: 5, when: 'When the order things happened in matters.' },
+  contact9: { min: 9, max: 60, show: 18, when: 'When small photos look better as a set.' },
+  marked: { min: 12, max: 60, show: 12, when: 'To show all your tries, then the one you picked.' },
+  contact20: { min: 20, max: 60, show: 40, when: 'When you want to share nearly everything.' },
+  pano: { min: 1, max: 16, show: 1, when: 'For a view that is too wide for one slide.' },
+  story: { min: 2, max: 60, show: 5, when: 'To put a few photos on one story screen.' },
+  split: { min: 1, max: 60, show: 1, when: 'To spread one picture over three posts on your profile.' },
+};
+/** Plain words for how many photos it takes. */
+export const suits = id => { const { min, max } = SUITS[id]; return id === 'split' || id === 'pano' ? '1 wide photo' : max >= 60 ? `${min} or more photos` : `${min} to ${max} photos`; };
 
 export const POSTS = {
   mix: { name: 'Mixed story', make: (p, r, s) => mix(p, s || goodSlides(p.length), r) },
@@ -58,7 +88,7 @@ export function suggest(photos, { limit = 12 } = {}) {
   const wide = photos.filter(p => orientation(p) === 'wide').length, tall = photos.filter(p => orientation(p) === 'tall').length, most = Math.max(...photos.map(ratioOf)), mixed = wide > 0 && tall > 0;
   const all = wide === n ? 'wide' : tall === n ? 'tall' : '';
   const c = [
-    n >= 5 && ['mix', n > 9 ? 100 : 74, `All ${n} photos in ${goodSlides(n)} slides: one full photo first, then smaller sets.`],
+    n >= 5 && ['mix', n > 9 ? 100 : 74, `All ${n} photos in ${goodSlides(n)} slides: one full photo first, even sets in the middle, one to finish.`],
     ['each', n === 1 ? 90 : n <= 6 ? 80 : n <= 10 ? 60 : 25, n === 1 ? 'One photo, as large as it can be.' : `${all === 'tall' ? 'Your photos are all tall, so they fill the screen.' : 'Every photo gets a full slide.'} Good when each one is strong.`],
     ['matte', mixed ? 85 : 45, mixed ? 'You have tall and wide photos. Nothing gets cropped here.' : 'Shows the whole photo with a calm border.'],
     n >= 5 && ['hero', 78, 'Your first photo stops people. The rest sit four to a slide.'],
@@ -80,7 +110,7 @@ export function suggest(photos, { limit = 12 } = {}) {
 }
 /** An order for beginners, with the reason for each place. Uses only facts we have: favourites, shape and time. */
 export function orderHelp(photos) {
-  const left = photos.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), out = [];
+  const left = photos.slice().sort((a, b) => timeOf(a) - timeOf(b)), out = [];
   const take = (i, role, why) => { if (i >= 0 && left.length) out.push({ photo: left.splice(i, 1)[0], role, why }); };
   if (!left.length) return out;
   const fav = left.findIndex(p => p.favorite);

@@ -8,7 +8,10 @@ export const TYPE = {
   wide: { name: 'Wide', font: s => `expanded 640 ${s}px Archivo, sans-serif`, line: 1.18 },
   plain: { name: 'Plain', font: s => `normal 450 ${s}px Archivo, sans-serif`, line: 1.3 },
 };
-export const loadType = () => Promise.all(Object.values(TYPE).map(t => document.fonts.load(t.font(40), 'Aa')));
+/** Never rejects: if the typeface can't load, the system one is used everywhere. */
+export const loadType = () => Promise.all(Object.values(TYPE).map(t => document.fonts.load(t.font(40), 'Aa').catch(() => [])));
+/** Hand canvas memory back at once. iPhone has a small limit and is slow to clean up by itself. */
+export const release = el => el.querySelectorAll('canvas').forEach(c => { c.width = c.height = 0; });
 const pen = makeCanvas(4, 4).getContext('2d');
 /** Wrap text and measure its box. x is in slide widths, y in slide heights, size in slide widths. */
 export function textBox(t, W, H) {
@@ -25,7 +28,7 @@ function blurred(img, w, h) {
   const k = 40 / Math.max(w, h), a = makeCanvas(Math.max(6, w * k), Math.max(6, h * k)); let g = context(a);
   const p = place({ turn: 0, cx: .5, cy: .5, zoom: 1.15, fit: 'cover' }, img.naturalWidth || img.width, img.naturalHeight || img.height, a.width, a.height);
   g.imageSmoothingQuality = 'high'; g.drawImage(img, p.dx, p.dy, p.dw, p.dh);
-  let c = a; for (const f of [.25, 2, 2, 2, 2]) { const n = makeCanvas(Math.max(3, c.width * f), Math.max(3, c.height * f)); g = context(n); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  let c = a; for (const f of [.25, 2, 2, 2, 2]) { const n = makeCanvas(Math.max(3, c.width * f), Math.max(3, c.height * f)); g = context(n); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c.width = 0; c = n; }
   return c;
 }
 function paintPhoto(g, c, r, img, radius) {
@@ -62,7 +65,7 @@ export function* paintSlide(g, section, part, W, H, { empty = false } = {}) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = bg.type === 'blur' ? '#26323A' : colorOf(bg); g.fillRect(0, 0, W, H);
   if (bg.type === 'blur') {
     const img = yield bg.photo || section.cells.find(c => c.photo)?.photo;
-    if (img) { const b = blurred(img, section.span * W, H); g.imageSmoothingQuality = 'high'; g.drawImage(b, -part * W, 0, section.span * W, H); g.fillStyle = 'rgba(8,14,18,.22)'; g.fillRect(0, 0, W, H); }
+    if (img) { const b = blurred(img, section.span * W, H); g.imageSmoothingQuality = 'high'; g.drawImage(b, -part * W, 0, section.span * W, H); b.width = 0; g.fillStyle = 'rgba(8,14,18,.22)'; g.fillRect(0, 0, W, H); }
   }
   g.translate(-part * W, 0);
   for (let i = 0; i < section.cells.length; i++) {
@@ -92,8 +95,17 @@ export async function paintFull(g, section, part, W, H, blobOf, onMissing) {
   const it = paintSlide(g, section, part, W, H); let s = it.next(), url, img;
   const free = () => { if (img) img.src = ''; if (url) URL.revokeObjectURL(url); url = img = null; };
   try {
-    while (!s.done) { free(); const blob = await blobOf(s.value); if (blob) { url = URL.createObjectURL(blob); img = await loadImage(url); } else onMissing?.(s.value); s = it.next(img); }
+    while (!s.done) { free(); const blob = await blobOf(s.value); if (blob) { url = URL.createObjectURL(blob); img = await loadImage(url).catch(() => null); } if (!img) onMissing?.(s.value); s = it.next(img); }
   } finally { free(); }
+}
+const seen = new Map(); let blind = false;
+/** Faces in one photo, remembered for this visit. null when this browser can't look. */
+async function facesIn(id, k, img) {
+  const key = id + ':' + k; if (seen.has(key)) return seen.get(key); if (blind) return null;
+  try {
+    const v = await import('../vision.js'); await v.loadVision({ objects: false }); const r = await v.detect(img, { objects: false });
+    const f = r.faces.map(q => Object.fromEntries(['x', 'y', 'w', 'h'].map(n => [n, +q[n].toFixed(4)]))); seen.set(key, f); await new Promise(done => setTimeout(done, 16)); return f;
+  } catch (e) { blind = true; console.info('Faces are not used for cropping here', e); return null; }
 }
 /** Keeps small versions of photos in memory for previews, plus a few larger ones for what is on screen. */
 export class Bank {
@@ -101,6 +113,16 @@ export class Bank {
   async add(recs) {
     await Promise.all(recs.filter(Boolean).map(async raw => { const p = current(raw), url = URL.createObjectURL(p.thumb || p.blob); this.recs.set(raw.id, { ...p, url }); try { this.small.set(raw.id, await loadImage(url)); } catch { /* shown as empty */ } }));
     if (this.dead) this.dispose();
+  }
+  /** Look for faces in the background. `known` holds what a draft already found: { id: { k, f } }. Resolves true when something new was found. */
+  async look(ids, known = {}, each) {
+    let found = false;
+    for (const id of ids) {
+      const p = this.recs.get(id), img = this.small.get(id); if (this.dead) return false; if (!p || !img || p.faces) continue;
+      const k = p.blob?.size || 0, had = known[id]?.k === k ? known[id].f : null, f = had || await facesIn(id, k, img); if (!f) return found;
+      if (this.dead) return false; if (this.recs.get(id) !== p) continue; p.faces = f; known[id] = { k, f }; if (f.length) found = true; if (!had) each?.(id);
+    }
+    return found;
   }
   has(id) { return this.recs.has(id); }
   rec(id) { return this.recs.get(id); }
@@ -119,7 +141,7 @@ export class Bank {
     try { const img = await loadImage(url), k = Math.min(1, 1500 / Math.max(img.naturalWidth, img.naturalHeight)), c = makeCanvas(img.naturalWidth * k, img.naturalHeight * k), g = context(c); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); img.src = ''; if (this.recs.get(id) === p) this.big.set(id, c); while (this.big.size > 8) { const [k0, old] = this.big.entries().next().value; old.width = 0; this.big.delete(k0); } this.onload?.(id); }
     catch { /* the small version stays */ } finally { URL.revokeObjectURL(url); this.wait.delete(id); }
   }
-  dispose() { this.dead = true; for (const r of this.recs.values()) URL.revokeObjectURL(r.url); this.small.clear(); this.big.clear(); this.recs.clear(); }
+  dispose() { this.dead = true; for (const c of this.big.values()) c.width = 0; for (const r of this.recs.values()) URL.revokeObjectURL(r.url); this.small.clear(); this.big.clear(); this.recs.clear(); }
 }
 /** A few colours that are really in the photo, most common first. */
 export function sampleColors(img, want = 5) {

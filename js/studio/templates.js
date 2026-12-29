@@ -91,11 +91,56 @@ export const LAYOUTS = {
 };
 export function takes(id, n) { const L = LAYOUTS[id]; return L.exact || L.n.length > 2 ? L.n.includes(n) : L.n.length === 2 ? n >= L.n[0] && n <= L.n[1] : L.n[0] === n; }
 export const layoutsFor = n => Object.keys(LAYOUTS).filter(id => takes(id, n));
-export const newCell = (photo = null, more = {}) => ({ id: uid(), photo, zoom: 1, cx: .5, cy: .5, turn: 0, flip: false, fit: 'cover', ...more });
+export const newCell = (photo = null, more = {}) => ({ id: uid(), photo, zoom: 1, cx: .5, cy: .5, auto: true, turn: 0, flip: false, fit: 'cover', ...more });
+
+/** True while the crop position is ours to choose. It turns false for good once the person moves, zooms, turns or flips. */
+export const isAuto = c => c.auto ?? (c.cx === .5 && c.cy === .5 && (c.zoom || 1) === 1 && !c.turn && !c.flip);
+/** A face box grown to a whole head: hair above, chin and a little neck below. */
+const headOf = f => ({ l: f.x - f.w * .2, r: f.x + f.w * 1.2, t: Math.max(0, f.y - f.h * .6), b: f.y + f.h * 1.2, area: f.w * f.h });
+/** The people who matter: the biggest face and any at least a fifth of its size. */
+const heads = faces => { const all = (faces || []).map(headOf).sort((a, b) => b.area - a.area); return all.filter(q => q.area >= all[0].area * .2); };
+/**
+ * Where to centre the crop so faces stay in with space above them. faces: [{x,y,w,h}] as fractions, [] when we looked
+ * and found none, null when nobody has looked. Returns { cx, cy } for a photo that fills a cell of shape cellAR.
+ */
+export function aim(faces, photoAR, cellAR) {
+  const vw = Math.min(1, cellAR / photoAR), vh = Math.min(1, photoAR / cellAR), fit = (v, half) => Math.min(1 - half, Math.max(half, v));
+  let who = heads(faces);
+  if (!who.length) return { cx: .5, cy: fit(photoAR < .95 ? (faces ? .44 : .37) : .5, vh / 2) };
+  // When everyone can't fit, leave out the smallest faces, never half of each.
+  const span = (a, lo, hi) => Math.max(...a.map(q => q[hi])) - Math.min(...a.map(q => q[lo]));
+  while (who.length > 1 && (span(who, 'l', 'r') > vw || span(who, 't', 'b') > vh)) who = who.slice(0, -1);
+  const l = Math.min(...who.map(q => q.l)), r = Math.max(...who.map(q => q.r)), t = Math.min(...who.map(q => q.t)), b = Math.max(...who.map(q => q.b));
+  // Faces sit about two fifths down. Then slide the window until the whole head is inside, the top of it first.
+  let top = (t + b) / 2 - vh * .4; top = Math.max(top, b - vh); top = Math.min(top, t);
+  return { cx: fit((l + r) / 2, vw / 2), cy: fit(top + vh / 2, vh / 2) };
+}
+/** Share of the heads lost when the photo fills this shape, after aiming. 0 = everyone is whole. */
+export function headCut(faces, photoAR, cellAR) {
+  const who = heads(faces); if (!who.length) return 0;
+  const { cx, cy } = aim(faces, photoAR, cellAR), vw = Math.min(1, cellAR / photoAR) / 2, vh = Math.min(1, photoAR / cellAR) / 2; let all = 0, seen = 0;
+  for (const q of who) { const l = Math.max(0, q.l), r = Math.min(1, q.r), b = Math.min(1, q.b); all += (r - l) * (b - q.t); seen += Math.max(0, Math.min(r, cx + vw) - Math.max(l, cx - vw)) * Math.max(0, Math.min(b, cy + vh) - Math.max(q.t, cy - vh)); }
+  return all ? Math.max(0, 1 - seen / all) : 0;
+}
+/** Set the crop of every cell the person has not touched. photoOf(id) → { w, h, faces } or nothing. */
+export function aimSection(section, ratio, photoOf) {
+  const { w, h } = RATIOS[ratio], rs = rects(section, w, h);
+  section.cells.forEach((c, i) => { const p = c.photo && isAuto(c) && photoOf(c.photo); if (!p) return; const q = photoRect(c, rs[i]); Object.assign(c, aim(p.faces, ratioOf(p), q.w / q.h), { auto: true }); });
+  return section;
+}
+const HELD = ['turn', 'flip', 'zoom', 'cx', 'cy', 'auto'];
+/** Remember what the person did to each photo, so a new layout or order doesn't undo it. */
+export function heldWork(sections) { const m = new Map(); for (const s of sections) for (const c of s.cells) if (c.photo && !isAuto(c) && !m.has(c.photo)) m.set(c.photo, { ...Object.fromEntries(HELD.map(k => [k, c[k]])), auto: false }); return m; }
+export function giveBack(sections, held) { for (const s of sections) for (const c of s.cells) if (held.has(c.photo)) Object.assign(c, held.get(c.photo)); return sections; }
+
+/** How badly a photo suits a cell: what is hidden, and much worse, whose head is cut. */
+export const shapeLoss = (p, cellAR) => cropLoss(ratioOf(p), cellAR) + headCut(p.faces, ratioOf(p), cellAR) * 1.5;
 
 /** Swap photos between cells of one slide when that hides clearly less of them; otherwise keep the given order. */
 export function assign(photos, cells, R) {
-  const out = photos.slice(), loss = (p, c) => cropLoss(ratioOf(p), c[2] / (c[3] * R));
+  const out = photos.slice(), 
+    onEdge = c => c[2] < 1 && Math.floor(c[0] + EPS) !== Math.floor(c[0] + c[2] - EPS),   // a slide edge would cut through this photo
+    loss = (p, c) => shapeLoss(p, c[2] / (c[3] * R)) + (onEdge(c) && p.faces?.length ? .8 : 0);
   for (let pass = 0; pass < 4; pass++) {
     let moved = false;
     for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
@@ -109,11 +154,12 @@ export function assign(photos, cells, R) {
 export function makeSection(id, photos, ratio = '4:5', { slides, keep = false, style } = {}) {
   const L = LAYOUTS[id], n = photos.length, R = RATIOS[ratio].h / RATIOS[ratio].w;
   const raw = L.cells(n, photos.map(ratioOf), R, slides), order = keep || id === 'rows' ? photos : assign(photos, raw, R);
-  return {
+  const byId = new Map(photos.filter(Boolean).map(p => [p.id, p]));
+  return aimSection({
     id: uid(), layout: id, span: L.span ? L.span(n, slides) : 1, free: !!L.free, deco: L.deco || null, mark: L.deco === 'marked' ? 4 : null,
     style: JSON.parse(JSON.stringify(style || L.style)), texts: [],
     cells: raw.map(([x, y, w, h, rot = 0], i) => newCell(order[i]?.id ?? null, { x, y, w, h, rot, card: !!L.card, fit: L.fit || 'cover' })),
-  };
+  }, ratio, pid => byId.get(pid));
 }
 /** Pixel rectangles in section space. Shared edges round to the same pixel, so tiles never leave a hairline. */
 export function rects(section, W, H) {
@@ -140,4 +186,6 @@ export function place(c, iw, ih, w, h) {
 export const slideCount = doc => doc.sections.reduce((n, s) => n + s.span, 0);
 /** [{section, part, index}] in order, one entry per slide. */
 export const slidesOf = doc => doc.sections.flatMap((section, index) => Array.from({ length: section.span }, (_, part) => ({ section, part, index })));
+/** When a photo was taken, as far as we know. */
+export const timeOf = p => p.takenAt || p.createdAt || 0;
 export const usedPhotos = doc => doc.sections.flatMap(s => s.cells.map(c => c.photo).filter(Boolean));

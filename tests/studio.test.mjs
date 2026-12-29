@@ -50,3 +50,31 @@ test('suggestions follow the photos', () => {
   const o = S.orderHelp(photos(9)); assert.equal(o.length, 9); assert.equal(new Set(o.map(x => x.photo.id)).size, 9); assert.ok(o.every(x => x.role && x.why));
   const f = photos(5); f[3].favorite = true; assert.equal(S.orderHelp(f)[0].photo.id, 'p3');
 });
+
+test('balance: one opener, an even middle, one quiet closer', () => {
+  assert.deepEqual(S.spread(14, S.goodSlides(14)), [1, 3, 3, 3, 3, 1]);
+  for (let n = 5; n <= 60; n++) { const { min, max } = S.slideRange(n); for (let s = min; s <= max; s++) {
+    const c = S.spread(n, s); assert.equal(c.length, s); assert.equal(c.reduce((a, b) => a + b), n); assert.ok(c.every(v => v >= 1 && v <= 20), `${n} in ${s}`);
+    if (s < 4) continue; const mid = c.slice(1, -1); assert.ok(Math.max(...mid) - Math.min(...mid) <= 1, `${n} in ${s}: ${c}`); if (Math.max(...mid) < 20) assert.ok(c[0] === 1 && c.at(-1) === 1);
+  } }
+});
+const windowOf = (faces, ar, cell) => { const { cx, cy } = T.aim(faces, ar, cell), w = Math.min(1, cell / ar), h = Math.min(1, ar / cell); return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
+test('crops keep whole heads, with room above', () => {
+  for (const ar of [.56, .75, 1, 1.33, 1.78]) for (const cell of [.4, .62, .8, 1.2, 1.6]) for (const x of [.02, .3, .8]) for (const y of [.05, .3, .7]) {
+    const f = { x, y, w: .12, h: .12 }, q = windowOf([f], ar, cell); assert.ok(q.l >= -1e-9 && q.r <= 1 + 1e-9 && q.t >= -1e-9 && q.b <= 1 + 1e-9);
+    assert.ok(q.l <= f.x + 1e-9 && q.r >= f.x + f.w - 1e-9 && q.b >= f.y + f.h - 1e-9, 'face cut'); assert.ok(q.t <= Math.max(0, f.y - f.h * .5) + 1e-9, 'no headroom');
+  }
+  const two = [{ x: .1, y: .2, w: .1, h: .1 }, { x: .5, y: .2, w: .1, h: .1 }], q = windowOf(two, 1.5, 1.05); assert.ok(q.l <= .1 && q.r >= .6);
+});
+test('with no faces known, tall photos in wide cells lean up and others stay centred', () => { assert.ok(T.aim(null, .75, 1.6).cy < .4); assert.equal(T.aim(null, 1.5, .8).cx, .5); assert.equal(T.aim([], 1.5, 1.5).cy, .5); });
+test('a crop the person set is never overridden and survives a new layout', () => {
+  const ps = [{ id: 'a', w: 900, h: 1200, faces: [{ x: .4, y: .1, w: .1, h: .1 }] }, { id: 'b', w: 900, h: 1200 }], s = T.makeSection('rows2', ps), c = s.cells.find(x => x.photo === 'a');
+  assert.ok(c.auto && c.cy < .4); Object.assign(c, { auto: false, cy: .8, turn: 1 }); T.aimSection(s, '4:5', id => ps.find(p => p.id === id)); assert.equal(c.cy, .8);
+  const [n] = T.giveBack([T.makeSection('cols2', ps)], T.heldWork([s])), d = n.cells.find(x => x.photo === 'a'); assert.deepEqual([d.cy, d.turn, d.auto], [.8, 1, false]);
+  assert.ok(!T.isAuto({ cx: .3, cy: .5, zoom: 1 }) && T.isAuto({ cx: .5, cy: .5, zoom: 1 }));
+});
+test('every layout is in the gallery with a count it can really make', () => {
+  const ids = S.GALLERY.flatMap(g => g.ids); assert.deepEqual([...ids].sort(), Object.keys(S.POSTS).sort());
+  for (const id of ids) { const { min, max, show } = S.SUITS[id]; for (const n of [min, show, max]) if (id !== 'story' || n <= 60) assert.ok(S.compose(id, photos(n)), `${id} ${n}`); assert.ok(S.suits(id)); }
+});
+test('taken time wins over added time', () => { const p = photos(4); p[0].takenAt = 99; assert.equal(S.orderHelp([p[1], p[0], p[2], p[3]]).at(-1).photo.id, 'p0'); });
