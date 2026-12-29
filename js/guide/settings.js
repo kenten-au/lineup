@@ -2,6 +2,7 @@
 import { h, icon, go, toast, confirmSheet, isDesktop } from '../ui.js';
 import { settings, setSetting, resetSettings } from '../settings.js';
 import { storageInfo, wipeAll, listPhotos } from '../store.js';
+import { needsSaving, backupSheet } from '../photos/shared.js';
 import { refs } from '../data/refs.js';
 import { back, segment, bytes, forget, isIPhone } from './common.js';
 export const VERSION = '1.0';
@@ -15,7 +16,7 @@ const safeURL = u => { try { return /^https?:$/.test(new URL(u).protocol) ? u : 
 
 export async function render(root) {
   const [credits, info, photos] = await Promise.all([refs(), storageInfo(), listPhotos().catch(() => [])]);
-  const unsaved = photos.filter(p => !p.savedAt).length;
+  const unsaved = photos.filter(needsSaving).length;
   const iphone = more('Camera access on iPhone',
     h('p', {}, 'If the camera stays black or you tapped Don\'t Allow:'),
     steps(['In Safari, open Lineup and tap the page menu button in the address bar.', 'Open the settings for this website and set Camera to Allow.', 'Reload the page.']),
@@ -42,9 +43,9 @@ export async function render(root) {
     part('Your photos',
       h('p', {}, photos.length ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} in Lineup. ` : 'No photos in Lineup yet. ', info.used > 1e5 ? `${bytes(info.used)} used on this device, including the app itself.` : ''),
       h('p', {}, info.persisted ? 'Your browser has agreed to keep this storage, even when space runs low.' : 'Your browser may clear this storage if space runs low or you don\'t open Lineup for a while. Save the photos you want to keep to your phone.'),
-      h('h3', {}, 'Save everything to your phone'),
-      h('p', {}, 'Open Photos, tap Select, choose the ones you want, then save them to your phone. They are saved at full quality, exactly as they were taken.', unsaved ? ` ${unsaved === 1 ? 'One photo has' : unsaved + ' photos have'} not been saved to your phone yet.` : ''),
-      h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/photos' }, icon('download'), 'Go to Photos'),
+      h('h3', {}, 'Save all photos to this device'),
+      h('p', {}, unsaved ? `${unsaved === 1 ? 'One photo is' : unsaved + ' photos are'} only in Lineup. Save ${unsaved === 1 ? 'it' : 'them'} at full quality, so you still have ${unsaved === 1 ? 'it' : 'them'} if the browser clears its storage.` : photos.length ? 'Nothing is waiting. Every photo you took here has been saved or shared.' : 'Photos you take here can be saved at full quality from this screen.'),
+      h('div', { class: 'row' }, unsaved ? h('button', { type: 'button', class: 'btn', onclick: async () => backupSheet(await listPhotos()) }, icon('download'), 'Save all') : h('a', { class: 'btn', href: '#/photos' }, icon('images'), 'Go to Photos'),
         h('button', { type: 'button', class: 'btn danger', onclick: wipe }, icon('trash-2'), 'Delete everything'))),
     part('Help', ...(isIPhone() ? [iphone, android] : /Android/.test(navigator.userAgent) ? [android, iphone] : [iphone, android]),
       more('Privacy', h('p', {}, 'Your photos and layouts stay in this browser on this device. Lineup has no account, no ads and no tracking, and it never sends your photos anywhere.'),

@@ -1,9 +1,9 @@
 // #/photos: every print by day. ?pick=1 opens in select mode.
 import { h, icon, iconBtn, toast, go, pickImages, plural } from '../ui.js';
-import { listPhotos, addPhoto, updatePhoto, current } from '../store.js';
+import { listPhotos, addPhoto, current, takenTime, isQuotaError } from '../store.js';
 import { saveFiles } from '../images.js';
 import { styleById } from '../data/styles.js';
-import { needsSaving, fileFor, deleteWithUndo, openError, explain } from './shared.js';
+import { needsSaving, fileFor, deleteWithUndo, markSaved, backupSheet, openError, explain } from './shared.js';
 const HIDE = 'lineup.saveNotice';
 let filter = 'all', scroll = 0; // kept while the app is open, so coming back lands in the same place
 
@@ -26,12 +26,13 @@ export async function render(root, { query }) {
       ...(!picking && photos.length ? [h('button', { type: 'button', class: 'btn ph-import', 'aria-label': 'Import photos', disabled: importing, onclick: choose }, icon('image-plus'), h('span', {}, 'Import'))] : []));
   }
   function drawNotice() {
-    const n = photos.filter(p => p.source === 'camera' && needsSaving(p)).length;
+    const n = photos.filter(needsSaving).length;
     let hidden = 0; try { hidden = +localStorage.getItem(HIDE) || 0; } catch { /* private mode */ }
     if (!n || picking || Date.now() - hidden < 6048e5) return notice.replaceChildren();
     notice.replaceChildren(h('aside', { class: 'ph-notice', 'aria-label': 'Save your keepers' }, icon('info'),
-      h('div', {}, h('p', {}, h('strong', {}, `${plural(n, 'photo')} ${n === 1 ? 'is' : 'are'} only in Lineup. `), 'Safari can clear website data after 7 days without a visit, so save the ones you want to keep to Photos. Adding Lineup to the Home Screen helps too.'),
-        h('button', { type: 'button', class: 'ph-link', onclick: () => { filter = 'unsaved'; setPicking(true); } }, 'Choose which to save')),
+      h('div', {}, h('p', {}, h('strong', {}, `${plural(n, 'photo')} ${n === 1 ? 'is' : 'are'} only in Lineup. `), 'Your browser can clear them if space runs low or you don\'t open Lineup for a week or more, so save the ones you want to keep.'),
+        h('div', { class: 'ph-links' }, h('button', { type: 'button', class: 'ph-link', onclick: () => backupSheet(photos) }, n === 1 ? 'Save it' : 'Save all'),
+          n > 1 ? h('button', { type: 'button', class: 'ph-link', onclick: () => { filter = 'unsaved'; setPicking(true); } }, 'Choose which to save') : null)),
       iconBtn('x', 'Hide for a week', () => { try { localStorage.setItem(HIDE, Date.now()); } catch { /* fine */ } notice.replaceChildren(); })));
   }
   function drawChips() {
@@ -42,7 +43,7 @@ export async function render(root, { query }) {
     chips.replaceChildren(...list.map(([id, name]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(filter === id), onclick: () => { filter = id; draw(); } }, name)));
   }
   function cell(p) {
-    const s = styleById(p.styleId), time = new Date(p.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const s = styleById(p.styleId), time = new Date(takenTime(p)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const name = `${s?.name || 'Photo'}, ${time}${p.favorite ? ', favourite' : ''}${needsSaving(p) ? ', not saved to phone yet' : ''}`;
     const c = h('a', { class: 'ph-cell', href: '#/photo/' + p.id, dataset: { id: p.id }, 'aria-label': name, onclick: e => { scroll = scrollY; if (picking) { e.preventDefault(); toggle(p.id); } }, onkeydown: e => { if (picking && e.key === ' ') { e.preventDefault(); toggle(p.id); } } },
       h('span', { class: 'print' }, h('img', { alt: '', decoding: 'async', draggable: 'false' })),
@@ -56,7 +57,7 @@ export async function render(root, { query }) {
       h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/shoot' }, icon('camera'), 'Take a photo'), h('button', { type: 'button', class: 'btn', onclick: choose }, icon('image-plus'), 'Import photos'))));
     const list = shown();
     if (!list.length) return grid.replaceChildren(h('p', { class: 'quiet ph-none' }, filter === 'fav' ? 'Tap the heart on a photo to keep it here.' : filter === 'unsaved' ? 'Everything you took is saved to your phone.' : 'No photos here.'));
-    const days = new Map(); for (const p of list) { const k = new Date(p.createdAt).toDateString(); days.has(k) ? days.get(k).push(p) : days.set(k, [p]); }
+    const days = new Map(); for (const p of list) { const k = new Date(takenTime(p)).toDateString(); days.has(k) ? days.get(k).push(p) : days.set(k, [p]); }
     grid.replaceChildren(...[...days].map(([k, ps]) => h('section', { class: 'ph-day' }, h('h2', {}, dayName(k)), h('div', { class: 'ph-grid' }, ps.map(cell)))));
     marks();
   }
@@ -79,8 +80,8 @@ export async function render(root, { query }) {
     const ids = [...picked];
     try {
       const r = await saveFiles(files); if (r === 'cancelled') return;
-      for (const id of ids) await updatePhoto(id, { savedAt: Date.now() });
-      toast(r === 'shared' ? `${plural(ids.length, 'photo')} handed over` : `${plural(ids.length, 'photo')} downloaded`); setPicking(false);
+      await markSaved(ids);
+      toast(r === 'shared' ? `${plural(ids.length, 'photo')} handed over` : `${plural(ids.length, 'photo')} downloaded`); if (!dead) setPicking(false);
     } catch (e) { toast(explain(e)); }
   }
   async function remove() {
@@ -90,19 +91,24 @@ export async function render(root, { query }) {
   async function choose() { take(await pickImages()); }
   async function take(list) {
     if (!list.length || importing) return;
-    importing = true; const now = Date.now(), errors = []; let ok = 0;
+    importing = true; const now = Date.now(), errors = []; let ok = 0, firstId = null;
     const bar = h('progress', { max: list.length, value: 0, 'aria-label': 'Import progress' }), text = h('p', {});
     work.replaceChildren(h('div', { class: 'ph-work' }, text, bar)); drawHead();
     for (const [i, f] of list.entries()) {
       text.textContent = `Importing ${i + 1} of ${list.length}`;
       // The first one picked ends up first in the grid.
-      try { await addPhoto(f, { source: 'import', createdAt: now - i }); ok++; } catch (e) { errors.push([f.name || 'Pasted picture', await openError(f, e)]); }
+      try { const rec = await addPhoto(f, { source: 'import', createdAt: now - i }); firstId ||= rec.id; ok++; } catch (e) {
+        if (isQuotaError(e)) { const left = list.length - i; errors.push([left === 1 ? f.name || 'Pasted picture' : `${left} photos were not imported.`, explain(e)]); break; }
+        errors.push([f.name || 'Pasted picture', await openError(f, e)]);
+      }
       bar.value = i + 1;
     }
-    importing = false; if (dead) return;
+    importing = false; if (dead) return toast(errors.length ? `${plural(ok, 'photo')} imported, some could not be` : `${plural(ok, 'photo')} imported`);
     work.replaceChildren(); if (ok) { filter = 'all'; toast(`${plural(ok, 'photo')} imported`); }
-    if (errors.length) work.replaceChildren(h('div', { class: 'ph-errors' }, h('div', {}, h('strong', {}, `${plural(errors.length, 'file')} could not be imported`), h('ul', {}, errors.map(([n, m]) => h('li', {}, h('b', {}, n), ' ', m)))), iconBtn('x', 'Dismiss', () => work.replaceChildren())));
+    if (errors.length) work.replaceChildren(h('div', { class: 'ph-errors' }, h('div', {}, h('strong', {}, 'Some photos could not be imported'), h('ul', {}, errors.map(([n, m]) => h('li', {}, h('b', {}, n), ' ', m)))), iconBtn('x', 'Dismiss', () => work.replaceChildren())));
     await refresh();
+    // Older photos land further down, by the day they were taken, so go to them.
+    const c = !dead && firstId && cells.get(firstId); if (c) { const r = c.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 90) c.scrollIntoView({ block: 'center' }); }
   }
   async function refresh() {
     clearTimeout(timer); if (dead) return;

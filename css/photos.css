@@ -76,3 +76,6 @@ dialog.ph-crop{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:n
 .ph-talk>div:empty{display:none}
 @media (max-width:899px){.ph-fresh{position:sticky;bottom:calc(var(--tabs-h) + var(--safe-b));z-index:5;margin-inline:calc(var(--s4)*-1);padding:var(--s2) var(--s4);background:var(--table);border-top:1px solid var(--line)}}
 @media (max-width:359px){.ph-fresh{flex-wrap:nowrap}.ph-fresh .btn{white-space:nowrap}.ph-fresh .btn svg{display:none}}
+/* Saving everything */
+.ph-backup{display:grid;gap:var(--s4)}.ph-backup progress{width:100%;height:8px;accent-color:var(--marker)}
+.ph-links{display:flex;flex-wrap:wrap;gap:0 var(--s5)}

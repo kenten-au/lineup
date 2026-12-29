@@ -29,6 +29,7 @@ export async function renderCrop(blob, recipe) {
     const make = async k => {
       const c = makeCanvas(Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(hh * k))), g = context(c);
       try {
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // see-through pictures would turn black as a JPEG
         paint(g, img, w0, h0, r, c.width, c.height);
         // Over its limit, Safari hands back an empty canvas without an error.
         if (g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0) throw new Error('Empty canvas');

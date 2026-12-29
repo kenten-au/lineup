@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge } from '../js/photos/critique.js';
 import { inside, shrink, fitRatio, quarter, FULL } from '../js/photos/geometry.js';
+import { exifDate } from '../js/photos/exif.js';
 import { styleById, STYLES } from '../js/data/styles.js';
 
 const base = { w: 3024, h: 4032, brightness: .5, contrast: .2, clippedLight: 0, clippedDark: 0, looked: true, faces: 0, faceBoxes: [], face: null, subject: null, kind: null, subjectBrightness: null, surroundings: null, focus: null, tilt: null, tiltConfidence: 0 };
@@ -25,7 +26,7 @@ test('dark face against a bright scene, with silhouette allowed', () => {
 });
 test('dark is not a problem at night', () => {
   assert.deepEqual(judge({ ...base, brightness: .08, clippedDark: .3 }, night).next, []);
-  assert.match(judge({ ...base, brightness: .08 }, land).next[0], /didn't mean/);
+  assert.match(judge({ ...base, brightness: .08, contrast: .06 }, land).next[0], /didn't mean/);
 });
 test('never more than two suggestions or one compliment', () => {
   const r = judge(withFace({ y: .55, h: .08, w: .07, eyes: [.4, .6] }, { subjectBrightness: .1, surroundings: .8, focus: .1, tilt: 4, tiltConfidence: .9, clippedLight: .3 }), portrait);
@@ -41,6 +42,22 @@ test('tilt: silent without confidence, gives a straightening crop with it', () =
   assert.match(r.next[0], /clockwise/); assert.equal(r.crop.angle, -3);
   assert.ok(inside(r.crop, -3, 3024, 4032)); assert.ok(r.crop.w > .85);
   assert.equal(judge({ ...base, tilt: .2, tiltConfidence: .9 }, land).headline, 'Nice and level');
+});
+test('good photos are not told off: dark backdrop, slanted shadow, cake found without its topping', () => {
+  assert.deepEqual(judge({ ...base, brightness: .14, contrast: .15 }, styleById('closeup')).next, []);
+  assert.deepEqual(judge({ ...base, tilt: -1.7, tiltConfidence: .9 }, styleById('architecture')).next, []);
+  assert.deepEqual(judge(withBox('object', { x: .19, y: .33, w: .62, h: .23 }), styleById('food')).next, []);
+  assert.ok(judge({ ...base, tilt: -1.7, tiltConfidence: .98 }, land).keys.includes('level'));
+});
+test('date taken comes from EXIF, in both byte orders, and damage is ignored', () => {
+  const make = (date, le) => {
+    const b = new DataView(new ArrayBuffer(100)), T = 12, u16 = (o, v) => b.setUint16(T + o, v, le), u32 = (o, v) => b.setUint32(T + o, v, le);
+    b.setUint16(0, 0xFFD8); b.setUint16(2, 0xFFE1); b.setUint16(4, 74); b.setUint32(6, 0x45786966); b.setUint16(T, le ? 0x4949 : 0x4D4D); u16(2, 42); u32(4, 8);
+    u16(8, 1); u16(10, 0x8769); u16(12, 4); u32(14, 1); u32(18, 26); u16(26, 1); u16(28, 0x9003); u16(30, 2); u32(32, 20); u32(36, 44);
+    [...date].forEach((c, i) => b.setUint8(T + 44 + i, c.charCodeAt(0))); return b.buffer;
+  };
+  for (const le of [true, false]) assert.equal(exifDate(make('2019:07:04 09:30:00', le)), new Date(2019, 6, 4, 9, 30).getTime());
+  assert.equal(exifDate(make('0000:00:00 00:00:00', true)), null); assert.equal(exifDate(make('2019:07:04 09:30:00', true).slice(0, 60)), null); assert.equal(exifDate(new ArrayBuffer(3)), null);
 });
 test('cut-off feet', () => assert.match(judge(withBox('person', { x: .35, y: .1, w: .3, h: .9 }), full).next[0], /shoes/));
 test('small face suggests a crop that keeps it, unless too few pixels', () => {

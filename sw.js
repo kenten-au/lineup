@@ -1,6 +1,6 @@
 // Offline support. After changing any app file, run: node tests/content.test.mjs --write
 // That refreshes VERSION, VENDOR and FILES below, so people get the new version.
-const VERSION = 'b84621c60c';
+const VERSION = '13106e8b06';
 const VENDOR = '25618362dd';
 /* files:start */
 const FILES = [
@@ -9,6 +9,25 @@ const FILES = [
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon.svg',
+  'assets/ref/architecture.jpg',
+  'assets/ref/closeup.jpg',
+  'assets/ref/food.jpg',
+  'assets/ref/foreground.jpg',
+  'assets/ref/framing.jpg',
+  'assets/ref/full-body.jpg',
+  'assets/ref/golden-spiral.jpg',
+  'assets/ref/group.jpg',
+  'assets/ref/landmark.jpg',
+  'assets/ref/landscape.jpg',
+  'assets/ref/leading-lines.jpg',
+  'assets/ref/negative-space.jpg',
+  'assets/ref/night.jpg',
+  'assets/ref/pet.jpg',
+  'assets/ref/portrait.jpg',
+  'assets/ref/product.jpg',
+  'assets/ref/refs.json',
+  'assets/ref/silhouette.jpg',
+  'assets/ref/street.jpg',
   'css/base.css',
   'css/camera.css',
   'css/guide.css',
@@ -39,12 +58,14 @@ const FILES = [
   'js/overlays.js',
   'js/photos/critique.js',
   'js/photos/crop.js',
+  'js/photos/exif.js',
   'js/photos/geometry.js',
   'js/photos/library.js',
   'js/photos/photo.js',
   'js/photos/shared.js',
   'js/settings.js',
   'js/store.js',
+  'js/studio/editor.js',
   'js/studio/export.js',
   'js/studio/home.js',
   'js/studio/render.js',
@@ -79,14 +100,11 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 self.addEventListener('message', e => { if (e.data === 'activate') self.skipWaiting(); });
 
 async function put(name, req, res) { try { await (await caches.open(name)).put(req, res); } catch { /* storage full: carry on without it */ } }
+// The saved page, always with the scripts it was installed with. A newer page on top of older scripts could break.
+// New versions arrive through a new sw.js, which the browser checks on every visit.
 async function page(e) {
   const cache = await caches.open(SHELL), kept = await cache.match(HOME());
-  const net = fetch(e.request).then(async r => { if (good(r)) await put(SHELL, HOME(), r.clone()); return r; });
-  e.waitUntil(net.catch(() => {}));
-  if (!kept) return net;
-  // A weak signal shouldn't leave a blank screen: use the saved page after 4 seconds.
-  const slow = new Promise(res => setTimeout(() => res(kept), 4000));
-  return Promise.race([net.then(r => r.ok ? r : kept, () => kept), slow]);
+  return kept || fetch(e.request);
 }
 async function file(e, name) {
   const key = e.request.url.split(/[?#]/)[0], cache = await caches.open(name), hit = await cache.match(key);

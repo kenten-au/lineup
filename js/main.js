@@ -22,8 +22,9 @@ async function route() {
   if (!path || (path !== 'welcome' && !settings().welcomed)) return location.replace('#/' + home());
   const hit = ROUTES.find(([re]) => re.test(path));
   if (!hit) return location.replace('#/' + home());
-  try { await cleanup?.(); } catch (e) { console.error(e); }
-  cleanup = null;
+  const last = cleanup; cleanup = null; // taken first, so a quick second tap can't clean up twice
+  try { await last?.(); } catch (e) { console.error(e); }
+  if (id !== run) return;
   document.body.classList.remove('immersive');
   drawTabs(hit[2]);
   try {
@@ -52,6 +53,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').then(reg => {
     const offer = w => hadWorker && toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 12000 });
     if (reg.waiting) offer(reg.waiting);
+    // A Home Screen app can stay open for days, so look for a new version when it comes back.
+    let checked = Date.now();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checked > 36e5) { checked = Date.now(); reg.update().catch(() => {}); } });
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });

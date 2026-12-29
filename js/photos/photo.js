@@ -1,11 +1,12 @@
 // #/photo/:id: one print, large, with what to do next. ?fresh=1 leads with the feedback.
-import { h, icon, iconBtn, toast, sheet, go, pickImages } from '../ui.js';
-import { getPhoto, listPhotos, updatePhoto, setEdited, current } from '../store.js';
+import { h, icon, iconBtn, toast, sheet, go, pickImages, isDesktop } from '../ui.js';
+import { getPhoto, listPhotos, updatePhoto, setEdited, current, takenTime } from '../store.js';
 import { saveFiles } from '../images.js';
 import { overlaySVG, OVERLAYS } from '../overlays.js';
 import { settings } from '../settings.js';
 import { styleById } from '../data/styles.js';
-import { fileFor, deleteWithUndo, needsSaving, openError, explain } from './shared.js';
+import { cameraURL, lastShot } from '../guide/common.js';
+import { fileFor, deleteWithUndo, needsSaving, markSaved, openError, explain } from './shared.js';
 import { critique } from './critique.js';
 import { openCrop, cropPreview, renderCrop } from './crop.js';
 let guide = null, flip = 0; // stays the same while moving between photos
@@ -29,7 +30,9 @@ export async function render(root, { id, query }) {
     const style = styleById(p.styleId), show = current(p), url = URL.createObjectURL(show.blob), extra = [], mine = token;
     const urlFor = b => { const u = URL.createObjectURL(b); extra.push(u); return u; };
     const file = fileFor(p); // ready before the tap, so the share menu opens at once
-    const at = ids.indexOf(p.id), when = new Date(p.createdAt);
+    const me = p.id, at = ids.indexOf(me), when = new Date(takenTime(p));
+    // A slow change to this photo must never replace p once another photo is open.
+    const mineStill = () => mine === token && !dead, take = rec => { if (rec && mineStill()) p = rec; };
     const img = h('img', { src: url, alt: `${style ? style.name + ' photo' : 'Photo'} from ${when.toLocaleDateString([], { day: 'numeric', month: 'long' })}`, decoding: 'async', draggable: 'false' });
     const inner = h('div', { class: 'ph-inner' }, img), print = h('div', { class: 'print ph-print', style: { '--r': show.w / show.h } }, inner);
     const holdTag = h('span', { class: 'ph-tag', hidden: true }, 'Original'), zoomBtn = iconBtn('search', 'Check focus at actual size', () => zoom.toggle(), { 'aria-pressed': 'false' });
@@ -38,11 +41,11 @@ export async function render(root, { id, query }) {
     zoomBtn.classList.add('ph-zoom');
     const zoom = zoomer(stage, print, inner, show, { onZoom: z => { zoomBtn.setAttribute('aria-pressed', String(z)); stage.classList.toggle('zoomed', z); }, onSwipe: step });
 
-    const fav = iconBtn('heart', 'Favourite', async () => { p = await updatePhoto(p.id, { favorite: !p.favorite }) || p; fav.setAttribute('aria-pressed', String(p.favorite)); }, { 'aria-pressed': String(!!p.favorite) });
+    const fav = iconBtn('heart', 'Favourite', async () => { const on = fav.getAttribute('aria-pressed') !== 'true'; fav.setAttribute('aria-pressed', String(on)); try { take(await updatePhoto(me, { favorite: on })); } catch (e) { fav.setAttribute('aria-pressed', String(!on)); toast(explain(e)); } }, { 'aria-pressed': String(!!p.favorite) });
     const save = h('button', { type: 'button', class: 'btn' + (fresh ? '' : ' primary'), onclick: async () => {
-      try { const r = await saveFiles([file]); if (r === 'cancelled') return; p = await updatePhoto(p.id, { savedAt: Date.now() }) || p; note.textContent = savedText(); toast(r === 'shared' ? 'Photo handed over' : 'Photo downloaded'); } catch (e) { toast(explain(e)); }
-    } }, icon('download'), 'Save to phone');
-    const savedText = () => p.savedAt ? `Saved ${new Date(p.savedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : needsSaving(p) ? 'Not saved to your phone yet' : '';
+      try { const r = await saveFiles([file]); if (r === 'cancelled') return; await markSaved([me]); take(await getPhoto(me)); if (mineStill()) note.textContent = savedText(); toast(r === 'shared' ? 'Photo handed over' : 'Photo downloaded'); } catch (e) { toast(explain(e)); }
+    } }, icon('download'), isDesktop() ? 'Download' : 'Save to phone');
+    const savedText = () => p.savedAt ? `Saved or shared ${new Date(p.savedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : needsSaving(p) ? `Not saved to your ${isDesktop() ? 'computer' : 'phone'} yet` : '';
     const note = h('p', { class: 'small quiet' }, savedText());
     const del = async () => { try { const gone = p.id, back = fresh; if (await deleteWithUndo([p], () => go('#/photo/' + gone))) go(back && p.styleId ? '#/shot/' + p.styleId : '#/photos'); } catch (e) { toast(explain(e)); } };
 
@@ -50,7 +53,7 @@ export async function render(root, { id, query }) {
       h('h1', {}, style?.name || 'Photo', h('span', { class: 'quiet' }, when.toLocaleDateString([], { day: 'numeric', month: 'short' }))), fav, iconBtn('info', 'Details', details), fresh ? null : iconBtn('trash-2', 'Delete photo', del));
     const talk = h('section', { class: 'ph-talk', 'aria-label': 'Feedback', 'aria-live': 'polite' });
     const freshRow = h('div', { class: 'ph-fresh' },
-      h('a', { class: 'btn', href: '#/camera/' + (p.styleId || 'portrait') }, icon('rotate-ccw'), 'Try again'),
+      h('a', { class: 'btn', href: cameraURL(p.styleId || 'portrait', lastShot()?.id === p.styleId ? lastShot() : {}) }, icon('rotate-ccw'), 'Try again'),
       h('button', { type: 'button', class: 'btn primary', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
     const actions = h('div', { class: 'stack tight' }, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);
     page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage, guides(inner, show, style)), h('div', { class: 'ph-right' }, fresh ? [talk, freshRow, actions] : [actions, talk], editing())));
@@ -59,7 +62,7 @@ export async function render(root, { id, query }) {
     async function getFeedback() {
       talk.replaceChildren(h('div', { class: 'row ph-wait' }, h('span', { class: 'busy' }), h('span', {}, 'Looking at your photo')));
       const target = p;
-      try { const c = await critique(current(target).blob, target.styleId); c.of = target.edited ? 'edited' : 'original'; const rec = await updatePhoto(target.id, { critique: c }); if (mine !== token || dead) return; p = rec || p; drawTalk(); }
+      try { const c = await critique(current(target).blob, target.styleId); c.of = target.edited ? 'edited' : 'original'; let rec = null; try { rec = await updatePhoto(target.id, { critique: c }); } catch (e) { console.warn('Feedback not stored', e); } if (!mineStill()) return; p = rec || { ...p, critique: c }; drawTalk(); }
       catch (e) { console.warn(e); if (mine === token && !dead) talk.replaceChildren(h('p', {}, 'Lineup couldn\'t read this photo well enough to say anything useful.'), again('Try once more')); }
     }
     const again = text => h('button', { type: 'button', class: 'ph-link', onclick: getFeedback }, text);
@@ -76,7 +79,7 @@ export async function render(root, { id, query }) {
       try {
         const view = await cropPreview(p.blob, crop, 480); if (mine !== token || dead) return;
         view.setAttribute('role', 'img'); view.setAttribute('aria-label', 'Preview of the suggested crop');
-        const use = h('button', { type: 'button', class: 'btn', onclick: async () => { use.disabled = true; try { const out = await renderCrop(p.blob, crop); if (out) await applyCrop({ ...out, recipe: crop }); } catch (e) { toast(explain(e)); } use.disabled = false; } }, 'Use this crop');
+        const use = h('button', { type: 'button', class: 'btn', onclick: async () => { use.disabled = true; try { const out = await renderCrop(p.blob, crop); if (out && mineStill()) await applyCrop({ ...out, recipe: crop }); } catch (e) { toast(explain(e)); } use.disabled = false; } }, 'Use this crop');
         box.replaceChildren(h('div', { class: 'ph-offer' }, view, h('div', { class: 'stack tight' }, h('p', {}, h('strong', {}, 'A crop to try. '), crop.reason), h('div', { class: 'row' }, use, h('button', { type: 'button', class: 'btn plain', onclick: () => cropTool(crop) }, 'Adjust')))));
       } catch (e) { console.warn(e); }
     }
@@ -85,20 +88,26 @@ export async function render(root, { id, query }) {
 
     /* Editing */
     async function applyCrop(out) {
-      await setEdited(p.id, out.blob);
-      const rec = await getPhoto(p.id); await updatePhoto(p.id, { edited: { ...rec.edited, recipe: out.recipe }, savedAt: null });
-      toast(out.reduced ? 'Cropped, at 16 megapixels to fit this device\'s memory' : 'Cropped. The original is kept.'); if (!dead) { await open(p.id); scrollTo(0, 0); }
+      const was = p.edited, more = { recipe: out.recipe, wasSaved: was && 'wasSaved' in was ? was.wasSaved : p.savedAt }; if (base()) more.source = base();
+      await setEdited(me, out.blob, more, { savedAt: null, ...staleTalk() });
+      toast(out.reduced ? 'Cropped, at 16 megapixels to fit this device\'s memory' : 'Cropped. The original is kept.'); if (mineStill()) { await open(me); scrollTo(0, 0); }
     }
+    // An edited version from another app is what gets cropped, so that work isn't thrown away.
+    const base = () => p.edited ? p.edited.source || (p.edited.recipe ? null : p.edited.blob) : null;
+    // Feedback about a version that is gone would only confuse.
+    const staleTalk = () => p.critique?.of === 'edited' ? { critique: null } : {};
     async function cropTool(start) {
-      try { const out = await openCrop(p.blob, start || p.edited?.recipe); if (!out || dead) return; if (out.unchanged) { if (p.edited?.recipe) await revert(); return; } await applyCrop(out); } catch (e) { toast(explain(e)); }
+      try { const from = base(), out = await openCrop(from || p.blob, start || p.edited?.recipe); if (!out || !mineStill()) return;
+        if (out.unchanged) { if (!p.edited?.recipe) return; if (!from) return await revert(); await setEdited(me, from, {}, { savedAt: p.edited.wasSaved ?? null, ...staleTalk() }); if (mineStill()) await open(me); return; } await applyCrop(out); } catch (e) { toast(explain(e)); }
     }
     async function revert() {
-      const was = p.edited; await updatePhoto(p.id, { edited: null }); const gone = p.id;
-      toast('Back to the original', { action: 'Undo', onAction: async () => { await updatePhoto(gone, { edited: was }); if (!dead && p?.id === gone) open(gone); } }); if (!dead) open(p.id);
+      const { edited: was, savedAt, critique: said = null } = p, gone = me;
+      try { await updatePhoto(gone, { edited: null, ...('wasSaved' in was ? { savedAt: was.wasSaved } : {}), ...staleTalk() }); } catch (e) { return toast(explain(e)); }
+      toast('Back to the original', { action: 'Undo', onAction: async () => { try { await updatePhoto(gone, { edited: was, savedAt, critique: said }); if (!dead && p?.id === gone) open(gone); } catch (e) { toast(explain(e)); } } }); if (mineStill()) open(gone);
     }
     async function replace() {
       const [f] = await pickImages({ multiple: false }); if (!f) return;
-      try { await setEdited(p.id, f); toast('Edited version added. Your posts will use it.'); if (!dead) { await open(p.id); scrollTo(0, 0); } } catch (e) { toast(await openError(f, e), { ms: 8000 }); }
+      try { await setEdited(me, f, {}, staleTalk()); toast('Edited version added. Your posts will use it.'); if (mineStill()) { await open(me); scrollTo(0, 0); } } catch (e) { toast(await openError(f, e), { ms: 8000 }); }
     }
     function editing() {
       const compare = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'false' }, icon('eye'), 'Hold to see the original');
@@ -117,8 +126,8 @@ export async function render(root, { id, query }) {
     }
     function details() {
       const px = r => `${r.w} × ${r.h} (${(r.w * r.h / 1e6).toFixed(1)} megapixels)`, mb = b => b.size > 1e6 ? `${(b.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b.size / 1e3))} KB`;
-      const rows = [['Date', `${p.source === 'import' ? 'Imported ' : ''}${when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`], ['Style', style?.name || 'None'], ['Size', px(p)], ['File', `${(p.blob.type || 'image').replace('image/', '').toUpperCase()}, ${mb(p.blob)}`],
-        ...(p.edited ? [['Edited version', `${px(p.edited)}, ${mb(p.edited.blob)}`]] : []), ['On your phone', p.savedAt ? 'Saved ' + new Date(p.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : p.source === 'import' ? 'Imported from this device' : 'Not saved yet']];
+      const rows = [['Date', when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })], ...(p.source === 'import' ? [['Imported', new Date(p.createdAt).toLocaleDateString([], { dateStyle: 'medium' })]] : []), ['Style', style?.name || 'None'], ['Size', px(p)], ['File', `${(p.blob.type || 'image').replace('image/', '').toUpperCase()}, ${mb(p.blob)}`],
+        ...(p.edited ? [['Edited version', `${px(p.edited)}, ${mb(p.edited.blob)}`]] : []), ['On your phone', p.savedAt ? 'Saved or shared ' + new Date(p.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : p.source === 'import' ? 'Imported from this device' : 'Not saved yet']];
       sheet('Details', h('dl', { class: 'ph-details' }, rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
     }
     return () => { clearTimeout(later); zoom.stop(); URL.revokeObjectURL(url); extra.forEach(u => URL.revokeObjectURL(u)); };

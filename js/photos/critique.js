@@ -1,5 +1,5 @@
 // After-shot feedback, worked out on the device. measureFacts() looks at pixels, judge() decides what to say.
-import { scaled, makeCanvas, context, imageSize } from '../images.js';
+import { scaledWithSize, makeCanvas, context } from '../images.js';
 import { styleById } from '../data/styles.js';
 import { shrink, FULL } from './geometry.js';
 
@@ -9,9 +9,9 @@ const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() =>
 
 export async function critique(blob, styleId) {
   const style = styleById(styleId) || null;
-  const canvas = await scaled(blob, 1024);
+  const { canvas, w, h } = await scaledWithSize(blob, 1024);
   const facts = await measureFacts(canvas, await look(canvas, style), style);
-  const { w, h } = await imageSize(blob);
+  canvas.width = canvas.height = 0;
   Object.assign(facts, { w, h });
   return { ...judge(facts, style), facts };
 }
@@ -135,7 +135,8 @@ export function judge(f, style) {
   const say = (rank, key, text) => next.push({ rank, key, text }), praise = (rank, headline, text) => good.push({ rank, headline, text });
   const night = c.light === 'night', eyes = f.face?.eyes || null;
   const tiltKnown = f.tilt !== null && f.tilt !== undefined && f.tiltConfidence >= (c.strictLevel || c.pitch === 'level' ? .62 : .8);
-  const crooked = tiltKnown && Math.abs(f.tilt) >= 1.2 && Math.abs(f.tilt) <= 9;
+  // A real horizon is found nearly edge to edge. Shorter lines can be shadows or perspective, so they need a clearer slope.
+  const crooked = tiltKnown && Math.abs(f.tilt) >= (f.tiltConfidence >= .95 ? 1.2 : 2) && Math.abs(f.tilt) <= 9;
 
   // Light
   const litBox = f.subjectBrightness !== null && f.subjectBrightness !== undefined;
@@ -143,7 +144,8 @@ export function judge(f, style) {
   const human = !!f.face || ['person', 'people'].includes(f.kind);
   if (litBox && !night && f.subjectBrightness < .3 && gap > .18)
     say(95, 'light', human ? 'Unless you wanted a silhouette, turn them so the brightest light falls on the face, because the background is much brighter than they are.' : `Unless you wanted a silhouette, move so the light comes from behind you, because the background is much brighter than ${who}.`);
-  else if (!night && f.brightness < .17) say(60, 'dark', 'If you didn\'t mean it to be this dark, move closer to a window or a lamp, because the phone adds grain in low light.');
+  else if (!night && f.brightness < .17 && f.contrast < .12) // dark with bright parts is a choice, dark all over is not
+     say(60, 'dark', 'If you didn\'t mean it to be this dark, move closer to a window or a lamp, because the phone adds grain in low light.');
   else if (!night && f.clippedLight > .12) say(55, 'bright', 'Try an angle with less bright sky or lamp in the frame, because the brightest areas have turned plain white and can\'t be brought back.');
   if (f.face && f.subjectBrightness >= .38 && f.subjectBrightness <= .82 && gap < .12) praise(c.light === 'face' ? 90 : 60, 'Good light on the face', 'The face is as bright as the scene around it, so people look there first.');
 
@@ -167,7 +169,9 @@ export function judge(f, style) {
     else if (f.kind === 'pet' && (cut.left || cut.right)) say(58, 'edge', 'Leave a little space around the animal, because part of it touches the side.');
     else if (c.inside) praise(80, 'Everything is in', f.kind === 'person' ? 'There is a gap above the head and below the feet, so the whole outfit can be seen.' : f.kind === 'people' ? 'Every face is away from the edges, so nobody gets stretched.' : 'It sits fully inside the frame, so its shape is easy to read.');
     // Size
-    if (size && small < size[0] * .75) say(70, 'small', f.kind === 'face' ? 'Step closer or use 2x zoom, because the face is small and the eyes should do the work.' : `Move closer, because ${who} ${f.kind === 'people' ? 'looks' : 'is'} small and has to compete with everything around ${them === 'it' ? 'it' : 'them'}.`);
+    // Things are often found without their toppings, stems or plates, so be slower to call them small.
+    const thing = ['object', 'pet'].includes(f.kind), seenSize = thing ? Math.max(small, s.w) : small;
+    if (size && seenSize < size[0] * (thing ? .6 : .75)) say(70, 'small', f.kind === 'face' ? 'Step closer or use 2x zoom, because the face is small and the eyes should do the work.' : `Move closer, because ${who} ${f.kind === 'people' ? 'looks' : 'is'} small and has to compete with everything around ${them === 'it' ? 'it' : 'them'}.`);
     else if (size && small > size[1] * 1.2 && !next.some(n => n.key === 'edge')) say(50, 'large', f.kind === 'face' ? 'Take a step back and zoom in instead, because a phone very close to a face makes the nose look bigger.' : `Step back a little, because ${who} fills the frame and has no space around ${them === 'it' ? 'it' : 'them'}.`);
     else if (size && small >= size[0] && small <= size[1]) praise(55, 'A good size in the frame', `${who[0].toUpperCase() + who.slice(1)} fills enough of the frame to be the clear subject.`);
     // Place. A centred subject is only a problem when the style wants the other side free.

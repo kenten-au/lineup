@@ -28,8 +28,13 @@ export function icon(name) {
 export const iconBtn = (name, label, onclick, props = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick, ...props }, icon(name));
 
 /** toast('Saved'), toast('Deleted', {action:'Undo', onAction:fn, ms:6000}) */
+let box;
 export function toast(message, { action, onAction, ms = 3200 } = {}) {
-  const box = document.getElementById('toasts');
+  box ||= document.getElementById('toasts');
+  // An open sheet covers everything outside it, so the message has to sit inside.
+  const over = [...document.querySelectorAll('dialog[open]')].pop(), host = over || document.body;
+  if (box.parentNode !== host) host.append(box);
+  over?.addEventListener('close', () => document.body.append(box), { once: true });
   const el = h('div', { class: 'toast' }, h('span', {}, message));
   if (action) el.append(h('button', { type: 'button', onclick: () => { el.remove(); onAction?.(); } }, action));
   while (box.children.length > 1) box.firstChild.remove();
@@ -42,8 +47,8 @@ export function sheet(title, ...content) {
   const close = () => d.open && d.close();
   d.append(h('div', { class: 'sheet-in' }, h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('x', 'Close', close)), ...content));
   d.addEventListener('click', e => { if (e.target === d) close(); });
-  const closed = new Promise(r => d.addEventListener('close', () => { d.remove(); r(); }));
-  window.addEventListener('hashchange', close, { once: true });
+  const closed = new Promise(r => d.addEventListener('close', () => { window.removeEventListener('hashchange', close); d.remove(); r(); }));
+  window.addEventListener('hashchange', close);
   document.body.append(d);
   d.showModal();
   return { el: d, close, closed };

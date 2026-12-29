@@ -14,15 +14,22 @@ export function context(canvas, opts = {}) {
   const p3 = matchMedia('(color-gamut: p3)').matches;
   try { return canvas.getContext('2d', p3 ? { colorSpace: 'display-p3', ...opts } : opts) || canvas.getContext('2d'); } catch { return canvas.getContext('2d'); }
 }
-export async function scaled(blob, maxSide) {
+export const scaled = async (blob, maxSide) => (await scaledWithSize(blob, maxSide)).canvas;
+/** One decode for both the small copy and the full size: a 48 megapixel photo takes about 190 MB each time it is opened. */
+export async function scaledWithSize(blob, maxSide) {
   return withImage(blob, img => {
     const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
     const c = makeCanvas(Math.max(1, img.naturalWidth * k), Math.max(1, img.naturalHeight * k));
-    const g = context(c); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); return c;
+    const g = context(c); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); return { canvas: c, w: img.naturalWidth, h: img.naturalHeight };
   });
 }
 export const toBlob = (canvas, type = 'image/jpeg', q = 0.95) => new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Not enough memory to make this picture')), type, q));
-export const makeThumb = async blob => toBlob(await scaled(blob, 640), 'image/jpeg', 0.82);
+/** { thumb, w, h } from a single decode. */
+export async function thumbAndSize(blob) {
+  const { canvas, w, h } = await scaledWithSize(blob, 640);
+  try { return { thumb: await toBlob(canvas, 'image/jpeg', 0.82), w, h }; } finally { canvas.width = canvas.height = 0; }
+}
+export const makeThumb = async blob => (await thumbAndSize(blob)).thumb;
 export const extension = blob => ({ 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heic' })[blob.type] || 'jpg';
 export const asFile = (blob, name) => new File([blob], `${name}.${extension(blob)}`, { type: blob.type || 'image/jpeg' });
 
@@ -35,7 +42,7 @@ export async function saveFiles(files) {
   const touch = matchMedia('(pointer:coarse)').matches;
   if (touch && navigator.canShare?.({ files })) {
     try { await navigator.share({ files }); return 'shared'; }
-    catch (e) { if (e.name === 'AbortError') return 'cancelled'; if (e.name === 'NotAllowedError') throw new Error('Tap save once more to open the share menu'); }
+    catch (e) { if (e.name === 'AbortError') return 'cancelled'; if (e.name === 'NotAllowedError') throw new Error('Tap save once more to open the share menu'); if (e.name === 'InvalidStateError') return 'cancelled'; /* a share menu is already open */ }
   }
   for (const f of files) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
