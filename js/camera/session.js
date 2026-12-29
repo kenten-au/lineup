@@ -11,7 +11,7 @@ const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) =
 const stopAll = s => s?.getTracks().forEach(t => t.stop());
 
 export function createSession(video, { onChange = () => {}, onEnded = () => {} } = {}) {
-  let stream = null, track = null, shooter = null, photoCaps = null, facing = 'environment', zoom = null, token = 0, busy = null, line = Promise.resolve(), wanted = null, viaTorch = false;
+  let stream = null, track = null, shooter = null, photoCaps = null, facing = 'environment', zoom = null, token = 0, busy = null, closing = false, line = Promise.resolve(), wanted = null, viaTorch = false;
   const caps = () => { try { return track?.getCapabilities?.() || {}; } catch { return {}; } };
   const conf = () => { try { return track?.getSettings?.() || {}; } catch { return {}; } };
   /** Constraint changes run strictly one after another. */
@@ -24,6 +24,8 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     if (mine !== token) { stopAll(s); return false; }
     stream = s; track = s.getVideoTracks()[0];
     track.addEventListener('ended', () => { if (stream === s) onEnded(); });
+    // A call or another app can pause the picture without closing the page. If it doesn't come back by itself, start again.
+    track.addEventListener('mute', () => setTimeout(() => { if (stream === s && s.getVideoTracks()[0].muted) onEnded(); }, 1500));
     video.srcObject = s;
     try { await video.play(); } catch { /* autoplay attributes cover this */ }
     if (!video.videoWidth) await within(new Promise(r => video.addEventListener('loadedmetadata', r, { once: true })), 8000).catch(() => {});
@@ -31,11 +33,18 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     shooter = null; photoCaps = null;
     if ('ImageCapture' in window) {
       try { shooter = new ImageCapture(track); photoCaps = await within(shooter.getPhotoCapabilities(), 3000); } catch { photoCaps = null; }
+      if (mine === token) await matchShape();
       if (mine !== token) return false;
     }
     const z = caps().zoom; zoom = z ? conf().zoom ?? 1 : null;
     if (z && startZoom) await setZoom(startZoom).catch(() => {});
     onChange(); return mine === token;
+  }
+  /** Some phones preview 16:9 but save 4:3. Ask for a preview in the photo's shape, so the edges on screen are the real edges. */
+  async function matchShape() {
+    const w = photoCaps?.imageWidth?.max, h = photoCaps?.imageHeight?.max, long = (a, b) => Math.max(a, b) / Math.min(a, b);
+    if (!w || !h || !video.videoWidth || Math.abs(long(w, h) - long(video.videoWidth, video.videoHeight)) < .04) return;
+    const t = track; await within(t.applyConstraints({ width: { ideal: w }, height: { ideal: h }, aspectRatio: { ideal: w / h } }), 2500).catch(() => {});
   }
   function shut() { const s = stream; stream = track = shooter = null; video.srcObject = null; stopAll(s); }
   /** Only the newest zoom in a fast pinch is sent. */
@@ -52,35 +61,40 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     const max = k => photoCaps?.[k]?.max || 0, o = {};
     if (max('imageWidth') && max('imageHeight')) { o.imageWidth = max('imageWidth'); o.imageHeight = max('imageHeight'); }
     if (flash === 'lamp') o.fillLightMode = 'flash'; else if (modes().includes('off')) o.fillLightMode = 'off';
-    const blob = await within(shooter.takePhoto(o), 5000);
+    const blob = await within(shooter.takePhoto(o), 8000);
     if (!blob?.size) throw new Error('Empty picture');
     return blob;
   }
-  async function frame() {
-    const w = video.videoWidth, h = video.videoHeight; if (!w || !h) throw new Error('The camera isn\'t ready yet');
-    const c = makeCanvas(w, h); context(c).drawImage(video, 0, 0, w, h);
-    const blob = await toBlob(c, 'image/jpeg', .96); c.width = c.height = 0; return blob;
+  /** Copies the live picture. The spare is held only until the real photo arrives. */
+  function grab() {
+    const w = video.videoWidth, h = video.videoHeight; if (!w || !h || video.readyState < 2) throw new Error('The camera isn\'t ready yet');
+    const c = makeCanvas(w, h); context(c).drawImage(video, 0, 0, w, h); return c;
   }
-  async function withTorch(fn) { await torch(true); await wait(300); try { return await fn(); } finally { await torch(false).catch(() => {}); } }
+  const drop = c => { if (c) c.width = c.height = 0; };
+  const encode = async c => { try { return await toBlob(c, 'image/jpeg', .96); } finally { drop(c); } };
+  const frame = async () => encode(grab());
+  async function withTorch(fn) { await torch(true).catch(() => {}); await wait(300); try { return await fn(); } finally { await torch(false).catch(() => {}); } }
 
   /** → { blob, method: 'photo' | 'frame', stream: [w, h], flash: bool }. The photo blob is exactly what the camera made. */
   function capture({ flash = false } = {}) {
     if (busy) return busy;
     const run = async () => {
-      await line;
+      await within(line, 1500).catch(() => {});   // a stuck zoom change must not block the shutter
       const size = [video.videoWidth, video.videoHeight], light = flash && canFlash(), done = (blob, method, lit) => ({ blob, method, stream: size, flash: !!lit });
       const lamp = light && !viaTorch && (modes().includes('flash') || hasTorch());
       if (shooter && track?.readyState === 'live') {
-        try {
-          if (light && !lamp) return done(await withTorch(() => still(null)), 'photo', true);
-          return done(await still(lamp ? 'lamp' : null), 'photo', lamp);
-        } catch (e) {
+        // Keep the live picture from the moment of the tap, in case the camera fails or the person leaves. Never delays takePhoto.
+        const photo = light && !lamp ? withTorch(() => still(null)) : still(lamp ? 'lamp' : null); photo.catch(() => {});
+        let kept = null; try { kept = grab(); } catch { /* no picture yet */ }
+        try { const blob = await photo; drop(kept); return done(blob, 'photo', light); }
+        catch (e) {
           console.warn('takePhoto failed', e);
-          // Take the live picture now so the moment isn't lost, unless flash was asked for: that needs a second try.
-          const spare = light ? null : await frame().catch(() => null);
+          const spare = await (kept ? encode(kept) : frame()).catch(() => null);
           if (lamp) viaTorch = true;
+          if (closing) { if (spare) return done(spare, 'frame', false); throw e; }   // the person has left: don't switch the camera on again
           // If the camera won't reopen, keep the spare picture and let the view offer to start again.
           try { await open(facing, zoom); } catch (err) { if (!spare) throw err; onEnded(); return done(spare, 'frame', false); }
+          if (closing && spare) return done(spare, 'frame', false);
           if (light && hasTorch() && shooter) {
             try { return done(await withTorch(() => still(null)), 'photo', true); } catch { await open(facing, zoom).catch(() => {}); }
           }
@@ -90,12 +104,15 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
       if (light && hasTorch()) return done(await withTorch(frame), 'frame', true);
       return done(await frame(), 'frame', false);
     };
-    return busy = run().finally(() => { busy = null; });
+    return busy = run().finally(() => { busy = null; if (closing) { closing = false; token++; shut(); } });
   }
   const canFlash = () => modes().includes('flash') || hasTorch();
   return {
     open, capture, setZoom, canFlash,
-    close() { token++; shut(); },
+    /** While a photo is being taken, the camera stays on until it has arrived. */
+    close() { if (busy) { closing = true; return; } token++; shut(); },
+    /** The person came back before the photo arrived. */
+    keepOpen() { closing = false; },
     get live() { return !!track && track.readyState === 'live' && !track.muted; },
     get busy() { return !!busy; },
     get zoom() { return zoom; }, get zoomRange() { const z = caps().zoom; return z && z.max > z.min ? z : null; },

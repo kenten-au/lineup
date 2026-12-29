@@ -48,10 +48,13 @@ A web page can't use Night mode, Portrait mode or the other processing in the ph
 ## Test
 
 ```sh
-node --test tests/content.test.mjs
+npm install
+npx playwright install chromium
+npm test
+npm run e2e
 ```
 
-This checks that the offline list is complete and that every style, idea, guide, icon and example photo exists. Camera behaviour, permission prompts and saving need a check on a real phone.
+`npm test` checks the coaching rules, after-shot feedback, layouts and offline list. `npm run e2e` walks the whole app in a browser with a simulated camera: first run, shooting, feedback, import, layout and export. Real camera quality, flash, lenses and permission prompts still need a check on a real phone.
 
 ## Project map
 

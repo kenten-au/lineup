@@ -1,15 +1,16 @@
 // Tilt and shake from the phone's motion sensors.
 import { tiltFrom } from './coach.js';
 const D = typeof DeviceOrientationEvent === 'undefined' ? null : DeviceOrientationEvent;
-export const motionNeedsTap = () => typeof D?.requestPermission === 'function';
 let granted = false;
+export const motionNeedsTap = () => !granted && typeof D?.requestPermission === 'function';
 /** Call from a tap. iPhone asks the person once. */
 export async function askMotion() {
-  if (!D) return false; if (!motionNeedsTap() || granted) return true;
+  if (!D) return false; if (!motionNeedsTap()) return true;
   try { granted = await D.requestPermission() === 'granted'; } catch { granted = false; }
   return granted;
 }
-const angle = () => screen.orientation?.angle ?? ((window.orientation || 0) + 360) % 360;
+// window.orientation has meant the same thing on every iPhone (90: top of the phone to the left), so it goes first.
+const angle = () => typeof window.orientation === 'number' ? (window.orientation + 360) % 360 : screen.orientation?.angle || 0;
 export function watchMotion(isSelfie, onTilt) {
   let tilt = null, shake = null, last = null;
   const on = e => {

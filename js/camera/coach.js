@@ -85,7 +85,7 @@ export function evaluate(see, style, prev = null, target = undefined) {
   const b = t?.box, closer = selfie ? 'Bring the phone closer' : 'Move closer', back = selfie ? 'Hold the phone further away' : 'Step back';
   const looking = vision && c.target !== 'none';
   if (looking && t && b && c.size) {
-    const [lo, hi] = c.size, up = b.y < .015, down = b.y + b.h > .985, left = b.x < .01, right = b.x + b.w > .99;
+    const [lo, hi] = c.size, isThing = ['pet', 'object'].includes(c.target), up = b.y < .015, down = b.y + b.h > .985, left = b.x < .01, right = b.x + b.w > .99;
     if (c.target === 'people') {
       if (t.faces.some(f => f.x < lim('edge', .05) || f.x + f.w > 1 - lim('edge', .05))) return say('edge', 'distance', t.size > lo * 1.2 || b.w > .8 ? `${back} so nobody is at the edge` : t.x < .5 ? turn('left', selfie, 'to bring everyone in') : turn('right', selfie, 'to bring everyone in'));
     } else if (c.target === 'face' && (left || right || up || down)) {
@@ -94,7 +94,8 @@ export function evaluate(see, style, prev = null, target = undefined) {
     } else if (c.inside && !t.guessed && ((up && down) || (left && right))) return say('cut', 'distance', `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}`);
     if (t.size > hi * (prev === 'back' ? 1 : 1.1)) return say('back', 'distance', selfie ? back : 'Step back a little');
     if (c.inside && !t.guessed && c.target !== 'people' && (up || down)) return say('cut', 'distance', t.size > (lo + hi) / 2 ? `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}` : up ? 'Raise the phone to fit the top' : `Lower the phone to fit ${c.target === 'person' ? 'the feet' : 'the bottom'}`);
-    if (t.size < lo * (prev === 'closer' ? 1.02 : .9)) return say('closer', 'distance', closer);
+    // A wide thing fills the picture sideways, and detection often finds only part of a thing.
+    if ((isThing ? Math.max(b.w, b.h) : t.size) < lo * (isThing ? (prev === 'closer' ? .8 : .65) : prev === 'closer' ? 1.02 : .9)) return say('closer', 'distance', closer);
   }
 
   // 3. Level
@@ -111,8 +112,9 @@ export function evaluate(see, style, prev = null, target = undefined) {
   }
 
   // 4. Placement
+  if (looking && !t && skip.has('nobody')) return good('Shoot when you like the picture.');
   if (looking && !t) {
-    const text = { face: selfie ? 'Bring your face into the frame' : 'Point the phone at their face', people: 'Point the phone at everyone\'s faces', person: selfie ? 'Step into the frame' : 'Point the phone at the person', pet: 'Tap your pet on the screen', object: 'Tap your subject on the screen' }[c.target];
+    const text = { face: selfie ? 'Bring your face into the frame' : 'Point the phone at their face', people: 'Point the phone at everyone\'s faces', person: selfie ? 'Step into the frame' : 'Point the phone at the person', pet: 'Tap your pet on the screen', object: 'Fill the frame, then tap your subject' }[c.target];
     return say('find', 'find', text);
   }
   if (looking && t) {
@@ -146,9 +148,11 @@ export function createCoach(style, { hold = 1200, need = 3, patience = 7000, sno
     update(see, now) {
       // Some things can't be fixed, like the light in a room. Say it, wait, then help with the rest.
       if (shown && ['light', 'find'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
+      // Nothing recognised: ask once, then let them shoot instead of repeating it.
+      if (shown?.id === 'find' && now - since > patience * .6) quiet.set('nobody', Infinity);
       const skip = new Set([...quiet].filter(([, until]) => until > now).map(([k]) => k));
       const t = findTarget(see, style.coach, now - lastSeen < 1500 ? last : null);
-      if (t) { last = t; lastSeen = now; } else if (now - lastSeen > 1500) last = null;
+      if (t) { last = t; lastSeen = now; quiet.delete('nobody'); } else if (now - lastSeen > 1500) last = null;
       // A face lost for a moment (a blink, a turn) isn't gone.
       const next = evaluate({ ...see, skip }, style, shown?.id, t || (now - lastSeen < 600 ? last : null));
       recent.push(next); if (recent.length > 5) recent.shift();

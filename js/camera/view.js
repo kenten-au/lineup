@@ -39,7 +39,7 @@ export async function render(root, { id, query }) {
   const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Live camera view' });
   const session = createSession(video, { onChange: syncCamera, onEnded: () => { if (!document.hidden && !S.gone) reopen(); } });
   const coach = createCoach(style), tracker = createTracker();
-  let needsAsk = false, motion = null, wake = null, loop = 0, ui = null, reopening = false;
+  let opening = false, looping = false, needsAsk = false, motion = null, wake = null, loop = 0, ui = null, reopening = false;
 
   // ---------- Before the camera ----------
   function briefing() {
@@ -79,24 +79,27 @@ export async function render(root, { id, query }) {
     if (tapped) { unlockVoice(); if (settings().level || settings().coachLive) await askMotion(); }
     if (S.gone) return;
     drawCamera();
-    if (tapped || !motionNeedsTap()) startMotion();
+    startMotion();   // already allowed earlier: readings simply arrive
     needsAsk = !tapped && motionNeedsTap() && settings().level; ui.levelAsk.hidden = !needsAsk; drawTools();
     await openCamera(style.zoom);
   }
   async function openCamera(zoom) {
-    ui.say.textContent = 'Opening the camera'; ui.shutter.disabled = true;
+    ui.say.textContent = 'Opening the camera'; ui.shutter.disabled = true; opening = true;
     try {
       const ok = await session.open(session.facing, zoom);
       if (S.gone || document.hidden) return session.close();
       if (!ok) return;
     } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, style.id, () => start(true))); } return; }
-    S.opened = true; ui.shutter.disabled = false; shown = ''; ui.say.textContent = settings().coachLive ? style.steps[0] : '';
+    finally { opening = false; }
+    S.opened = true; ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() ? style.steps[0] : '';
     coach.reset(); keepAwake(); startLoop();
   }
   async function reopen() {
-    if (reopening || S.gone || !ui || session.busy) return;
+    if (reopening || opening || S.gone || !ui || session.busy) return;
     reopening = true; try { await openCamera(session.zoom); } finally { reopening = false; }
   }
+  /** Back from another app, or a photo has just finished: make sure the live view and the coach are running. */
+  function resume() { if (S.gone || !ui || document.hidden || opening || handoffDone()) return; if (!session.live) reopen(); else if (!looping) startLoop(); }
   async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); if (S.gone) wake?.release(); } catch { /* low battery mode */ } }
   function startMotion() { motion ||= watchMotion(() => session.selfie, drawLevel); }
 
@@ -145,12 +148,12 @@ export async function render(root, { id, query }) {
   function advice() { return flashAdvice(style, { light: S.light, target: S.target, mode: S.flash, selfie: session.facing === 'user' }); }
   function nextFlash() { S.flash = { off: 'auto', auto: 'on', on: 'off' }[S.flash]; drawTools(); note(advice().text); }
   async function switchCamera() {
-    if (session.busy || S.shooting) return;
-    ui.flipBtn.disabled = true; const next = session.facing === 'user' ? 'environment' : 'user';
+    if (session.busy || S.shooting || S.stopTimer || opening) return;
+    ui.flipBtn.disabled = ui.shutter.disabled = true; const next = session.facing === 'user' ? 'environment' : 'user';
     dropTap(); coach.reset(); S.light = S.target = null;
     try { await session.open(next, next === 'user' ? 1 : style.zoom); if (S.gone || document.hidden) session.close(); }
     catch (e) { console.warn(e); await session.open(next === 'user' ? 'environment' : 'user', style.zoom).catch(() => {}); toast('That camera didn\'t open'); }
-    if (ui) ui.flipBtn.disabled = false;
+    if (ui) ui.flipBtn.disabled = ui.shutter.disabled = false;
   }
   function syncCamera() {
     if (!ui) return;
@@ -208,6 +211,7 @@ export async function render(root, { id, query }) {
   let levelOk = false;
   function drawLevel(t) {
     if (!ui || S.gone) return;
+    if (needsAsk) { needsAsk = false; ui.levelAsk.hidden = true; drawTools(); }
     const show = settings().level && S.opened && !(t.flat && t.pitch > 0) && !(t.flat && style.coach.pitch === 'level');
     ui.level.hidden = !show; if (!show) return;
     levelOk = isLevel(t, style.coach.strictLevel) || (levelOk && Math.abs(t.flat ? Math.hypot(t.flatX, t.flatY) / 2 : t.roll) < 2);
@@ -218,16 +222,18 @@ export async function render(root, { id, query }) {
   }
 
   // ---------- Coaching loop ----------
+  /** Someone else is holding the phone: they always get instructions. */
+  const helping = () => handoff || settings().coachLive;
   const wantsObjects = ['person', 'pet', 'object'].includes(style.coach.target);
   function startLoop() {
-    stopLoop(); const mine = loop; let gap = 140, tip = 0, tipAt = -Infinity, seen = true;
-    if (S.vision === null && settings().coachLive && style.coach.target !== 'none') { S.vision = 'loading'; loadVision({ objects: wantsObjects }).then(() => { S.vision = 'on'; }, e => { console.warn('Live detection is off', e); S.vision = 'failed'; }); }
+    stopLoop(); looping = true; const mine = loop; let gap = 140, tip = 0, tipAt = -Infinity, seen = true;
+    if (S.vision === null && helping() && style.coach.target !== 'none') { S.vision = 'loading'; loadVision({ objects: wantsObjects }).then(() => { S.vision = 'on'; }, e => { console.warn('Live detection is off', e); S.vision = 'failed'; }); }
     const tick = async () => {
       if (mine !== loop || S.gone) return;
       const t0 = performance.now();
       if (!document.hidden && !S.shooting && session.live && video.readyState >= 2) {
         try {
-          const live = settings().coachLive, found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: style.coach.target === 'people' || (!seen && ['face', 'person'].includes(style.coach.target)) }) : { faces: [], objects: [] };
+          const live = helping(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: style.coach.target === 'people' || (!seen && ['face', 'person'].includes(style.coach.target)) }) : { faces: [], objects: [] };
           if (mine !== loop || !ui) return;
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; drawDot(); }
@@ -246,7 +252,7 @@ export async function render(root, { id, query }) {
     };
     S.errors = 0; tick();
   }
-  const stopLoop = () => { loop++; };
+  const stopLoop = () => { loop++; looping = false; };
   const handoffDone = () => !!app.querySelector('.cam-thanks');
   let shown = '', noteUntil = 0;
   /** A short explanation in the instruction line, so nothing covers the picture. */
@@ -269,7 +275,8 @@ export async function render(root, { id, query }) {
   // ---------- Taking the photo ----------
   async function press() {
     if (S.stopTimer) return S.stopTimer();          // a second tap cancels the countdown
-    if (S.shooting || !S.opened) return;
+    if (S.shooting || !S.opened || !ui || opening || ui.shutter.disabled) return;
+    if (!session.live) return resume();             // paused by a call or another app: a photo now would be black
     if (S.timer && !handoff) {
       let stop = false; S.stopTimer = () => { stop = true; }; ui.shutter.setAttribute('aria-label', 'Cancel the timer'); ui.count.hidden = false;
       const end = performance.now() + S.timer * 1000;
@@ -288,9 +295,11 @@ export async function render(root, { id, query }) {
         const shot = await session.capture({ flash: fire });
         saves.push(keep(shot)); if (n > 1 && i < n - 1) await wait(350);
       }
-    } catch (e) { console.error(e); if (!S.gone) { toast('That photo didn\'t work. Try once more.'); if (!session.live) setTimeout(reopen); } }
+    } catch (e) { console.error(e); if (!S.gone) { toast('That photo didn\'t work. Try once more.'); } }
     const recs = (await Promise.all(saves)).filter(Boolean);
     S.shooting = false; ui?.shutter.classList.remove('cam-busy');
+    if (unsaved.length) offerUnsaved();
+    resume();
     if (S.gone || !recs.length) return;
     const rec = S.lastPhoto = recs.at(-1);
     if (handoff) return thanks(recs);
@@ -298,18 +307,26 @@ export async function render(root, { id, query }) {
     showThumb(rec);
   }
   function blink() { ui.blink.classList.remove('cam-go'); void ui.blink.offsetWidth; ui.blink.classList.add('cam-go'); try { navigator.vibrate?.(12); } catch { /* optional */ } }
+  const unsaved = [];
   /** Store the untouched file. If the phone refuses, the photo is offered for saving, never dropped. */
   async function keep(shot) {
     try {
       const rec = await addPhoto(shot.blob, { source: 'camera', styleId: style.id, capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
+      const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
+      if (shot.method === 'photo' && !S.gone && Math.abs(shape(rec.w, rec.h) - shape(...shot.stream)) > .04) toast('The photo shows a little more around the edges than the screen did.', { ms: 5000 });
       if (shot.method === 'frame' && !S.gone) toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 });
       return rec;
     } catch (e) {
-      console.error(e); const file = asFile(shot.blob, `lineup-${Date.now()}`);
-      const btn = h('button', { type: 'button', class: 'btn primary wide', onclick: async () => { try { const r = await saveFiles([file]); if (r !== 'cancelled') { s.close(); toast('Photo saved to your phone'); } } catch (err) { toast(err.message); } } }, icon('download'), 'Save this photo to my phone');
-      const s = sheet(isQuotaError(e) ? 'Lineup is out of space' : 'This photo isn\'t in Lineup yet', h('p', {}, isQuotaError(e) ? 'Save this photo to your phone now so you don\'t lose it. Then delete some photos in Lineup to make room.' : 'Lineup couldn\'t store it. Save it to your phone now so you don\'t lose it.'), btn);
-      await s.closed; return null;
+      console.error(e); unsaved.push({ file: asFile(shot.blob, `lineup-${Date.now()}-${unsaved.length + 1}`), full: isQuotaError(e) }); return null;
     }
+  }
+  /** Photos Lineup couldn't store stay on offer until they are saved. Closing the message by accident doesn't lose them. */
+  async function offerUnsaved() {
+    const files = unsaved.map(u => u.file), full = unsaved.some(u => u.full), many = files.length > 1, it = many ? 'them' : 'it';
+    const btn = h('button', { type: 'button', class: 'btn primary wide', onclick: async () => { try { const r = await saveFiles(files); if (r !== 'cancelled') { unsaved.length = 0; s.close(); toast(many ? 'Photos saved to your phone' : 'Photo saved to your phone'); } } catch (err) { toast(err.message); } } }, icon('download'), many ? `Save ${files.length} photos to my phone` : 'Save this photo to my phone');
+    const s = sheet(full ? 'Lineup is out of space' : `${many ? 'These photos aren\'t' : 'This photo isn\'t'} in Lineup yet`, h('p', {}, `${full ? '' : `Lineup couldn't store ${it}. `}Save ${it} to your phone now so you don't lose ${it}.${full ? ' Then delete some photos in Lineup to make room.' : ''}`), btn);
+    await s.closed;
+    if (unsaved.length) toast(many ? 'Your photos aren\'t saved yet' : 'Your photo isn\'t saved yet', { action: 'Save', onAction: offerUnsaved, ms: 60000 });
   }
   let thumbUrl = null;
   function thumbSrc(rec) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); return thumbUrl = URL.createObjectURL(rec.thumb); }
@@ -319,17 +336,17 @@ export async function render(root, { id, query }) {
     const rec = recs.at(-1), panel = h('div', { class: 'cam-thanks', role: 'dialog', 'aria-label': 'Photo taken' }, h('img', { src: thumbSrc(rec), alt: 'The photo that was just taken' }),
       h('h1', {}, 'Thank you'), h('p', { class: 'cam-big' }, recs.length > 1 ? `${recs.length} photos taken. Hand it back.` : 'Photo taken. Hand it back.'),
       h('div', { class: 'stack tight' }, h('button', { type: 'button', class: 'btn primary wide', onclick: () => go(recs.length > 1 ? '#/photos' : `#/photo/${rec.id}?fresh=1`) }, 'I have my phone back'),
-        h('button', { type: 'button', class: 'btn wide', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); startLoop(); if (!session.live) reopen(); } }, icon('camera'), 'Take another')));
+        h('button', { type: 'button', class: 'btn wide', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); resume(); } }, icon('camera'), 'Take another')));
     app.append(panel); panel.querySelector('button').focus({ preventScroll: true });
   }
 
   // ---------- Life cycle ----------
   on(document, 'visibilitychange', () => {
-    if (!S.opened || S.gone || !ui) return;
-    if (document.hidden) { S.stopTimer?.(); stopLoop(); if (!session.busy) session.close(); window.speechSynthesis?.cancel(); }
-    else if (!session.live) reopen(); else startLoop();
+    if (S.gone || !ui) return;
+    if (document.hidden) { S.stopTimer?.(); stopLoop(); if (!opening) session.close(); window.speechSynthesis?.cancel(); }
+    else { session.keepOpen(); keepAwake(); resume(); }
   });
-  on(window, 'pageshow', e => { if (e.persisted && S.opened && !session.live) reopen(); });
+  on(window, 'pageshow', e => { if (e.persisted) resume(); });
   on(window, 'keydown', e => { if (e.key === ' ' && ui && !e.target.closest('button,a,input,dialog')) { e.preventDefault(); press(); } });
 
   if (handoff) handoffSetup();

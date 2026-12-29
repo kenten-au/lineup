@@ -65,7 +65,7 @@ test('several faces: the tapped one, then the one being followed, then the large
 test('group: nobody at the edge', () => assert.equal(evaluate(see({ faces: [face(.1, .4, .15), face(.6, .4, .15)] }), group).id, 'edge'));
 test('no target, or a tapped spot', () => {
   assert.equal(evaluate(see({ faces: [] }), portrait).id, 'find');
-  assert.match(evaluate(see({ faces: [] }), closeup).text, /Tap your subject/);
+  assert.match(evaluate(see({ faces: [] }), closeup).text, /tap your subject/);
   assert.equal(evaluate(see({ faces: [], tap: { x: .5, y: .5 } }), closeup).ok, true);
   assert.match(evaluate(see({ faces: [], tap: { x: .9, y: .5 } }), closeup).text, /phone right/);
 });
@@ -127,4 +127,46 @@ test('flash only for a close, dark subject', () => {
   assert.equal(flashAdvice(landmark, { light: dark, target: t(face(.5, .3, .04)) }).fire, false);
   assert.equal(flashAdvice(landmark, { light: light(), target: t(face(.5, .3, .2)) }).fire, false);
   assert.equal(flashAdvice(landscape, { light: dark }).fire, false);
+});
+
+test('nothing recognised: ask once, then let them shoot', () => {
+  for (const style of [closeup, food, styleById('product'), styleById('pet'), portrait]) {
+    const c = createCoach(style), none = { faces: [], objects: [] }; let now = 0; const ids = [];
+    for (let i = 0; i < 300; i++) { const m = c.update(see(none), now += 130); if (m && ids.at(-1) !== m.id) ids.push(m.id); }
+    assert.deepEqual(ids, ['find', 'ok'], style.id);
+  }
+});
+test('a wide dish that fills the picture sideways is close enough', () => {
+  assert.equal(evaluate(see({ faces: [], objects: [thing('cake', .2, .34, .62, .21)] }), food).ok, true);
+  assert.equal(evaluate(see({ faces: [], objects: [thing('cake', .4, .4, .2, .15)] }), food).id, 'closer');
+});
+
+// ---------- The camera session, with a pretend camera ----------
+async function pretendCamera(takePhoto) {
+  let opened = 0; const tracks = [];
+  const media = { async getUserMedia() { opened++; const t = Object.assign(new EventTarget(), { readyState: 'live', muted: false, stop() { t.readyState = 'ended'; }, getCapabilities: () => ({}), getSettings: () => ({}), applyConstraints: async () => {} }); tracks.push(t); return { getVideoTracks: () => [t], getTracks: () => [t] }; } };
+  globalThis.window = globalThis; globalThis.matchMedia = () => ({ matches: false });
+  Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: media }, configurable: true });
+  globalThis.ImageCapture = class { getPhotoCapabilities() { return Promise.resolve({ imageWidth: { max: 4032 }, imageHeight: { max: 3024 }, fillLightMode: [] }); } takePhoto(o) { return takePhoto(o); } };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: cb => cb(new Blob(['spare'], { type: 'image/jpeg' })) }) };
+  delete globalThis.OffscreenCanvas;
+  const { createSession } = await import('../js/camera/session.js');
+  const session = createSession(Object.assign(new EventTarget(), { videoWidth: 3024, videoHeight: 4032, readyState: 4, play: async () => {} }));
+  await session.open(); return { session, tracks, opened: () => opened };
+}
+test('the photo is passed on untouched, at the largest size', async () => {
+  const real = new Blob(['real']); let asked; const { session } = await pretendCamera(async o => { asked = o; return real; });
+  const shot = await session.capture(); assert.equal(shot.blob, real); assert.equal(shot.method, 'photo'); assert.deepEqual([asked.imageWidth, asked.imageHeight], [4032, 3024]);
+});
+test('leaving during a photo waits for it, then switches the camera off', async () => {
+  let finish; const real = new Blob(['real']), { session, tracks } = await pretendCamera(() => new Promise(r => { finish = r; }));
+  const taking = session.capture(); await new Promise(r => setTimeout(r, 20));
+  session.close(); assert.equal(tracks[0].readyState, 'live');
+  finish(real); assert.equal((await taking).blob, real); await new Promise(r => setTimeout(r)); assert.equal(tracks[0].readyState, 'ended');
+});
+test('a failed photo after leaving keeps the spare and never reopens the camera', async () => {
+  let fail; const { session, tracks, opened } = await pretendCamera(() => new Promise((_, no) => { fail = no; }));
+  const taking = session.capture(); await new Promise(r => setTimeout(r, 20)); session.close(); fail(new Error('no'));
+  const shot = await taking; assert.equal(shot.method, 'frame'); assert.equal(await shot.blob.text(), 'spare');
+  await new Promise(r => setTimeout(r)); assert.equal(opened(), 1); assert.equal(tracks[0].readyState, 'ended');
 });
