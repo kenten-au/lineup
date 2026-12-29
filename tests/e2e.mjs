@@ -42,7 +42,7 @@ await Promise.all([
   ]),
   journey('create', [
     ['imported photos keep every byte', async () => {
-      await b.goto(base + '#/photos'); const files = ['portrait', 'food', 'group', 'street'].map(n => path.join(ROOT, `assets/ref/${n}.jpg`));
+      await b.goto(base + '#/photos'); const files = ['portrait', 'food', 'group', 'street', 'landscape', 'pet'].map(n => path.join(ROOT, `assets/ref/${n}.jpg`));
       const [chooser] = await Promise.all([b.waitForEvent('filechooser'), b.getByRole('button', { name: /import|add photos/i }).first().click()]); await chooser.setFiles(files);
       const got = await until(async () => { const l = await library(b); return l.length === files.length && l; }, 'the import');
       const order = (x, y) => x - y; assert.deepEqual(got.map(p => p.size).sort(order), files.map(f => fs.statSync(f).size).sort(order));
