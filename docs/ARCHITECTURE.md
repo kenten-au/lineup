@@ -1,0 +1,58 @@
+# Lineup: how it is built
+
+A static web app for GitHub Pages. No server, no accounts, no build step, no tracking. Plain ES modules, CSS and vendored files.
+Main device: iPhone (16 Pro Max first), Safari. Second: Android Chrome. Desktop is mainly a layout editor.
+
+## Who it serves
+
+| Goal (`settings().goal`) | What they want | Starts on |
+|---|---|---|
+| `mine` | Learn to take better photos themselves | Shoot, all styles |
+| `ofme` | Get someone else to take a good photo of them | Shoot, people styles, handoff mode |
+| `posts` | Arrange photos for Instagram | Create |
+
+A desktop always starts on Create. Every feature stays reachable whatever the goal.
+
+## Rules
+
+- **Never lose quality.** The capture or import blob is stored untouched. Guides are never drawn into a photo. Re-encoding happens only when a layout is exported or a photo is rotated/cropped, always from the original.
+- **Everything stays on the device.** No network requests except the app's own files. The CSP in `index.html` enforces this.
+- **Relative URLs only** (`assets/…`, `js/…`): the app is served from `/<repo>/`. In JS, resolve files with `new URL('../../x', import.meta.url)` or a path relative to `index.html`.
+- Plain words for beginners, sentence case, no exclamation marks, no jargon without a short explanation. Say what to do, not what is wrong. Use "photo", "post", "slide", "guide", "save".
+- Accessible: real buttons and labels, 44px targets, visible focus, state never shown by colour alone, reduced motion respected.
+- iPhone: file pickers and the share sheet only open directly from a tap, so prepare files before the tap. No `history.pushState` while the camera is live.
+
+## Look
+
+A photographer's light table: cool light surface (`--table`), white prints with square corners (`--r-print`), and one yellow grease pencil (`--marker`) for guides, the selected thing and the main button. Yellow always carries `--on-marker` text. The camera is true black with yellow guides. One typeface, Archivo, with narrower width for headings. No all-caps labels, no decorative cards or gradients, no numbered markers unless it is a real sequence. Tokens and shared classes are in `css/base.css`; views add their own rules only in their own CSS file, with a prefix (`gd-`, `cam-`, `ph-`, `st-`). Must work in light and dark mode.
+
+## Files and owners
+
+| Area | Files |
+|---|---|
+| Foundation | `index.html`, `css/base.css`, `js/main.js`, `js/ui.js`, `js/icons.js`, `js/settings.js`, `js/store.js`, `js/images.js`, `js/overlays.js`, `js/data/*`, `sw.js` |
+| Guide | `js/guide/{welcome,shoot,shot,learn,principle,settings}.js`, `css/guide.css` |
+| Camera | `js/camera/*` (`view.js` is the route), `js/vision.js`, `css/camera.css` |
+| Photos | `js/photos/{library,photo,critique}.js`, `css/photos.css` |
+| Studio | `js/studio/*` (`home.js`, `editor.js` are routes), `css/studio.css` |
+
+Read the foundation source before writing: the exported functions are documented there.
+
+## View contract
+
+```js
+export async function render(root, { id, query }) { root.append(...); return () => { /* stop timers, streams, listeners, object URLs */ }; }
+```
+
+Routes: `#/welcome`, `#/shoot`, `#/shot/:styleId`, `#/camera/:styleId?mode=handoff&overlay=spiral&flip=1`, `#/photos`, `#/photos?pick=1`, `#/photo/:id?fresh=1` (just taken, so show the critique first), `#/create`, `#/create/:draftId`, `#/create/new?photos=id1,id2`, `#/learn`, `#/learn/:principleId`, `#/settings`.
+`document.body.classList.add('immersive')` hides the tabs (camera, editor on phones).
+
+## Vision contract (`js/vision.js`)
+
+```js
+await loadVision({ objects: false })   // lazy, local files, safe to call twice; rejects if unsupported
+detect(source, { objects })            // → { faces:[{x,y,w,h,score,eyes:[x,y]|null}], objects:[{label,score,x,y,w,h}] }  fractions 0-1
+measure(source, box?)                  // → { brightness, contrast, clippedLight, clippedDark, sharpness, subject: brightness|null }  0-1
+```
+
+Works on a video, image or canvas. The app must stay fully usable when `loadVision` fails: guides, level and manual tips still work.

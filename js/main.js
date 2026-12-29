@@ -1,0 +1,60 @@
+import { h, icon, toast, isDesktop } from './ui.js';
+import { settings } from './settings.js';
+const ROUTES = [
+  [/^welcome$/, () => import('./guide/welcome.js')], [/^shoot$/, () => import('./guide/shoot.js'), 'shoot'],
+  [/^shot\/([\w-]+)$/, () => import('./guide/shot.js'), 'shoot'], [/^camera\/([\w-]+)$/, () => import('./camera/view.js'), 'shoot'],
+  [/^photos$/, () => import('./photos/library.js'), 'photos'], [/^photo\/([\w-]+)$/, () => import('./photos/photo.js'), 'photos'],
+  [/^create$/, () => import('./studio/home.js'), 'create'], [/^create\/([\w-]+)$/, () => import('./studio/editor.js'), 'create'],
+  [/^learn$/, () => import('./guide/learn.js'), 'learn'], [/^learn\/([\w-]+)$/, () => import('./guide/principle.js'), 'learn'],
+  [/^settings$/, () => import('./guide/settings.js')],
+];
+const TABS = [['shoot', 'camera', 'Shoot'], ['photos', 'images', 'Photos'], ['create', 'layout-grid', 'Create'], ['learn', 'book-open', 'Learn']];
+const main = document.getElementById('main'), tabs = document.getElementById('tabs');
+let cleanup = null, run = 0, first = true;
+const home = () => !settings().welcomed ? 'welcome' : isDesktop() || settings().goal === 'posts' ? 'create' : 'shoot';
+
+function drawTabs(active) {
+  tabs.replaceChildren(h('a', { class: 'brand', href: '#/' + home(), tabindex: '-1' }, 'Lineup'), ...TABS.map(([id, ic, name]) => h('a', { href: '#/' + id, 'aria-current': id === active ? 'page' : null }, icon(ic), h('span', {}, name))));
+}
+async function route() {
+  const id = ++run;
+  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  if (!path || (path !== 'welcome' && !settings().welcomed)) return location.replace('#/' + home());
+  const hit = ROUTES.find(([re]) => re.test(path));
+  if (!hit) return location.replace('#/' + home());
+  try { await cleanup?.(); } catch (e) { console.error(e); }
+  cleanup = null;
+  document.body.classList.remove('immersive');
+  drawTabs(hit[2]);
+  try {
+    const mod = await hit[1]();
+    if (id !== run) return;
+    // Each view renders into its own element, so a slow old view can never draw over a new one.
+    const root = h('div', { class: 'view' });
+    main.replaceChildren(root); scrollTo(0, 0);
+    const done = await mod.render(root, { id: path.match(hit[0])[1], query: new URLSearchParams(query) });
+    if (id !== run) return done?.();
+    cleanup = done || null;
+    if (!first) main.focus({ preventScroll: true });
+    first = false;
+  } catch (e) {
+    console.error(e);
+    if (id !== run) return;
+    main.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'empty' }, h('h1', {}, 'This screen didn\'t open'), h('p', {}, e.message || 'Something went wrong while loading it.'), h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Reload Lineup'))));
+  }
+}
+addEventListener('hashchange', route);
+addEventListener('unhandledrejection', e => console.error(e.reason));
+route();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'installed' && hadWorker) toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 12000 }); });
+    });
+  }).catch(e => console.warn('Offline mode unavailable', e));
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !reloading) { reloading = true; location.reload(); } });
+}
