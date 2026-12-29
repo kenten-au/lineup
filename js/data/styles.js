@@ -24,7 +24,7 @@ export const STYLES = [
   S('landmark', 'Me and the view', 'people', {
     ofMe: true, blurb: 'A person and a famous place, both easy to see.',
     overlays: ['thirds', 'phi', 'layers'], principles: ['thirds', 'layers', 'level'], zoom: 1,
-    why: 'The person stands on one side line, close to the camera, and the place fills the other side. Neither one hides the other.',
+    why: 'The people sit close to the camera and to one side, and the bridge fills the space behind them. You can see both clearly.',
     steps: ['Frame the landmark first, with its top inside the picture.', 'Bring the person close to you, from the waist up. Don\'t send them to stand by the landmark.', 'Put them on the left or right line, not in front of the landmark.', 'Check the sun is on their face, not behind them.', 'Keep the horizon level.'],
     mistakes: ['A tiny person standing next to a huge building.', 'The person covering the landmark.', 'Cutting off the top of the landmark.'],
     flash: 'helps', flashTip: 'If the sky is bright behind them, flash can lift a dark face from two steps away.',
@@ -47,7 +47,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'level', light: 'scene', strictLevel: true } }),
   S('closeup', 'Close-up nature', 'places', {
     blurb: 'A flower, leaf or insect, filling the frame.',
-    overlays: ['spiral', 'thirds', 'centre', 'phi'], principles: ['fill-frame', 'golden-spiral', 'light'], zoom: 2,
+    overlays: ['centre', 'spiral', 'thirds', 'phi'], principles: ['fill-frame', 'golden-spiral', 'light'], zoom: 2,
     why: 'One subject fills most of the frame, seen from its own height, against a simple background far behind it.',
     steps: ['Get down to the same height as your subject.', 'Move closer until it fills about half the frame, and stop when it goes blurry.', 'Move sideways until the background is plain.', 'Shade it with your body if the sun is harsh.', 'Wait for the wind to stop, then shoot.'],
     mistakes: ['Shooting straight down from standing height.', 'Getting so close that the phone can\'t focus.', 'A busy background right behind it.'],
@@ -63,8 +63,8 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'level', light: 'scene', strictLevel: true } }),
   S('street', 'Street and city', 'places', {
     blurb: 'Everyday life, led by lines and light.',
-    overlays: ['leading', 'thirds', 'triangle', 'spiral'], principles: ['leading-lines', 'diagonals', 'framing', 'silhouette'], zoom: 1,
-    why: 'Kerbs, rails and shadows point toward one subject, so your eye knows where to go.',
+    overlays: ['thirds', 'leading', 'triangle', 'spiral'], principles: ['leading-lines', 'diagonals', 'framing', 'silhouette'], zoom: 1,
+    why: 'Two people share a moment in front of a plain wall. They sit near the side lines, and nothing behind them competes. In busier places, kerbs and rails can point the eye to them.',
     steps: ['Look for lines first: a road, a fence, a row of lights.', 'Stand where the lines point into the picture.', 'Wait for someone to walk into the open space.', 'Shoot when they reach a line crossing.', 'Be polite: if someone minds, delete it.'],
     mistakes: ['Lots going on, but no main subject.', 'Lines that lead out of the picture.', 'Shooting the instant you arrive, without waiting for a moment.'],
     flash: 'avoid', flashTip: 'Flash surprises strangers and flattens the light.',
