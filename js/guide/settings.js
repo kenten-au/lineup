@@ -37,7 +37,7 @@ export async function render(root) {
     part('Camera',
       toggle('guides', 'Show guides', 'Yellow lines on the camera. They are never saved into your photo.'),
       toggle('level', 'Show the level', 'Tells you when the phone is straight.'),
-      toggle('mirrorSelfie', 'Mirror selfies', 'Saves selfies the way you see yourself in a mirror.'),
+      toggle('mirrorSelfie', 'Mirror selfies', 'Shows the selfie camera like a mirror. The saved photo is not flipped.'),
       h('div', { class: 'gd-timer' }, h('strong', { 'aria-hidden': 'true' }, 'Timer'), segment('Timer', 'timer', [[0, 'Off'], [3, '3 seconds'], [10, '10 seconds']], settings().timer, v => setSetting('timer', v)))),
     part('Your photos',
       h('p', {}, photos.length ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} in Lineup. ` : 'No photos in Lineup yet. ', info.used > 1e5 ? `${bytes(info.used)} used on this device, including the app itself.` : ''),
