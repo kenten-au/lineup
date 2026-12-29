@@ -1,0 +1,380 @@
+{
+ "portrait": {
+  "src": "assets/ref/portrait.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Smiling woman in a black hat resting her chin on her hand",
+  "focus": [
+   0.53,
+   0.41
+  ],
+  "box": [
+   0.05,
+   0.02,
+   0.95,
+   0.98
+  ],
+  "horizon": null,
+  "title": "Smiling woman",
+  "author": "Allef Vinicius",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Smiling_woman_(Unsplash).jpg"
+ },
+ "full-body": {
+  "src": "assets/ref/full-body.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Man in a pink-brown shirt standing full length in front of a white brick wall",
+  "focus": [
+   0.545,
+   0.335
+  ],
+  "box": [
+   0.38,
+   0.285,
+   0.23,
+   0.69
+  ],
+  "horizon": null,
+  "title": "Man in front of brick wall",
+  "author": "Brooke Cagle",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Man_in_front_of_brick_wall_(Unsplash).jpg"
+ },
+ "landmark": {
+  "src": "assets/ref/landmark.jpg",
+  "w": 1080,
+  "h": 1200,
+  "alt": "Couple seen from behind sitting on a wall, with the Ponte Vecchio bridge in Florence behind them",
+  "focus": [
+   0.55,
+   0.52
+  ],
+  "box": [
+   0.1,
+   0.46,
+   0.69,
+   0.54
+  ],
+  "horizon": null,
+  "title": "Couple on bridge overlook",
+  "author": "Tord Sollie",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Couple_on_bridge_overlook_(Unsplash).jpg"
+ },
+ "group": {
+  "src": "assets/ref/group.jpg",
+  "w": 1200,
+  "h": 963,
+  "alt": "Three young adults standing together and talking outdoors",
+  "focus": [
+   0.63,
+   0.38
+  ],
+  "box": [
+   0,
+   0.14,
+   0.96,
+   0.86
+  ],
+  "horizon": null,
+  "title": "Young people in conversation",
+  "author": "Alexis Brown",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Young_people_in_conversation_(Unsplash).jpg"
+ },
+ "landscape": {
+  "src": "assets/ref/landscape.jpg",
+  "w": 1019,
+  "h": 1200,
+  "alt": "Snowy mountains and low mist reflected in a still, dark lake",
+  "focus": [
+   0.44,
+   0.22
+  ],
+  "box": [
+   0,
+   0.03,
+   1,
+   0.64
+  ],
+  "horizon": 0.665,
+  "title": "Lake Oeschinen",
+  "author": "Kimon Maritz",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lake_Oeschinen_(Unsplash).jpg"
+ },
+ "closeup": {
+  "src": "assets/ref/closeup.jpg",
+  "w": 864,
+  "h": 1200,
+  "alt": "Blue butterfly with open wings resting on a dark green leaf",
+  "focus": [
+   0.53,
+   0.57
+  ],
+  "box": [
+   0.29,
+   0.325,
+   0.35,
+   0.5
+  ],
+  "horizon": null,
+  "title": "Butterfly on leaf",
+  "author": "Annie Spratt",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Butterfly_on_leaf_(Unsplash).jpg"
+ },
+ "architecture": {
+  "src": "assets/ref/architecture.jpg",
+  "w": 810,
+  "h": 1080,
+  "alt": "Long corridor of repeating red brick arches with a bright opening at the end",
+  "focus": [
+   0.5,
+   0.64
+  ],
+  "box": [
+   0.2,
+   0.08,
+   0.6,
+   0.75
+  ],
+  "horizon": null,
+  "title": "Forest Research Institute, Dehradun, India",
+  "author": "Aman Bhargava",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Forest_Research_Institute,_Dehradun,_India_(272763).jpg"
+ },
+ "street": {
+  "src": "assets/ref/street.jpg",
+  "w": 958,
+  "h": 1080,
+  "alt": "Two elderly people chatting on a street beside a terracotta wall",
+  "focus": [
+   0.38,
+   0.2
+  ],
+  "box": [
+   0.14,
+   0.105,
+   0.71,
+   0.855
+  ],
+  "horizon": null,
+  "title": "Old people conversing",
+  "author": "Cristina Gottardi",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Old_people_conversing_(Unsplash).jpg"
+ },
+ "food": {
+  "src": "assets/ref/food.jpg",
+  "w": 800,
+  "h": 1200,
+  "alt": "Layered sponge cake topped with orange slices on a white cake stand",
+  "focus": [
+   0.5,
+   0.41
+  ],
+  "box": [
+   0.13,
+   0.305,
+   0.73,
+   0.6
+  ],
+  "horizon": null,
+  "title": "Blood Orange Chiffon Cake with Mango Curd",
+  "author": "Karly Gomez",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Blood_Orange_Chiffon_Cake_with_Mango_Curd_(Unsplash).jpg"
+ },
+ "product": {
+  "src": "assets/ref/product.jpg",
+  "w": 957,
+  "h": 1200,
+  "alt": "Vintage folding camera standing on a wooden table against a plain pale wall",
+  "focus": [
+   0.5,
+   0.515
+  ],
+  "box": [
+   0.27,
+   0.22,
+   0.51,
+   0.6
+  ],
+  "horizon": null,
+  "title": "Annie Spratt 2016-03-10",
+  "author": "Annie Spratt",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-03-10_(Unsplash).jpg"
+ },
+ "pet": {
+  "src": "assets/ref/pet.jpg",
+  "w": 1080,
+  "h": 1200,
+  "alt": "Pug at eye level with blurred city lights behind",
+  "focus": [
+   0.44,
+   0.46
+  ],
+  "box": [
+   0.06,
+   0.2,
+   0.72,
+   0.63
+  ],
+  "horizon": null,
+  "title": "Petunia and the city night lights",
+  "author": "Matthew Henry",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Petunia_and_the_city_night_lights_(Unsplash).jpg"
+ },
+ "night": {
+  "src": "assets/ref/night.jpg",
+  "w": 750,
+  "h": 1000,
+  "alt": "Taxi light trails on a sunken road between lit city buildings at night",
+  "focus": [
+   0.51,
+   0.7
+  ],
+  "box": [
+   0.41,
+   0.485,
+   0.28,
+   0.515
+  ],
+  "horizon": null,
+  "title": "New York city center street at night-time",
+  "author": "Nicolai Berntsen",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg"
+ },
+ "leading-lines": {
+  "src": "assets/ref/leading-lines.jpg",
+  "w": 954,
+  "h": 1200,
+  "alt": "Person in an orange jacket walking along a snowy road that narrows into the distance",
+  "focus": [
+   0.555,
+   0.52
+  ],
+  "box": [
+   0.51,
+   0.485,
+   0.09,
+   0.21
+  ],
+  "horizon": 0.49,
+  "title": "Silence on a snowy road",
+  "author": "Jeremy Bishop",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Silence_on_a_snowy_road_(Unsplash).jpg"
+ },
+ "framing": {
+  "src": "assets/ref/framing.jpg",
+  "w": 801,
+  "h": 1200,
+  "alt": "Man in a yellow turban standing inside a red painted doorway",
+  "focus": [
+   0.505,
+   0.27
+  ],
+  "box": [
+   0.25,
+   0.165,
+   0.46,
+   0.835
+  ],
+  "horizon": null,
+  "title": "Indian man standing in doorway",
+  "author": "Abhas Mishra",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Indian_man_standing_in_doorway_(Unsplash).jpg"
+ },
+ "negative-space": {
+  "src": "assets/ref/negative-space.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Small figure walking across white sand under a wide pink and blue sky",
+  "focus": [
+   0.355,
+   0.765
+  ],
+  "box": [
+   0.305,
+   0.745,
+   0.075,
+   0.14
+  ],
+  "horizon": 0.875,
+  "title": "Minimal hike on the dunes",
+  "author": "Matt Le",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Minimal_hike_on_the_dunes_(Unsplash).jpg"
+ },
+ "golden-spiral": {
+  "src": "assets/ref/golden-spiral.jpg",
+  "w": 1036,
+  "h": 1200,
+  "alt": "Looking along a dark spiral staircase that curls in to a bright window",
+  "focus": [
+   0.67,
+   0.6
+  ],
+  "box": [
+   0.56,
+   0.505,
+   0.21,
+   0.19
+  ],
+  "horizon": null,
+  "title": "Dark spiral well",
+  "author": "Len dela Cruz",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dark_spiral_well_(Unsplash).jpg"
+ },
+ "foreground": {
+  "src": "assets/ref/foreground.jpg",
+  "w": 1080,
+  "h": 1200,
+  "alt": "Coin-operated binoculars close to the camera with a snowy lake and mountains behind",
+  "focus": [
+   0.5,
+   0.45
+  ],
+  "box": [
+   0.13,
+   0.365,
+   0.72,
+   0.635
+  ],
+  "horizon": 0.645,
+  "title": "Lake Louise Autumn",
+  "author": "Shane Hauser",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lake_Louise_Autumn_(Unsplash).jpg"
+ },
+ "silhouette": {
+  "src": "assets/ref/silhouette.jpg",
+  "w": 903,
+  "h": 1200,
+  "alt": "Dark outlines of people on a rocky hill against a golden sunset",
+  "focus": [
+   0.64,
+   0.4
+  ],
+  "box": [
+   0.52,
+   0.335,
+   0.36,
+   0.28
+  ],
+  "horizon": null,
+  "title": "People Group Silhouette Sunset",
+  "author": "Ms.Sue Huan",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:People_Group_Silhouette_Sunset_(Unsplash).jpg"
+ }
+}
