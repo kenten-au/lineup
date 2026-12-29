@@ -48,7 +48,7 @@ export function targets(id, flip = 0) {
   const four = (a, b) => [[a, a], [b, a], [a, b], [b, b]];
   switch (id) {
     case 'thirds': return four(t, u); case 'phi': return four(p, q);
-    case 'portrait': return [[t, t], [.5, t], [u, t]]; case 'fullbody': return [[.5, .5]];
+    case 'portrait': return [[t, t], [.5, t], [u, t]]; case 'fullbody': return [[.5, .5]]; case 'leading': return [[.5, t]];
     case 'spiral': return [mirror([.724, .724], flip)];
     case 'triangle': return [[.36, .64], [.64, .36]].map(v => mirror(v, flip));
     default: return [[.5, .5]];
