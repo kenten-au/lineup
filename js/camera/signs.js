@@ -8,7 +8,7 @@ export const ZOOMS = [.5, 1, 2, 5];
 export const zoomStops = range => range ? ZOOMS.filter(v => v >= range.min - .01 && v <= range.max + .01) : [];
 
 /** How far off the subject may be before the coach stops asking. Matches the limits in coach.js once a message is on screen. */
-const slack = (id, style) => ({ look: .03, line: .04, eyes: .066, height: .2 }[id]
+const slack = (id, style) => ({ centre: .02, look: .03, line: .04, eyes: .066, height: .2 }[id]
   ?? (style.coach.target === 'people' ? .18 : style.coach.place === 'side' ? .13 : { centre: .09, thirds: .2, either: .24 }[style.coach.place] ?? .1));
 
 /** → { x, y } still to go, as shares of the picture. x > 0: phone to the right. y > 0: phone down. */

@@ -19,6 +19,8 @@ Auto shoot is off until you tap its button. Then the photo is taken when all of 
 
 A green line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works, and "Any photo" waits until it sees a person or you tap something. How you hold the phone is up to you: upright, sideways and tilted are all fine. With rotation lock on, a photo taken sideways is saved the right way up by changing only its orientation note, not the picture. The rules are in `js/camera/auto.js`.
 
+Auto shoot also picks the zoom (0.5x, 1x, 2x or 5x) that makes the subject the right size, and only asks you to walk when no step fits. It never uses 0.5x for a single face, because that bends it, and never goes past 2x on a phone with one lens. Pick a zoom yourself and it keeps yours. The rules are in `js/camera/zoom.js`.
+
 ## Run it on your computer
 
 ```sh

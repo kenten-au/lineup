@@ -32,6 +32,8 @@ const library = page => page.evaluate(async () => (await indexedDB.databases()).
 async function until(fn, what) { const end = Date.now() + T; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out waiting for ' + what); await new Promise(r => setTimeout(r, 150)); } }
 
 const sign = page => page.locator('.cam-signs').getAttribute('data-sign');
+/** The person moves the phone a little the way the arrow points. */
+const follow = page => page.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; });
 const live = page => page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
 
 /** A pretend place: an example photo is the world, and the phone sees a window of it that moves when the phone does. */
@@ -131,7 +133,7 @@ await Promise.all([
     assert.ok((await d.locator('.cam-say').boundingBox()).width <= 1, 'the sentence is hidden'); assert.match(await d.locator('.cam-say').textContent(), /^Move the phone right/);
     let moves = 0; for (const end = Date.now() + 25000 * SLOW; await sign(d) !== 'ok'; await d.waitForTimeout(200)) {
       assert.ok(Date.now() < end, 'never got to a good photo');
-      if (await sign(d) === 'arrow') { moves++; await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; }); }
+      if (await sign(d) === 'arrow') { moves++; await follow(d); }
     }
     assert.equal(await d.locator('.cam-word').innerText(), 'Ready');
     assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
@@ -140,11 +142,17 @@ await Promise.all([
     await d.getByRole('button', { name: /^Auto shoot/ }).click(); await d.waitForTimeout(3500); assert.equal((await library(d)).length, 0, 'it fired too early');
     for (const end = Date.now() + 30000 * SLOW; !(await library(d)).length; await d.waitForTimeout(250)) {
       assert.ok(Date.now() < end, 'it never fired');
-      if (await sign(d) === 'arrow') await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; });
+      if (await sign(d) === 'arrow') await follow(d);
     }
     assert.match(d.url(), /#\/camera\/portrait/, 'it stays in the camera'); await d.waitForTimeout(4000); assert.equal((await library(d)).length, 1, 'the same picture is taken once');
   }], ['with auto on, the button still works', async () => {
     await d.evaluate(() => { W.x = .1; W.y = .45; }); await d.getByRole('button', { name: 'Take photo' }).click(); await until(async () => (await library(d)).length === 2, 'the photo');
+  }], ['auto shoot zooms by itself for someone near or far, and leaves a chosen zoom alone', async () => {
+    for (const [n, away, zoom] of [['j', 6.4, 5], ['k', 1.6, 1]]) {
+      const had = (await library(d)).length; await d.goto(base + `?${n}#/camera/portrait`); await d.evaluate(v => { W.away = v; W.x = .44; W.y = .42; }, away);
+      await until(async () => await d.evaluate(() => W.zoom) === zoom, `${zoom}x`); await until(async () => { if (await sign(d) === 'arrow') await follow(d); return (await library(d)).length > had; }, 'the photo'); assert.equal(await d.evaluate(() => W.zoom), zoom);
+    }
+    await d.goto(base + '?l#/camera/portrait'); await live(d); await d.evaluate(() => { W.x = .44; W.y = .42; W.away = 6.4; }); await d.getByRole('button', { name: 'Zoom 1 times' }).click(); await d.waitForTimeout(5000); assert.equal(await d.evaluate(() => W.zoom), 1);
   }], ['no way of holding the phone brings up a prompt about it', async () => {
     await d.goto(base + '?h#/camera/portrait'); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow', null, { timeout: 40000 * SLOW });
     await d.evaluate(() => { window.said = new Set(); setInterval(() => { window.said.add(document.querySelector('.cam-word')?.textContent + '|' + document.querySelector('.cam-say')?.textContent); }, 40); window.hold = (beta, gamma) => { clearInterval(window.held); window.held = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta, gamma })), 50); }; });

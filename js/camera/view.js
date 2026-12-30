@@ -13,6 +13,7 @@ import { createSigns } from './signs-view.js';
 import { createAuto, createStillness } from './auto.js';
 import { kindSheet, howSheet, menuSheet } from './menus.js';
 import { recentKind, rememberShot } from '../guide/common.js';
+import { createAutoZoom } from './zoom.js';
 import { createTracker } from './track.js';
 import { createSession } from './session.js';
 import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
@@ -36,7 +37,7 @@ export async function render(root, { id, query }) {
     gone: false, overlay: OVERLAYS[query.get('overlay')] ? query.get('overlay') : style.overlays[0], flip: Number(query.get('flip')) & 3,
     guides: handoff || settings().guides, flash: 'off', timer: settings().timer || (style.coach.steady ? 3 : 0),
     tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false, more: false, auto: !handoff && settings().auto,
-    ev: style.ev || 0, evAuto: !style.ev, lens: null, turnedAt: 0, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
+    ev: style.ev || 0, evAuto: !style.ev, lens: null, zoomAuto: true, zoomedAt: -Infinity, turnedAt: 0, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
   };
   // The example shown is the one that was framed with the chosen guide.
   const refSrc = () => new URL(`../../assets/ref/${photoFor(style, S.overlay)}.jpg`, import.meta.url).href;
@@ -54,7 +55,7 @@ export async function render(root, { id, query }) {
   // ---------- Live parts ----------
   const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Live camera view' });
   const session = createSession(video, { onChange: syncCamera, onEnded: () => { if (!document.hidden && !S.gone) reopen(); } });
-  const coach = createCoach(style), tracker = createTracker(), auto = createAuto(), stillness = createStillness(makeCanvas);
+  const coach = createCoach(style), tracker = createTracker(), auto = createAuto(), zoomer = createAutoZoom(), stillness = createStillness(makeCanvas);
   let facing = style.facing || null;   // selfies start with the front camera
   let opening = false, looping = false, needsAsk = false, motion = null, wake = null, loop = 0, ui = null, reopening = false;
 
@@ -102,7 +103,7 @@ export async function render(root, { id, query }) {
     if (!settings().welcomed) setSetting('welcomed', true);
     S.opened = true; S.openedAt = performance.now(); auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
-    if (S.auto && !style.any && !settings().autoTold) { setSetting('autoTold', true); note('Line it up and hold still. Lineup takes the photo.'); }
+    if (S.auto && !style.any && !settings().autoTold) { setSetting('autoTold', true); note('Hold still. Lineup zooms and takes the photo.'); }
   }
   async function reopen() {
     if (reopening || opening || S.gone || !ui || session.busy) return;
@@ -217,7 +218,15 @@ export async function render(root, { id, query }) {
       ui.tray.replaceChildren(stops.length > 1 ? '' : ui.levelAsk, stops.length > 1 ? h('div', { class: 'cam-zoom', role: 'group', 'aria-label': 'Zoom' }, stops.map(v => h('button', { type: 'button', 'aria-pressed': String(v === best), class: v === S.lens ? 'cam-tap' : null, 'aria-label': `Zoom ${v} times`, onclick: () => zoomTo(v) }, (v === best ? Math.round(now * 10) / 10 : v) + 'x'))) : '');
     }
   }
-  function zoomTo(v) { session.setZoom(v).catch(() => {}).then(() => { if (S.tray === 'zoom') drawTray(); }); if (S.tray === 'zoom') drawTray(); dropTap(); }
+  /** The person's own zoom. Auto shoot leaves it alone from then on. */
+  function zoomTo(v) { if (S.auto && S.zoomAuto) note('Your zoom stays. Lineup only takes the photo now.'); S.zoomAuto = false; moveZoom(v); }
+  /** Auto shoot zooms. A tapped subject stays tapped, at its new place. */
+  function zoomSelf(v) {
+    const k = v / (session.zoom || 1), tap = S.tap && { x: .5 + (S.tap.x - .5) * k, y: .5 + (S.tap.y - .5) * k };
+    S.zoomedAt = performance.now(); moveZoom(v); coach.zoomed(k); stillness.reset();
+    if (tap && Math.min(tap.x, tap.y, 1 - tap.x, 1 - tap.y) > .03) setTimeout(() => { if (S.gone || S.tap || !ui || !session.live) return; S.tap = tap; tracker.start(video, tap.x, tap.y); drawDot(); }, 450);
+  }
+  function moveZoom(v) { session.setZoom(v).catch(() => {}).then(() => { if (S.tray === 'zoom') drawTray(); }); if (S.tray === 'zoom') drawTray(); dropTap(); }
   function drawGuide() {
     if (!ui) return;
     const [w, h1] = session.size;
@@ -298,11 +307,14 @@ export async function render(root, { id, query }) {
           if (S.ev && !S.evHard) for (const k of ['brightness', 'subject']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
           let settling = false;
           if (S.evAuto) { const v = autoLight(S.ev, S.light, coach.style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
-          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
+          const range = session.zoomRange, plan = S.zoomPlan = live && S.auto && S.zoomAuto && range && !session.selfie && !S.shooting ? zoomer.update({ target: S.target, coach: coach.style.coach, zoom: session.zoom, stops: zoomStops(range), base: style.zoom }, performance.now()) : null;
+          const see = { ...found, zoom: plan, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
+          if (plan?.go) zoomSelf(plan.go);
           if (live) {
             let m = coach.update(see, performance.now()); S.target = coach.target;
             // Without a subject the app can't know what matters, so it says nothing instead of "Ready". Views don't need one.
             if (m?.ok && !S.target && S.vision !== 'failed' && (style.any || coach.style.coach.target !== 'none')) { m = { ...m, ok: false, id: 'open', kind: 'tip', text: '' }; if (S.auto && !tapTold && performance.now() - S.openedAt > 2500) { tapTold = true; note('Tap what you want to photograph, or press the button.'); } }
+            if (m?.ok && plan?.to) m = { ...m, ok: false, id: 'open', kind: 'tip', text: '' };   // about to zoom: not ready yet
             if (m?.ok && S.auto) m = { ...m, text: 'Ready. Hold still.' };
             if (m?.id === 'open') show(m);
             else if (m?.kind === 'tip' && !handoffDone()) { if (performance.now() - tipAt > 7000) { show({ text: S.vision === 'loading' ? style.steps[0] : style.steps[tip++ % style.steps.length], ok: false, id: 'tip' }); tipAt = performance.now(); } }
@@ -329,17 +341,17 @@ export async function render(root, { id, query }) {
     const need = coach.style.coach.target !== 'none' || style.any, lost = S.vision === 'failed', b = S.target?.box, now = performance.now();
     const ok = !!m && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
     const r = auto.update({ ok, slow: !need || lost, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
-      busy: settling || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
+      busy: settling || !!S.zoomPlan?.to || now - S.zoomedAt < 900 || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
     app.style.setProperty('--auto', r.p.toFixed(3)); if (r.fire) press(true); return r.why;
   }
   function setAuto(v) {
-    S.auto = v; setSetting('auto', v); auto.reset(); stillness.reset(); coach.reset(); app.style.setProperty('--auto', 0); drawTools(); if (v && !looping) startLoop();
-    note(v ? 'Line it up and hold still. Lineup takes the photo.' : 'Auto shoot is off. Tap the big button.');
+    S.auto = v; S.zoomAuto = true; zoomer.reset(); setSetting('auto', v); auto.reset(); stillness.reset(); coach.reset(); app.style.setProperty('--auto', 0); drawTools(); if (v && !looping) startLoop();
+    note(v ? 'Hold still. Lineup zooms and takes the photo.' : 'Auto shoot is off. Tap the big button.');
   }
   function drawSign(m, see, why = null) {
     if (handoffDone()) return;
     const range = handoff ? null : session.zoomRange;
-    let sign = m && signFor(m, { target: S.target, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
+    let sign = m && signFor(m, { target: S.target, selfie: see.selfie, zoom: session.zoom, stops: S.zoomPlan ? [] : zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
     // Arrows can be switched off in Settings. Auto then still says when it is ready.
     if (sign && sign.type !== 'ok' && !handoff && !settings().coachLive) sign = null;
     if (sign?.type === 'ok' && S.auto) sign = { ...sign, word: auto.armed ? 'Ready, hold still' : 'Got it' };

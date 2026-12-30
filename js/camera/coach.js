@@ -99,7 +99,9 @@ export function evaluate(see, style, prev = null, target = undefined) {
   // 2. Distance
   const b = t?.box, closer = selfie ? 'Bring the phone closer' : 'Move closer', back = selfie ? 'Hold the phone further away' : 'Step back';
   const looking = vision && c.target !== 'none';
-  if (looking && t && b && c.size) {
+  // Auto shoot zooms by itself: no walking while a zoom step can fix the size. A subject at the side would leave the picture, so that comes first.
+  if (looking && t && see.zoom?.centre) { const dx = t.x - .5, dy = t.y - .5, why = 'so the camera can zoom in'; return Math.abs(dx) >= Math.abs(dy) ? say('centre', 'place', turn(dx > 0 ? 'right' : 'left', selfie, why), null, { x: .5 }) : say('centre', 'place', { text: `${dy > 0 ? 'Lower' : 'Raise'} the phone ${why}`, go: dy > 0 ? 'down' : 'up' }, null, { y: .5 }); }
+  if (looking && t && b && c.size && !see.zoom?.fits) {
     const [lo, hi] = c.size, isThing = ['pet', 'object'].includes(c.target), up = b.y < .015, down = b.y + b.h > .985, left = b.x < .01, right = b.x + b.w > .99;
     if (c.target === 'people') {
       if (t.faces.some(f => f.x < lim('edge', .05) || f.x + f.w > 1 - lim('edge', .05))) return say('edge', 'distance', t.size > lo * 1.2 || b.w > .8 ? { text: `${back} so nobody is at the edge`, go: 'back' } : t.x < .5 ? turn('left', selfie, 'to bring everyone in') : turn('right', selfie, 'to bring everyone in'));
@@ -161,6 +163,8 @@ export function createCoach(style, { hold = 1200, need = 3, patience = 7000, sno
     get style() { return style; },
     /** Happy, and still happy in the newest looks. The message alone can be a second old. */
     get sure() { return !!shown?.ok && recent.length > 2 && recent.slice(-3).every(r => r.ok); },
+    /** The camera zoomed by itself: the same subject is now somewhere else in the picture. */
+    zoomed(k) { if (last) last = { ...last, x: .5 + (last.x - .5) * k, y: .5 + (last.y - .5) * k }; recent = []; },
     reset() { shown = null; recent = []; last = null; scene = 'none'; wants = []; style = plain; quiet.clear(); },
     update(see, now) {
       if (plain.scenes) follow(see.faces || []);
