@@ -33,7 +33,7 @@ body.cam-on main{min-height:0}
 .cam-flat .cam-level-line{border-style:dashed}.cam-flat.cam-ok .cam-level-line{border:5px solid var(--marker)}.cam-flat span{transform:translateY(34px)}
 .cam-count{position:absolute;inset:0;display:grid;place-items:center;font-size:7rem;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.6);pointer-events:none}
 .cam-blink{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}.cam-go{animation:cam-blink .22s ease-out}@keyframes cam-blink{0%,45%{opacity:.9}100%{opacity:0}}
-.cam-side{grid-area:side;min-width:0}
+.cam-side{grid-area:side;min-width:0;position:sticky;bottom:0;background:#000}
 .cam-tray{grid-area:stage;align-self:end;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 12px;min-width:0;pointer-events:none}.cam-tray>*{pointer-events:auto}
 .cam-wide{background:rgba(0,0,0,.7)}.cam-reset{min-width:52px;height:44px;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-tray .chips{margin:0;padding:4px 0;flex:1;min-width:0}

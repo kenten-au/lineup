@@ -81,8 +81,10 @@ dialog.ph-crop{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:n
 .ph-links{display:flex;flex-wrap:wrap;gap:0 var(--s5)}
 /* Light and color screen: the photo gets the room, the controls sit under it */
 dialog.dv:focus{outline:none}
-/* Safari shows the page under its own toolbar, so the page goes dark too. The focus ring is for keyboards, not taps. */
-body:has(:is(dialog.dv,dialog.ph-crop)[open]){background:#0B1217}body:has(:is(dialog.dv,dialog.ph-crop)[open]) .tabs{visibility:hidden}
+/* Safari colours the area behind its own toolbar like the bar at the bottom of the page, but skips anything as big as the screen.
+   So the bottom panel is sticky and dark. The focus ring is for keyboards, not taps. */
+.dv-panel,.ph-crop-tools{position:sticky;bottom:0;background:#0B1217}
+body:has(:is(dialog.dv,dialog.ph-crop)[open]){background:#0B1217}body:has(:is(dialog.dv,dialog.ph-crop)[open]) .tabs{display:none}
 dialog.dv:not([data-keys]) :focus-visible{outline:none}
 .dv-text{display:none}
 dialog.dv{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0B1217;color:#EDF3F5;color-scheme:dark;overflow:hidden;--print:#1A262F;--line:#3A4B57;--ink:#EDF3F5;--ink-2:#A9B9C3;--focus:#8FC1FF}

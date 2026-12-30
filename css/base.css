@@ -39,6 +39,8 @@ main{min-height:100dvh;padding-bottom:calc(var(--tabs-h) + var(--safe-b))}
 .tabs .brand{display:none}
 body:has(.cam){background:#000}
 body.immersive .tabs{display:none} body.immersive main{padding:0}
+/* Safari colours the area behind its own toolbar like the bar at the bottom of the page. With the camera open, the tab bar is a thin black edge, so that area is black too. Under about 12px Safari ignores it. In the live view the shutter row does this job instead (.cam-side), so nothing covers the shutter. */
+@media (max-width:899px) and (orientation:portrait){body.immersive:has(.cam):not(:has(.cam-side)) .tabs{display:block;height:12px;padding:0;border:0;background:#000;z-index:31}body:has(.cam) .tabs>*{display:none}}
 @media (min-width:900px){
   main{padding:0 0 0 208px}
   .tabs{inset:0 auto 0 0;width:208px;display:flex;flex-direction:column;gap:4px;border-top:0;border-right:1px solid var(--line);padding:20px 12px}
