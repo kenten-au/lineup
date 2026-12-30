@@ -36,9 +36,9 @@ test('the arrow shrinks on the way, then says stop', () => {
   const m2 = { ...m, id: 'side', go: 'right', want: { x: .5 } }, go = cx => signFor(m2, { target: findTarget({ faces: [face(cx)] }, portrait.coach) }, portrait);
   assert.ok(at(.9)); assert.ok(go(.9).x > go(.8).x && go(.8).x > 0); assert.equal(go(.68).type, 'there'); assert.ok(go(.1).x < 0);
 });
-test('turning follows the phone at once, so nobody overshoots', () => {
-  const m = evaluate(see({ tilt: { ...upright, roll: 9 } }), portrait), at = roll => signFor(m, { tilt: { ...upright, roll } }, portrait);
-  assert.deepEqual(at(9), { type: 'turn', cw: true }); assert.equal(at(.5).type, 'there'); assert.deepEqual(at(-4), { type: 'turn', cw: false });
+test('ready says so, and no sign ever turns or tilts the phone', () => {
+  assert.deepEqual(look({}, portrait), { type: 'ok', word: 'Ready' });
+  const above = STYLES.find(s => s.coach.pitch === 'down'); assert.deepEqual(look({ tilt: { ...upright, pitch: -40 } }, above), { type: 'badge', icon: 'smartphone', word: 'Hold it flat' });
 });
 test('distance shows how big the subject should be', () => {
   const far = look({ faces: [face(.5, 1 / 3, .1)] }, portrait), near = look({ faces: [face(.5, .45, .6)] }, portrait);
@@ -59,8 +59,7 @@ test('lens: back to the right one first, another only when walking has not helpe
 });
 test('every sign has a real picture and at most a few words', () => {
   const lots = [{ faces: [], objects: [] }, { light: light({ subject: .1, brightness: .6 }) }, { light: light({ subject: .1, brightness: .1 }) }, { light: light({ brightness: .02, subject: null }) }, { light: light({ clippedLight: .5 }) }, { shake: 20 }, { tilt: { roll: 0, pitch: -80, flat: true, flatX: 0, flatY: 10 } }, { tilt: { ...upright, pitch: 40 } }];
-  for (const style of STYLES) for (const o of lots) for (const selfie of [false, true]) { const s = look({ ...o, selfie }, style); if (s?.icon) assert.ok(ICONS[s.icon], s.icon); if (['badge', 'size', 'tilt'].includes(s?.type)) assert.ok(s.word && s.word.split(' ').length <= 5, `${style.id}: ${s.word}`); }
-  assert.equal(look({ tilt: { ...upright, pitch: -40 } }, body).word, 'Tilt up');
+  for (const style of STYLES) for (const o of lots) for (const selfie of [false, true]) { const s = look({ ...o, selfie }, style); if (s?.icon) assert.ok(ICONS[s.icon], s.icon); if (['badge', 'size'].includes(s?.type)) assert.ok(s.word && s.word.split(' ').length <= 5, `${style.id}: ${s.word}`); }
   assert.equal(look({}, landscape).type, 'ok'); assert.equal(look({ faces: [face(.4)] }, group).type, 'badge'); assert.ok(look({ objects: [thing('person', .35, .3, .3, .7)], faces: [] }, landmark).type === 'arrow');
 });
 test('brightness helps a face in the dark a little, and otherwise leaves the picture alone', () => {

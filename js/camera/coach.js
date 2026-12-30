@@ -11,14 +11,22 @@ export const THINGS = { food: new Set(['bowl', 'cake', 'pizza', 'sandwich', 'hot
 const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 
 /** DeviceOrientation angles → { roll, pitch, flat, flatX, flatY } in degrees.
- *  roll > 0: the right side of the phone is too high. pitch > 0: the lens points up; -90: straight down. */
+ *  roll > 0: the right side of the phone is higher. pitch > 0: the lens points up; -90: straight down.
+ *  spin: the same as roll, but all the way round: 90 is the screen lying on its left side. */
 export function tiltFrom(beta, gamma, screenAngle = 0, selfie = false) {
   if (beta === null || gamma === null || beta === undefined || gamma === undefined) return null;
   const b = rad(beta), g = rad(gamma), a = rad(screenAngle);
   const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);   // "up" as the phone sees it
   const right = ux * Math.cos(a) - uy * Math.sin(a), top = ux * Math.sin(a) + uy * Math.cos(a);
   const pitch = deg(Math.asin(clamp(selfie ? uz : -uz, -1, 1))), full = deg(Math.atan2(right, top));
-  return { roll: full - Math.round(full / 90) * 90, pitch, flat: Math.abs(pitch) > 60, flatX: deg(Math.asin(clamp(right, -1, 1))), flatY: deg(Math.asin(clamp(top, -1, 1))) };
+  return { spin: full, roll: full - Math.round(full / 90) * 90, pitch, flat: Math.abs(pitch) > 60, flatX: deg(Math.asin(clamp(right, -1, 1))), flatY: deg(Math.asin(clamp(top, -1, 1))) };
+}
+/** Quarter turns between the screen and the ground: 0 when the page turned along with the phone, otherwise rotation lock is on.
+ *  Pointing steeply down says nothing about the sides, so then the last answer stays. */
+export function quarterOf(tilt, last = 0) {
+  if (!tilt || Math.abs(tilt.pitch) > 50) return last;
+  const q = Math.round(tilt.spin / 90), off = Math.abs(tilt.spin - q * 90);
+  return off < 30 ? (q + 4) % 4 : last;
 }
 export const isLevel = (tilt, strict = false) => !!tilt && (tilt.flat ? Math.hypot(tilt.flatX, tilt.flatY) < 3 : Math.abs(tilt.roll) < (strict ? 1 : 1.5));
 
@@ -54,10 +62,10 @@ export function findTarget({ faces = [], objects = [], tap = null }, coach, last
   return tap ? { box: null, face: null, faces, size: null, x: tap.x, y: tap.y, point: true } : null;
 }
 
-/** go: what the person does, for the signs on the picture: left, right, up, down, back, closer, light, still, tilt-up, tilt-down, flat, turn-cw, turn-ccw, find.
+/** go: what the person does, for the signs on the picture: left, right, up, down, back, closer, light, still, flat, find.
  *  want: where the subject should end up, in the camera's own picture, so an arrow can shrink on the way there. */
 const say = (id, kind, text, go = null, want = null) => ({ id, kind, text: text.text || text, go: text.go || go, want, ok: false });
-const good = (text = 'Looks good. Shoot now.') => ({ id: 'ok', kind: 'ok', text, ok: true });
+const good = (text = 'Ready. Shoot now.') => ({ id: 'ok', kind: 'ok', text, ok: true });
 
 /**
  * One instruction for one moment.
@@ -105,18 +113,8 @@ export function evaluate(see, style, prev = null, target = undefined) {
     if ((isThing ? Math.max(b.w, b.h) : t.size) < lo * (isThing ? (prev === 'closer' ? .8 : .65) : prev === 'closer' ? 1.02 : .9)) return say('closer', 'distance', closer, 'closer');
   }
 
-  // 3. Level
-  if (tilt) {
-    const strict = !!c.strictLevel, overhead = tilt.flat && tilt.pitch < 0;
-    if (tilt.flat) {
-      if (c.pitch === 'level') return say('upright', 'level', 'Hold the phone upright', tilt.pitch < 0 ? 'tilt-up' : 'tilt-down');
-      if (overhead && (c.overheadHelp || c.pitch === 'down') && Math.hypot(tilt.flatX, tilt.flatY) > lim('flat', 6)) return say('flat', 'level', 'Hold the phone flat above it', 'flat');
-    } else {
-      if (c.pitch === 'down') return say('flat', 'level', 'Hold the phone flat above it', 'flat');
-      if (Math.abs(tilt.roll) > lim('level', strict ? 1.5 : 3)) return say('level', 'level', `Lower the ${tilt.roll > 0 ? 'right' : 'left'} side of the phone`, tilt.roll > 0 ? 'turn-cw' : 'turn-ccw');
-      if (c.pitch === 'level' && Math.abs(tilt.pitch) > lim('upright', strict ? 9 : 20)) return say('upright', 'level', tilt.pitch < 0 ? 'Tilt the phone up until it stands upright' : strict ? 'Hold the phone upright. Step back to fit the top' : 'Tilt the phone down until it stands upright', tilt.pitch < 0 ? 'tilt-up' : 'tilt-down');
-    }
-  }
+  // 3. How the phone is held is the person's own choice: upright, sideways or tilted. Only a photo from straight above asks for it.
+  if (tilt && c.pitch === 'down' && !skip.has('level') && !(tilt.pitch < -60 && Math.hypot(tilt.flatX, tilt.flatY) <= lim('flat', 6))) return say('flat', 'level', 'Hold the phone flat above it', 'flat');
 
   // 4. Placement
   if (looking && !t && skip.has('nobody')) return good('Shoot when you like the picture.');
@@ -140,7 +138,7 @@ export function evaluate(see, style, prev = null, target = undefined) {
   }
   if (c.steady) return good('Steady. Shoot now and stay still.');
   if (!vision && c.target !== 'none') return { id: 'manual', kind: 'tip', text: '', ok: false };
-  return good(c.target === 'none' && !tilt ? 'Shoot when the scene looks right.' : undefined);
+  return good();
 }
 /** side = the side of the camera's picture the subject is on. The phone moves toward it. */
 function turn(side, selfie, why) { const hand = selfie ? (side === 'left' ? 'right' : 'left') : side; return { text: `Move the phone ${hand}${why ? ' ' + why : ' a little'}`, go: hand }; }
@@ -164,13 +162,12 @@ export function createCoach(style, { hold = 1200, need = 3, patience = 7000, sno
     /** Happy, and still happy in the newest looks. The message alone can be a second old. */
     get sure() { return !!shown?.ok && recent.length > 2 && recent.slice(-3).every(r => r.ok); },
     reset() { shown = null; recent = []; last = null; scene = 'none'; wants = []; style = plain; quiet.clear(); },
-    /** see.insist: keep asking for the subject instead of giving up, because nobody is going to press the button. */
     update(see, now) {
       if (plain.scenes) follow(see.faces || []);
-      // Some things can't be fixed, like the light in a room. Say it, wait, then help with the rest.
-      if (shown && ['light', 'find'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
+      // Some things can't be fixed, like the light in a room, or aren't wanted. Say it, wait, then help with the rest.
+      if (shown && ['light', 'find', 'level'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
       // Nothing recognised: ask once, then let them shoot instead of repeating it.
-      if (shown?.id === 'find' && !see.insist && now - since > patience * .6) quiet.set('nobody', Infinity);
+      if (shown?.id === 'find' && now - since > patience * .6) quiet.set('nobody', Infinity);
       const skip = new Set([...quiet].filter(([, until]) => until > now).map(([k]) => k));
       const t = findTarget(see, style.coach, now - lastSeen < 1500 ? last : null);
       if (t) { last = t; lastSeen = now; quiet.delete('nobody'); } else if (now - lastSeen > 1500) last = null;

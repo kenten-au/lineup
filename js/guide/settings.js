@@ -39,7 +39,7 @@ export async function render(root) {
     part('Camera',
       toggle('auto', 'Take photos automatically', 'Lineup presses the button when the picture is lined up and you hold still. Yours still works.'),
       toggle('guides', 'Show guides', 'White lines on the camera. They are never saved into your photo.'),
-      toggle('level', 'Show the level', 'Tells you when the phone is straight.'),
+      toggle('level', 'Show the horizon line', 'Only for views and buildings. It turns green when the picture is straight.'),
       toggle('mirrorSelfie', 'Mirror selfies', 'Shows the selfie camera like a mirror. The saved photo is not flipped.'),
       h('div', { class: 'gd-timer' }, h('strong', { 'aria-hidden': 'true' }, 'Timer'), segment('Timer', 'timer', [[0, 'Off'], [3, '3 seconds'], [10, '10 seconds']], settings().timer, v => setSetting('timer', v)))),
     part('Your photos',

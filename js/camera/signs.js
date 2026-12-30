@@ -1,7 +1,7 @@
 // What to draw on the picture instead of a sentence. Pure functions: no DOM, so tests/signs.test.mjs can check every rule.
 //
 // An arrow always shows where the PHONE goes, seen from the person holding it. It gets shorter on the way and is gone when the
-// subject is in place. Things an arrow can't show (distance, tilt, light) get a picture and one or two words.
+// subject is in place. Things an arrow can't show (distance, light) get a picture and one or two words.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const DIRECTIONS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 export const ZOOMS = [.5, 1, 2, 5];
@@ -43,14 +43,14 @@ const LIGHT = { backlit: 'Turn to the light', 'dark-face': 'More light', dark: '
 const FIND = { face: ['user', 'Find their face'], people: ['users', 'Find their faces'], person: ['person-standing', 'Find the person'], pet: ['hand', 'Tap your pet'], object: ['hand', 'Tap your subject'] };
 
 /**
- * m: the coach's message. see: { target, tilt, selfie, zoom, stops, base, stuck }
+ * m: the coach's message. see: { target, selfie, zoom, stops, base, stuck }
  * The coach holds a message for a moment, so it stays calm. The sign follows the phone at once: 'there' means stop, this part is right.
- * → null or { type: 'ok' | 'there' | 'arrow' | 'size' | 'turn' | 'tilt' | 'badge', ... }
+ * → null or { type: 'ok' | 'there' | 'arrow' | 'size' | 'badge', ... }
  */
 export function signFor(m, see, style) {
   if (!m || m.kind === 'tip') return null;
-  if (m.ok) return { type: 'ok' };
-  const { target = null, tilt = null, selfie = false } = see, size = style.coach.size, t = style.coach.target;
+  if (m.ok) return { type: 'ok', word: 'Ready' };
+  const { target = null, selfie = false } = see, size = style.coach.size, t = style.coach.target;
   if (DIRECTIONS[m.go]) { const { x, y } = toGo(m, target, style, selfie); return !x && !y ? { type: 'there' } : { type: 'arrow', x, y }; }
   if (m.go === 'back' || m.go === 'closer') {
     if (target && size && (m.id === 'back' ? target.size <= size[1] : m.id === 'closer' && (['pet', 'object'].includes(t) ? Math.max(target.box?.w || 0, target.box?.h || 0) >= size[0] * .8 : target.size >= size[0] * 1.02))) return { type: 'there' };
@@ -59,9 +59,7 @@ export function signFor(m, see, style) {
     const now = target?.size || .3, scale = !size ? (out ? 1.3 : .75) : out ? clamp(size[0] * 1.15 / now, 1.2, 1.7) : m.id === 'back' ? clamp(size[1] * .9 / now, .55, .85) : .78;
     return { type: 'size', go: m.go, box: target?.box || null, scale, icon: selfie ? 'smartphone' : lens?.now ? 'search' : 'footprints', word: lens?.now ? `Tap ${lens.to}x` : lens ? `${walk}, or tap ${lens.to}x` : walk, lens: lens?.to ?? null };
   }
-  if (m.go === 'turn-cw' || m.go === 'turn-ccw') return tilt && Math.abs(tilt.roll) < (style.coach.strictLevel ? .9 : 1.5) ? { type: 'there' } : { type: 'turn', cw: tilt ? tilt.roll > 0 : m.go === 'turn-cw' };
-  if (m.id === 'upright' && tilt && !tilt.flat && Math.abs(tilt.pitch) < (style.coach.strictLevel ? 5 : 12)) return { type: 'there' };
-  if (['tilt-up', 'tilt-down', 'flat'].includes(m.go)) return { type: 'tilt', from: clamp((tilt?.pitch ?? (selfie ? 40 : -40)) * (selfie ? 1 : -1), -78, 78), to: m.go === 'flat' ? 78 : 0, word: { 'tilt-up': 'Tilt up', 'tilt-down': 'Tilt down', flat: 'Hold it flat' }[m.go] };
+  if (m.go === 'flat') return { type: 'badge', icon: 'smartphone', word: 'Hold it flat' };
   if (m.go === 'still') return HOLD_STILL;
   if (m.go === 'light') return { type: 'badge', icon: 'sun', word: LIGHT[m.id] };
   if (m.go === 'find') { const [icon, word] = m.id === 'everyone' ? ['users', 'Get everyone in'] : selfie && t !== 'pet' && t !== 'object' ? ['user', 'Get in the picture'] : FIND[t]; return { type: 'badge', icon, word }; }

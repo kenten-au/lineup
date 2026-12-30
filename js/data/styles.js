@@ -2,7 +2,7 @@
 // coach.target: face | person | people | pet | object | none
 // coach.size: wanted height of the target as a share of the frame [min, max]
 // coach.look: false = a turned face needs no extra space, because in a selfie the eyes stay on the lens
-// coach.place: thirds | centre | either | side      coach.pitch: 'level' | 'down' (overhead) | 'any'
+// coach.place: thirds | centre | either | side      coach.pitch: 'down' = from straight above. 'level' and strictLevel only matter for the feedback after the shot and the level line.
 export const GROUPS = [{ id: 'food', name: 'Food and drinks' }, { id: 'people', name: 'People' }, { id: 'places', name: 'Places' }, { id: 'things', name: 'Things and animals' }];
 // shots: guide → example photo that was framed that way (assets/ref). The first one is the style's cover.
 const S = (id, name, group, o) => ({ id, name, group, overlays: Object.keys(o.shots), ref: Object.values(o.shots)[0], ...o });
@@ -35,7 +35,7 @@ export const STYLES = [
     ofMe: true, blurb: 'Head to toe, for outfits and standing poses.',
     shots: { fullbody: 'full-body', centre: 'full-body-centre', thirds: 'full-body-thirds' }, principles: ['level', 'negative-space', 'symmetry'], zoom: 1,
     why: 'Head and feet are both inside the frame with a little floor below the shoes. The phone is at waist height, so legs keep their real length.',
-    steps: ['Stand about four big steps back.', 'Lower the phone to their waist and keep it upright.', 'Leave a gap above the head and under the shoes.', 'Pick a plain background.', 'Ask them to put their weight on one leg.'],
+    steps: ['Stand about four big steps back.', 'Lower the phone to their waist and point it straight ahead.', 'Leave a gap above the head and under the shoes.', 'Pick a plain background.', 'Ask them to put their weight on one leg.'],
     mistakes: ['Cutting off the feet, or cropping at the ankles or knees.', 'Shooting down from eye level, which shortens legs.', 'Tilting the phone, which stretches the body near the edges.'],
     flash: 'avoid', flashTip: 'Flash barely reaches four steps away. Find brighter light.',
     coach: { target: 'person', size: [.62, .86], place: 'centre', inside: true, pitch: 'level', light: 'scene' } }),
@@ -74,8 +74,8 @@ export const STYLES = [
   S('architecture', 'Buildings', 'places', {
     blurb: 'Straight lines, symmetry and strong shapes.',
     shots: { symmetry: 'architecture', leading: 'architecture-leading', spiral: 'architecture-spiral', thirds: 'architecture-thirds' }, principles: ['symmetry', 'leading-lines', 'framing'], zoom: 1,
-    why: 'The camera is exactly in the middle and held upright, so both halves match and the walls stay straight.',
-    steps: ['Stand on the centre line of the building.', 'Hold the phone upright. Step back instead of tilting up.', 'Match the left and right edges.', 'Wait for people to clear, or keep one person for scale.', 'Try again when the sun comes from the side.'],
+    why: 'The camera is exactly in the middle and points straight ahead, so both halves match and the walls stay straight.',
+    steps: ['Stand on the centre line of the building.', 'Point the phone straight ahead. Step back instead of pointing up.', 'Match the left and right edges.', 'Wait for people to clear, or keep one person for scale.', 'Try again when the sun comes from the side.'],
     mistakes: ['Tilting up, so the building seems to fall backward.', 'Being almost centred. Go exactly to the middle or clearly off it.', 'Cutting off the roof.'],
     flash: 'avoid', flashTip: 'Flash can\'t reach a building.',
     coach: { target: 'none', pitch: 'level', light: 'scene', strictLevel: true } }),
@@ -94,7 +94,7 @@ export const STYLES = [
     steps: ['Sit by a window and turn off the ceiling light if you can.', 'Flat food like pizza or bowls: hold the phone flat above it. Burgers and cakes: shoot from the side.', 'Fill most of the frame with the plate.', 'Clear away napkins, phones and receipts.', 'Shoot in the first minute, while it looks fresh.'],
     mistakes: ['Yellow ceiling light mixed with daylight.', 'Your own shadow over the plate.', 'An in-between angle that shows neither the top nor the side.'],
     flash: 'avoid', flashTip: 'Flash makes food look greasy. Move toward a window.',
-    coach: { target: 'object', things: 'food', size: [.45, .92], place: 'centre', pitch: 'any', overheadHelp: true, light: 'scene' } }),
+    coach: { target: 'object', things: 'food', size: [.45, .92], place: 'centre', pitch: 'any', light: 'scene' } }),
   S('table', 'The whole table', 'food', {
     blurb: 'Every plate at once, seen from straight above.',
     shots: { centre: 'table', thirds: 'table-thirds', triangle: 'table-triangle' }, principles: ['fill-frame', 'light', 'diagonals'], zoom: 1,

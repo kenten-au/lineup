@@ -19,6 +19,7 @@ import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
 import { importButton, cameraAppButton, problemScreen } from './problems.js';
 import { momentById, runOf, keepRun, nextShot, shotURL } from '../data/moments.js';
 import { NEW_EDIT } from '../photos/looks.js';
+import { turnedUpright } from '../photos/exif.js';
 
 const FLASH = { off: ['zap-off', 'Off'], auto: ['zap', 'Auto'], on: ['zap', 'On'] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -35,7 +36,7 @@ export async function render(root, { id, query }) {
     gone: false, overlay: OVERLAYS[query.get('overlay')] ? query.get('overlay') : style.overlays[0], flip: Number(query.get('flip')) & 3,
     guides: handoff || settings().guides, flash: 'off', timer: settings().timer || (style.coach.steady ? 3 : 0),
     tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false, more: false, auto: !handoff && settings().auto,
-    ev: style.ev || 0, evAuto: !style.ev, lens: null, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
+    ev: style.ev || 0, evAuto: !style.ev, lens: null, turnedAt: 0, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
   };
   // The example shown is the one that was framed with the chosen guide.
   const refSrc = () => new URL(`../../assets/ref/${photoFor(style, S.overlay)}.jpg`, import.meta.url).href;
@@ -87,7 +88,7 @@ export async function render(root, { id, query }) {
     if (S.gone) return;
     drawCamera();
     startMotion();   // already allowed earlier: readings simply arrive
-    needsAsk = !tapped && motionNeedsTap() && settings().level; ui.levelAsk.hidden = !needsAsk; drawTools();
+    needsAsk = !tapped && motionNeedsTap() && settings().level && hasLevel; ui.levelAsk.hidden = !needsAsk; drawTools();
     await openCamera(style.zoom);
   }
   async function openCamera(zoom) {
@@ -99,8 +100,9 @@ export async function render(root, { id, query }) {
     } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, saveAs, () => start(true))); } return; }
     finally { opening = false; }
     if (!settings().welcomed) setSetting('welcomed', true);
-    S.opened = true; auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
+    S.opened = true; S.openedAt = performance.now(); auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
+    if (S.auto && !style.any && !settings().autoTold) { setSetting('autoTold', true); note('Line it up and hold still. Lineup takes the photo.'); }
   }
   async function reopen() {
     if (reopening || opening || S.gone || !ui || session.busy) return;
@@ -159,7 +161,7 @@ export async function render(root, { id, query }) {
     if (!ui?.flashBtn) return;
     // Out of the way until asked for. Anything switched on stays visible, so it never surprises anyone.
     const show = (btn, on, able = true) => { btn.hidden = !able || !(S.more || on); };
-    show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, false);
+    show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, false, hasLevel);
     // More swaps the two everyday buttons for the two that change what is drawn on the picture.
     ui.guideBtn.hidden = !S.more; ui.autoBtn.hidden = S.more; ui.refBtn.hidden = !S.more || !!style.any; ui.howBtn.hidden = S.more && !style.any;
     app.classList.toggle('cam-auto', S.auto); ui.autoBtn.setAttribute('aria-pressed', String(S.auto)); ui.autoBtn.setAttribute('aria-label', 'Take the photo automatically');
@@ -258,11 +260,13 @@ export async function render(root, { id, query }) {
   function drawDot() { if (!ui) return; ui.dot.hidden = !S.tap; if (S.tap) { const sx = video.classList.contains('cam-mirror') ? 1 - S.tap.x : S.tap.x; ui.dot.classList.toggle('cam-left', sx > .76); ui.focusWord.textContent = S.sharp === null ? '' : S.sharp ? 'Sharp' : 'Not sharp yet'; ui.dot.classList.toggle('cam-soft', S.sharp === false); ui.dot.style.left = (video.classList.contains('cam-mirror') ? 1 - S.tap.x : S.tap.x) * 100 + '%'; ui.dot.style.top = S.tap.y * 100 + '%'; } }
 
   // ---------- Level ----------
+  // A line to straighten the horizon helps with views and buildings. For the rest, how the phone is held is nobody's business.
+  const hasLevel = !!style.coach.strictLevel || style.coach.pitch === 'down';
   let levelOk = false;
   function drawLevel(t) {
     if (!ui || S.gone) return;
     if (needsAsk) { needsAsk = false; ui.levelAsk.hidden = true; drawTools(); }
-    const show = settings().level && S.opened && !(t.flat && t.pitch > 0) && !(t.flat && style.coach.pitch === 'level');
+    const show = settings().level && hasLevel && S.opened && t.pitch < 60 && t.flat === (style.coach.pitch === 'down');
     ui.level.hidden = !show; if (!show) return;
     levelOk = isLevel(t, style.coach.strictLevel) || (levelOk && Math.abs(t.flat ? Math.hypot(t.flatX, t.flatY) / 2 : t.roll) < 2);
     ui.level.classList.toggle('cam-flat', t.flat); ui.level.classList.toggle('cam-ok', levelOk);
@@ -285,7 +289,7 @@ export async function render(root, { id, query }) {
       const t0 = performance.now();
       if (!document.hidden && !S.shooting && session.live && video.readyState >= 2) {
         try {
-          const live = helping(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: coach.style.coach.target === 'people' || (!seen && ['face', 'person'].includes(coach.style.coach.target)) }) : { faces: [], objects: [] };
+          const live = helping() && !heldSideways(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: coach.style.coach.target === 'people' || (!seen && ['face', 'person'].includes(coach.style.coach.target)) }) : { faces: [], objects: [] };
           if (mine !== loop || !ui) return;
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; if (S.tap && ++looks % 3 === 0) checkFocus(); drawDot(); }
@@ -294,13 +298,17 @@ export async function render(root, { id, query }) {
           if (S.ev && !S.evHard) for (const k of ['brightness', 'subject']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
           let settling = false;
           if (S.evAuto) { const v = autoLight(S.ev, S.light, coach.style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
-          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on', insist: S.auto };
+          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
           if (live) {
-            const m = coach.update(see, performance.now()); S.target = coach.target;
-            if (m?.kind === 'tip' && !handoffDone()) { if (performance.now() - tipAt > 7000) { show({ text: S.vision === 'loading' ? style.steps[0] : style.steps[tip++ % style.steps.length], ok: false, id: 'tip' }); tipAt = performance.now(); } }
+            let m = coach.update(see, performance.now()); S.target = coach.target;
+            // Without a subject the app can't know what matters, so it says nothing instead of "Ready". Views don't need one.
+            if (m?.ok && !S.target && S.vision !== 'failed' && (style.any || coach.style.coach.target !== 'none')) { m = { ...m, ok: false, id: 'open', kind: 'tip', text: '' }; if (S.auto && !tapTold && performance.now() - S.openedAt > 2500) { tapTold = true; note('Tap what you want to photograph, or press the button.'); } }
+            if (m?.ok && S.auto) m = { ...m, text: 'Ready. Hold still.' };
+            if (m?.id === 'open') show(m);
+            else if (m?.kind === 'tip' && !handoffDone()) { if (performance.now() - tipAt > 7000) { show({ text: S.vision === 'loading' ? style.steps[0] : style.steps[tip++ % style.steps.length], ok: false, id: 'tip' }); tipAt = performance.now(); } }
             else if (m) { show(m); tipAt = -Infinity; }
             drawSign(m, see, S.auto ? autoLook(m, see, settling) : null);
-          } else { show({ text: '', ok: false, id: 'none' }); drawSign(null); }
+          } else { S.target = null; show({ text: '', ok: false, id: 'none' }); drawSign(null); }
         } catch (e) { console.warn(e); if (++S.errors > 5) S.vision = 'failed'; }
       }
       const took = performance.now() - t0; gap = Math.min(700, gap * .7 + Math.max(140, took * 2.2) * .3);   // slow phone: look less often
@@ -308,10 +316,17 @@ export async function render(root, { id, query }) {
     };
     S.errors = 0; tick();
   }
-  let arrowsTold = false;
+  let arrowsTold = false, tapTold = false, lockTold = false;
+  /** Rotation lock is on and the phone is held sideways: faces lie on their side for the coach, so it stays quiet instead of asking for odd things. Views have no faces, so there Auto goes on. */
+  function heldSideways() {
+    const q = motion?.quarter || 0, now = performance.now(); if (!q || (style.coach.target === 'none' && !style.any)) { S.turnedAt = 0; return false; }
+    S.turnedAt ||= now; if (now - S.turnedAt < 1200) return false;   // the page may still be turning along
+    if (!lockTold && q !== 2 && S.auto) { lockTold = true; note('Press the button for this one. Auto can\'t see sideways while rotation lock is on.'); }
+    auto.reset(); app.style.setProperty('--auto', 0); return true;
+  }
   /** Lined up, still and sharp for a moment: take it. A ring fills up meanwhile, so it never comes as a surprise. */
   function autoLook(m, see, settling) {
-    const need = coach.style.coach.target !== 'none', lost = S.vision === 'failed', b = S.target?.box, now = performance.now();
+    const need = coach.style.coach.target !== 'none' || style.any, lost = S.vision === 'failed', b = S.target?.box, now = performance.now();
     const ok = !!m && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
     const r = auto.update({ ok, slow: !need || lost, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
       busy: settling || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
@@ -324,12 +339,15 @@ export async function render(root, { id, query }) {
   function drawSign(m, see, why = null) {
     if (handoffDone()) return;
     const range = handoff ? null : session.zoomRange;
-    let sign = m && signFor(m, { target: S.target, tilt: see.tilt, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
+    let sign = m && signFor(m, { target: S.target, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
+    // Arrows can be switched off in Settings. Auto then still says when it is ready.
+    if (sign && sign.type !== 'ok' && !handoff && !settings().coachLive) sign = null;
+    if (sign?.type === 'ok' && S.auto) sign = { ...sign, word: auto.armed ? 'Ready, hold still' : 'Got it' };
     if (why === 'still') sign = HOLD_STILL;
     if (!sign && S.vision === 'loading' && m?.kind === 'tip') sign = { type: 'badge', icon: 'focus', word: 'Getting the arrows ready' };
     if (S.vision === 'failed' && m?.kind === 'tip' && !written() && !arrowsTold) { arrowsTold = true; note('Arrows can\'t run on this phone. Use the white lines.'); }
-    ui.signs.draw(sign, { mirrored: video.classList.contains('cam-mirror'), words: !written() || !!sign?.lens });
-    ui.finder.classList.toggle('cam-signing', !!sign && !['ok', 'turn'].includes(sign.type));
+    ui.signs.draw(sign, { mirrored: video.classList.contains('cam-mirror'), words: !written() || !!sign?.lens || sign?.type === 'ok' });
+    ui.finder.classList.toggle('cam-signing', !!sign && sign.type !== 'ok' && m?.id !== 'flat');
     const lens = sign?.lens ?? null; if (lens !== S.lens) { S.lens = lens; if (S.tray === 'zoom') drawTray(); }
   }
   /** Is the tapped spot sharp? The phone focuses by itself, so this says when it has. */
@@ -380,8 +398,9 @@ export async function render(root, { id, query }) {
         blink();
         const fire = !handoff && S.flash !== 'off' && session.canFlash() && advice().fire;
         ui.shutter.classList.add('cam-busy');
+        const quarter = motion?.quarter || 0;
         let shot = await session.capture({ flash: fire }); if (self) shot = await clearer(shot, box, live, fire);
-        saves.push(keep(shot)); if (n > 1 && i < n - 1) await wait(350);
+        saves.push(keep({ ...shot, quarter })); if (n > 1 && i < n - 1) await wait(350);
       }
     } catch (e) { console.error(e); if (!S.gone) { toast('That photo didn\'t work. Try once more.'); } }
     const recs = (await Promise.all(saves)).filter(Boolean);
@@ -409,6 +428,7 @@ export async function render(root, { id, query }) {
   /** Store the untouched file. If the phone refuses, the photo is offered for saving, never dropped. */
   async function keep(shot) {
     try {
+      if (shot.quarter % 2) shot.blob = await turnedUpright(shot.blob, shot.quarter, session.facing === 'user', innerWidth > innerHeight);
       const rec = await addPhoto(shot.blob, { source: 'camera', styleId: saveAs, capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
       if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .25)) await applyLight(rec, S.ev);
       const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
