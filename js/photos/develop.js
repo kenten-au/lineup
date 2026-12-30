@@ -22,6 +22,7 @@ export async function openDevelop(blob, { crop = null, light = null } = {}) {
   const d = h('dialog', { class: 'dv', 'aria-label': 'Light and color', tabindex: '-1', autofocus: true }, h('div', { class: 'dv-in' },
     h('div', { class: 'dv-head' }, iconBtn('x', 'Close without changing', close), undo, h('h2', {}, 'Light and color'), hold, done), stage, h('div', { class: 'dv-panel' }, panel, tabs)));
 
+  d.addEventListener('keydown', () => { d.dataset.keys = ''; }); d.addEventListener('pointerdown', () => { delete d.dataset.keys; });
   // ---------- Picture ----------
   let frame = 0, comparing = false, glow = 0, fit = { l: 0, t: 0, w: 1, h: 1 };
   const now = () => values(edit, s.facts), size = () => { const k = Math.min(1, 1200 / Math.max(s.small.width, s.small.height)); return [Math.round(s.small.width * k), Math.round(s.small.height * k)]; };
