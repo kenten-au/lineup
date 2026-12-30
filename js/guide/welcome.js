@@ -18,9 +18,9 @@ export async function render(root) {
     show(
       h('div', { class: 'gd-w-photo' }, p.el),
       h('div', { class: 'gd-w-text stack' },
-        h('h1', {}, desk ? 'Lay out your photos, and learn to take better ones' : 'Better photos, one line at a time'),
-        h('p', {}, desk ? 'Arrange photos into posts and slides here. On your phone, Lineup also draws guides on the camera and tells you what to do next.' : 'Lineup draws guides on your camera and tells you, in plain words, where to stand and what to move. Afterwards you can lay your photos out for Instagram.'),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary gd-grow', onclick: ask }, 'Get started'), skip())));
+        h('h1', {}, desk ? 'Lay out your photos, and learn to take better ones' : 'Better photos, just follow the arrows'),
+        h('p', {}, desk ? 'Arrange photos into posts and slides here. On your phone, Lineup also shows you where to move while you take a photo.' : 'Say what you are up to. Lineup picks the shots, shows you where to move, and turns them into a post.'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary gd-grow', onclick: () => desk ? ask() : isIPhone() && !installed() ? tip('#/shoot') : finish('#/shoot') }, 'Get started'), skip())));
     prints.push(p);
   }
   async function ask() {

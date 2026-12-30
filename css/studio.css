@@ -123,3 +123,8 @@ progress{width:100%;height:10px;accent-color:var(--marker)}
 .gripping,.gripping .st-cell,.gripping .st-text{touch-action:none}
 .st-tap{display:grid;grid-template-columns:repeat(auto-fill,56px);gap:10px 8px}.st-tap li{position:relative;box-shadow:0 0 0 1px var(--line)}
 .st-tap b{position:absolute;top:-6px;left:-6px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:grid;place-items:center;font-size:.8125rem;background:var(--marker);color:var(--on-marker)}
+
+/* The end of the simple path: the post itself, then one button */
+.st-show{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(var(--s4)*-1);padding:2px var(--s4) 8px;scrollbar-width:none}.st-show::-webkit-scrollbar{display:none}.st-show canvas{flex:none;max-width:none;scroll-snap-align:center;box-shadow:0 1px 6px rgba(10,20,28,.22)}.st-show canvas:only-child{margin-inline:auto}
+.st-ways{display:flex;justify-content:center;gap:12px}.st-ways:empty{display:none}.st-ways button{display:flex;gap:2px;min-height:64px;align-items:center;padding:5px;border:0;border-radius:6px;background:none;cursor:pointer}.st-ways button[aria-pressed=true]{box-shadow:0 0 0 3px var(--marker)}
+.st-done{max-width:560px}

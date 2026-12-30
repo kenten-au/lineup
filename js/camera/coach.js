@@ -6,6 +6,8 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const PETS = new Set(['cat', 'dog', 'bird', 'horse', 'sheep', 'cow', 'bear', 'elephant', 'zebra', 'giraffe']);
 const SCENERY = new Set(['person', 'dining table', 'chair', 'couch', 'bed', 'bench', 'refrigerator', 'oven', 'sink']);
+/** What counts as the subject for shots of one kind of thing. A dinner table is full of bottles, glasses and forks. */
+export const THINGS = { food: new Set(['bowl', 'cake', 'pizza', 'sandwich', 'hot dog', 'donut', 'apple', 'orange', 'banana', 'broccoli', 'carrot']), drink: new Set(['wine glass', 'cup', 'bottle', 'vase', 'bowl']) };
 const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 
 /** DeviceOrientation angles → { roll, pitch, flat, flatX, flatY } in degrees.
@@ -48,7 +50,7 @@ export function findTarget({ faces = [], objects = [], tap = null }, coach, last
     return make({ x, y, w: clamp(f.x + 2 * f.w, 0, 1) - x, h: Math.min(1 - y, f.h * 9) }, { face: f, guessed: true });
   }
   if (coach.target === 'pet') { const p = choose(objects.filter(o => PETS.has(o.label)), tap, at); if (p) return make(p); }
-  if (coach.target === 'object') { const p = choose(objects.filter(o => !SCENERY.has(o.label)), tap, at); if (p && (!tap || around(p, tap))) return make(p); }
+  if (coach.target === 'object') { const p = choose(objects.filter(o => coach.things ? THINGS[coach.things].has(o.label) : !SCENERY.has(o.label)), tap, at); if (p && (!tap || around(p, tap))) return make(p); }
   return tap ? { box: null, face: null, faces, size: null, x: tap.x, y: tap.y, point: true } : null;
 }
 

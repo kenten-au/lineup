@@ -90,7 +90,7 @@ async function demoBank() {
   return { get: id => pics.get(String(id).split('~')[0]) || null, photos: (n, id) => n === 1 ? [widest] : id === 'stack3' ? list.slice().sort((a, b) => b.w / b.h - a.w / a.h).slice(0, n) : Array.from({ length: n }, (_, i) => i < list.length ? list[i] : { ...list[i % list.length], id: list[i % list.length].id + '~' + i }), dispose: () => pics.forEach(c => { c.width = 0; }) };
 }
 let demo;
-const gallery = (bank, choose) => h('section', { class: 'stack st-gallery' }, h('div', { class: 'stack tight' }, h('h2', {}, 'Browse layouts'), h('p', { class: 'quiet' }, 'See what each one looks like, then add your own photos.')),
+const gallery = (bank, choose) => h('section', { class: 'stack st-gallery' }, h('p', { class: 'quiet' }, 'See what each one looks like, then add your own photos.'),
   GALLERY.map(g => h('div', { class: 'st-shelf' }, h('h3', {}, g.name), h('div', { class: 'st-shelf-row' }, g.ids.map(id => {
     const doc = compose(id, bank.photos(SUITS[id].show, id)); if (!doc) return null; const all = slidesOf(doc), r = RATIOS[doc.ratio], ph = 150, w = Math.round(ph * r.w / r.h);
     return h('button', { type: 'button', class: 'st-lay', onclick: () => choose(id) }, h('span', { class: 'st-strip', 'aria-hidden': 'true' }, all.slice(0, 3).map(({ section, part }) => h('span', { class: 'st-strip-slide' + (part ? ' joined' : '') }, mini(section, part, r, w, bank)))),
@@ -119,7 +119,7 @@ export async function render(root) {
       drafts.length ? h('ul', { class: 'st-drafts' }, drafts.map(d => {
         const c = d.sections?.length ? mini(d.sections[0], 0, RATIOS[d.ratio] || RATIOS['4:5'], 150, bank) : null;
         return h('li', {}, h('a', { href: '#/create/' + d.id, class: 'st-draft' }, h('span', { class: 'st-draft-pic' }, c), h('strong', {}, d.name), h('span', { class: 'quiet small' }, `${plural(slideCount(d), 'slide')}, ${new Date(d.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)), iconBtn('ellipsis', `Options for ${d.name}`, () => menu(d), { class: 'icon-btn st-draft-menu' }));
-      })) : null, gallery(demo, useTemplate)));
+      })) : null, h('details', { class: 'gd-fold' }, h('summary', {}, h('span', {}, 'Browse layouts'), icon('chevron-down')), gallery(demo, useTemplate))));
   }
   function menu(d) {
     const name = h('input', { type: 'text', value: d.name, maxlength: 60 });

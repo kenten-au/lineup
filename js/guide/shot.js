@@ -3,7 +3,7 @@ import { h, icon, iconBtn, go, pickImages, toast } from '../ui.js';
 import { imageSize } from '../images.js';
 import { styleById, photoFor } from '../data/styles.js';
 import { principleById } from '../data/principles.js';
-import { load, LOOK, OVERLAYS, flipFor, lastShot, rememberShot, cameraURL, back, refFor } from './common.js';
+import { load, LOOK, OVERLAYS, flipFor, lastShot, rememberShot, cameraURL, back, refFor, fold } from './common.js';
 
 const FLASH = { avoid: ['zap-off', 'Leave flash off'], helps: ['zap', 'Flash can help'], 'close-only': ['zap', 'Flash only up close'] };
 export async function render(root, { id }) {
@@ -53,13 +53,14 @@ export async function render(root, { id }) {
     h('div', { class: 'gd-cols' },
       h('div', { class: 'gd-stage' },
         h('div', { class: 'gd-hero' }, p.el),
-        chips, look, h('div', { class: 'row gd-tools' }, turn, own), credit),
+        chips, look),
       h('div', { class: 'gd-body' },
-        h('section', {}, h('h2', {}, 'Why it works'), h('p', {}, s.why)),
-        h('section', {}, h('h2', {}, 'How to take it'), h('ol', { class: 'gd-steps' }, s.steps.map(t => h('li', {}, t)))),
-        h('section', {}, h('h2', {}, 'Easy mistakes'), h('ul', { class: 'gd-list' }, s.mistakes.map(t => h('li', {}, t)))),
-        h('section', {}, h('h2', {}, 'Light and flash'), h('p', { class: 'gd-flash' }, icon(fi), h('span', {}, h('strong', {}, ft + '. '), s.flashTip))),
-        h('section', {}, h('h2', {}, 'Ideas behind this shot'), h('ul', { class: 'gd-links' }, s.principles.map(principleById).filter(Boolean).map(x => h('li', {}, h('a', { href: '#/learn/' + x.id }, h('span', {}, h('strong', {}, x.name), h('span', { class: 'quiet small' }, x.line)), icon('chevron-right')))))))),
+        fold('How to take it', h('ol', { class: 'gd-steps' }, s.steps.map(t => h('li', {}, t)))),
+        fold('Why it works', h('p', {}, s.why)),
+        fold('Easy mistakes', h('ul', { class: 'gd-list' }, s.mistakes.map(t => h('li', {}, t)))),
+        fold('Light and flash', h('p', { class: 'gd-flash' }, icon(fi), h('span', {}, h('strong', {}, ft + '. '), s.flashTip))),
+        fold('Try the guide on your own photo', h('div', { class: 'row gd-tools' }, own, turn), credit),
+        fold('Ideas behind this shot', h('ul', { class: 'gd-links' }, s.principles.map(principleById).filter(Boolean).map(x => h('li', {}, h('a', { href: '#/learn/' + x.id }, h('span', {}, h('strong', {}, x.name), h('span', { class: 'quiet small' }, x.line)), icon('chevron-right')))))))),
     h('div', { class: 'gd-dock' }, tryIt)));
   return () => { p.stop(); if (url) URL.revokeObjectURL(url); };
 }

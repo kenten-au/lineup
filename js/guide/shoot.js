@@ -1,35 +1,40 @@
-// Pick what you are photographing. The photos come first.
+// Start from what is going on, not from photo words. Everything else opens when someone looks for it.
 import { h, icon, iconBtn, go, isDesktop } from '../ui.js';
 import { settings, setSetting } from '../settings.js';
-import { GROUPS, STYLES, styleById, photoFor, styleFor } from '../data/styles.js';
-import { load, segment, lastShot, cameraURL, OVERLAYS } from './common.js';
+import { GROUPS, styleById, styleFor } from '../data/styles.js';
+import { MOMENTS } from '../data/moments.js';
+import { load, lastShot, cameraURL, fold } from './common.js';
 
 export async function render(root) {
-  const prints = [];
-  const list = h('div', { class: 'gd-groups' }), open = h('a', { class: 'btn primary' }, icon('camera'), 'Open the camera');
-  const ofme = () => settings().goal === 'ofme';
-  root.append(h('div', { class: 'page gd-shoot' },
-    h('header', { class: 'page-head' }, h('h1', {}, 'Shoot'), iconBtn('settings', 'Settings', () => go('#/settings'))),
-    segment('Who is taking the photo?', 'who', [['mine', 'I\'m taking it'], ['ofme', 'Someone\'s taking it of me']], ofme() ? 'ofme' : 'mine', v => { setSetting('goal', v); draw(); }),
-    list,
-    h('div', { class: 'gd-dock' }, open)));
-  let run = 0;
+  const prints = [], page = h('div', { class: 'page gd-shoot' }); root.append(page); let run = 0;
+  const say = v => { setSetting('goal', v); scrollTo(0, 0); draw(); };
+  const row = (ic, name, line, props) => h('li', {}, h(props.href ? 'a' : 'button', { ...(props.href ? {} : { type: 'button' }), ...props }, icon(ic), h('span', {}, h('strong', {}, name), h('span', { class: 'quiet small' }, line)), icon('chevron-right')));
+  const card = (href, p, name, line) => h('li', {}, h('a', { class: 'gd-pick', href }, p.el, h('strong', {}, name), line ? h('span', { class: 'quiet small' }, line) : null));
+  /** Every kind of photo, for people who know what they want. The photos load when it is opened. */
+  function allKinds() {
+    const box = h('div', { class: 'gd-groups' }), d = fold('All kinds of photos', box); let done = false;
+    d.addEventListener('toggle', async () => {
+      if (!d.open || done) return; done = true; const id = run, list = styleFor('mine'), made = await Promise.all(list.map(s => load(s.ref)));
+      if (id !== run) return made.forEach(p => p.stop()); prints.push(...made);
+      box.replaceChildren(...GROUPS.map(g => h('section', { 'aria-label': g.name }, h('h2', {}, g.name), h('ul', { class: 'gd-grid' }, list.map((s, i) => s.group === g.id ? card('#/shot/' + s.id, made[i], s.name, s.blurb) : null)))));
+    });
+    return d;
+  }
   async function draw() {
-    const id = ++run, shown = styleFor(settings().goal), last = lastShot();
-    const lastStyle = last && shown.includes(styleById(last.id)) ? styleById(last.id) : null;
-    open.href = lastStyle ? cameraURL(lastStyle.id, last) : cameraURL(shown[0].id);
-    const made = new Map(await Promise.all(shown.map(async (s, i) => [s.id, await load(s.ref, { eager: i < 4 })])));
-    const again = lastStyle && await load(photoFor(lastStyle, last.overlay), { guide: last.overlay, flip: last.flip, eager: true });
-    if (id !== run) { made.forEach(p => p.stop()); again?.stop(); return; }
-    prints.splice(0).forEach(p => p.stop()); prints.push(...made.values()); if (again) prints.push(again);
-    const card = s => h('li', {}, h('a', { class: 'gd-pick', href: '#/shot/' + s.id }, made.get(s.id).el, h('strong', {}, s.name), h('span', { class: 'quiet small' }, s.blurb)));
-    const groups = GROUPS.map(g => [g, shown.filter(s => s.group === g.id)]).filter(([, l]) => l.length);
-    list.replaceChildren(...[
-      ofme() ? h('p', { class: 'gd-note' }, 'Set up the shot, then hand over your phone. Lineup tells the other person what to do.') : null,
-      lastStyle ? h('a', { class: 'gd-again', href: cameraURL(lastStyle.id, last) }, again.el, h('span', {}, h('strong', {}, 'Carry on with ' + lastStyle.name.toLowerCase().replace(/^me /, 'me ')), h('span', { class: 'quiet small' }, 'Guide: ' + (OVERLAYS[last.overlay]?.short || 'none'))), icon('chevron-right')) : null,
-      ...groups.map(([g, l]) => h('section', { 'aria-label': g.name }, groups.length > 1 ? h('h2', {}, g.name) : null, h('ul', { class: 'gd-grid' }, l.map(card)))),
-      isDesktop() ? h('p', { class: 'quiet small' }, 'The camera is made for phones. Open Lineup on your phone to shoot with guides.') : null,
-    ].filter(Boolean));
+    const id = ++run, ofme = settings().goal === 'ofme', shown = ofme ? styleFor('ofme') : MOMENTS;
+    const made = await Promise.all(shown.map((s, i) => load(ofme ? s.ref : s.cover, { eager: i < 6 })));
+    if (id !== run) return made.forEach(p => p.stop());
+    prints.splice(0).forEach(p => p.stop()); prints.push(...made);
+    const last = lastShot(), lastStyle = !ofme && last && styleById(last.id);
+    page.replaceChildren(...[
+      h('header', { class: 'page-head' }, h('h1', {}, ofme ? 'Photos of you' : 'What are you up to?'), iconBtn('settings', 'Settings', () => go('#/settings'))),
+      ofme ? h('p', { class: 'gd-note' }, 'Pick one, then hand over your phone. Lineup shows the other person what to do.') : null,
+      h('ul', { class: 'gd-grid gd-moments' }, shown.map((s, i) => card(ofme ? '#/shot/' + s.id : '#/moment/' + s.id, made[i], s.name))),
+      h('ul', { class: 'gd-links gd-more' },
+        ofme ? row('camera', 'I\'m taking the photo', 'Back to all occasions', { onclick: () => say('mine') })
+          : [row('camera', lastStyle ? 'Carry on with ' + lastStyle.name.toLowerCase() : 'Just open the camera', 'No list, one photo', { href: lastStyle ? cameraURL(lastStyle.id, last) : cameraURL('portrait') }), row('users', 'Photos of me', 'Hand your phone to someone', { onclick: () => say('ofme') })]),
+      ofme ? null : allKinds(),
+      isDesktop() ? h('p', { class: 'quiet small' }, 'The camera is made for phones. Open Lineup on your phone to shoot with guides.') : null].filter(Boolean));
   }
   await draw();
   return () => { run++; prints.forEach(p => p.stop()); };

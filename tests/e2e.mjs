@@ -39,15 +39,26 @@ const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), ope
 await d.addInitScript(place);
 await Promise.all([
   journey('shoot', [
-    ['first run asks what you want to do', async () => {
-      await a.goto(base); await a.getByRole('button', { name: 'Get started' }).click(); await a.getByText('Take better photos').click();
-      await until(async () => /#\/shoot/.test(a.url()) || (await a.getByRole('button', { name: 'Continue' }).isVisible() && (await a.getByRole('button', { name: 'Continue' }).click(), true)), 'the end of the introduction'); await a.waitForURL(/#\/shoot/);
+    ['the first screen leads straight to the occasions', async () => {
+      await a.goto(base); await a.getByRole('button', { name: 'Get started' }).click(); await a.waitForURL(/#\/shoot/); await a.getByRole('link', { name: 'Eating out' }).waitFor();
+      assert.equal(await a.locator('.gd-moments li').count(), 6); assert.ok(await a.locator('.gd-moments li').last().evaluate(e => e.getBoundingClientRect().bottom < innerHeight), 'all occasions fit on one screen');
+    }],
+    ['an occasion ends in a finished post, without choosing anything', async () => {
+      await a.getByRole('link', { name: 'Eating out' }).click(); await a.getByRole('button', { name: 'Start', exact: true }).click(); const video = () => a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
+      for (const next of [/^Next: the drinks/, /^Next: the whole table/]) {
+        await video(); await a.waitForTimeout(700); assert.equal(await a.getByRole('button', { name: /^(Timer|Level|Brightness)/ }).count(), 0, 'extra controls stay out of the way');
+        await a.getByRole('button', { name: 'Take photo' }).click(); const go = a.getByRole('button', { name: next }); await go.waitFor(); if (/drinks/.test(next)) await go.click(); else await a.getByRole('link', { name: 'Finish here' }).click();
+      }
+      await a.getByRole('heading', { name: 'Your post is ready' }).waitFor({ timeout: 60000 }); assert.equal(await a.locator('.st-show canvas').count(), 2);
+      const shots = await library(a); assert.equal(shots.length, 2); assert.ok(shots.every(p => p.look === 'clean' && p.size > 0));
+      await a.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.shared = d.files.length; }; });
+      await a.getByRole('button', { name: 'Save to my phone' }).click(); await a.getByRole('button', { name: /save \d+ photos?/i }).click(); await a.waitForFunction(() => window.shared === 2);
     }],
     ['a shot style opens the camera and stores the photo', async () => {
       await a.goto(base + '?a#/shot/landscape'); await a.getByText('Try this shot').click(); await a.getByRole('button', { name: /open camera/i }).click();
       await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);
       await a.getByRole('button', { name: /take (a )?photo|shutter/i }).first().click(); await a.waitForURL(/#\/photo\//);
-      const [p] = await library(a); assert.equal(p.source, 'camera'); assert.ok(p.w > 0 && p.size > 0);
+      const p = (await library(a)).find(q => q.styleId === 'landscape'); assert.equal(p.source, 'camera'); assert.ok(p.w > 0 && p.size > 0);
     }],
     ['brightness is easy to turn down, and the photo gets it', async () => {
       await a.goto(base + '?b#/camera/drama'); await a.getByRole('button', { name: /open camera/i }).click(); await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);

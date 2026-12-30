@@ -1,6 +1,7 @@
 // After-shot feedback, worked out on the device. measureFacts() looks at pixels, judge() decides what to say.
 import { scaledWithSize, makeCanvas, context } from '../images.js';
 import { styleById } from '../data/styles.js';
+import { THINGS } from '../camera/coach.js';
 import { shrink, FULL } from './geometry.js';
 
 const PETS = ['cat', 'dog', 'bird', 'horse', 'sheep', 'cow', 'bear'];
@@ -51,7 +52,7 @@ function pickSubject(faces, objects, style) {
   const people = objects.filter(o => o.label === 'person');
   if (t === 'person') return { subject: best(people), kind: 'person' };
   if (t === 'pet') return { subject: best(objects.filter(o => PETS.includes(o.label))), kind: 'pet' };
-  if (t === 'object') return { subject: best(objects.filter(o => o.label !== 'person' && o.label !== 'dining table')), kind: 'object' };
+  if (t === 'object') return { subject: best(objects.filter(o => style.coach.things ? THINGS[style.coach.things].has(o.label) : o.label !== 'person' && o.label !== 'dining table')), kind: 'object' };
   if (t === 'people') {
     if (!faces.length) return { subject: null, kind: 'people' };
     const x = Math.min(...faces.map(f => f.x)), y = Math.min(...faces.map(f => f.y));

@@ -14,6 +14,7 @@ import { createTracker } from './track.js';
 import { createSession } from './session.js';
 import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
 import { importButton, cameraAppButton, problemScreen } from './problems.js';
+import { momentById, runOf, keepRun, nextShot, shotURL } from '../data/moments.js';
 import { NEW_EDIT } from '../photos/looks.js';
 
 const FLASH = { off: ['zap-off', 'Off'], auto: ['zap', 'Auto'], on: ['zap', 'On'] };
@@ -21,11 +22,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export async function render(root, { id, query }) {
   const style = styleById(id) || STYLES[0], handoff = query.get('mode') === 'handoff';
+  // One shot from an occasion: the choices are made, and the next shot follows.
+  const moment = handoff ? null : momentById(query.get('moment')), step = moment ? Math.min(moment.shots.length - 1, Math.max(0, Number(query.get('step')) || 0)) : 0;
   document.body.classList.add('immersive', 'cam-on');
   const S = {
     gone: false, overlay: OVERLAYS[query.get('overlay')] ? query.get('overlay') : style.overlays[0], flip: Number(query.get('flip')) & 3,
     guides: handoff || settings().guides, flash: 'off', timer: settings().timer || (style.coach.steady ? 3 : 0),
-    tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false,
+    tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false, more: false,
     ev: style.ev || 0, evAuto: !style.ev, lens: null, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
   };
   // The example shown is the one that was framed with the chosen guide.
@@ -39,7 +42,7 @@ export async function render(root, { id, query }) {
   /** The reference photo, or nothing if the file isn't there. */
   const refImg = (cls, gone) => { const i = h('img', { class: cls, alt: refAlt(), src: refSrc(), 'data-ref': '' }); i.addEventListener('error', () => { gone?.(); i.remove(); }); return i; };
   const guideOrder = [...style.overlays, ...Object.keys(OVERLAYS).filter(k => !style.overlays.includes(k))];
-  const leave = () => go(`#/shot/${style.id}`);
+  const leave = () => go(moment ? '#/moment/' + moment.id : `#/shot/${style.id}`);
 
   // ---------- Live parts ----------
   const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Live camera view' });
@@ -135,8 +138,12 @@ export async function render(root, { id, query }) {
       ui.levelBtn = h('button', { type: 'button', class: 'cam-tool', onclick: async () => { if (needsAsk) return levelAsk.click(); const v = !settings().level; setSetting('level', v); drawTools(); if (v && await askMotion()) { startMotion(); ui.levelAsk.hidden = true; await wait(1200); if (!S.gone && !motion.working) toast('This device has no motion sensor, so the level can\'t show.'); } if (!v) level.hidden = true; } });
       ui.voiceBtn = h('button', { type: 'button', class: 'cam-tool', onclick: () => { const v = !settings().voice; setSetting('voice', v); if (v) { unlockVoice(); speak('Voice help is on'); } else window.speechSynthesis?.cancel(); drawTools(); } });
       ui.lightBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-expanded': 'false', onclick: () => openTray('light') });
-      ui.tools.append(iconBtn('x', 'Close the camera', leave), ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn);
-      ui.side.append(h('div', { class: 'cam-controls' }, h('div', { class: 'cam-slot' }, thumb), ui.guideBtn, shutter, ui.refBtn, ui.flipBtn));
+      ui.moreBtn = h('button', { type: 'button', class: 'cam-tool cam-more', 'aria-expanded': 'false', 'aria-label': 'More camera controls', onclick: () => { S.more = !S.more; if (!S.more && S.tray !== 'zoom') { S.tray = 'zoom'; drawTray(); } drawTools(); } });
+      ui.title = h('p', { class: 'cam-title' }, h('strong', {}, moment ? moment.shots[step].name : style.name), moment ? h('span', {}, `${step + 1} of ${moment.shots.length}`) : null);
+      ui.tools.append(iconBtn('x', 'Close the camera', leave), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
+      // The example is always in view, so nobody has to look for it.
+      const like = h('button', { type: 'button', class: 'cam-like', 'aria-label': 'Example photo. Tap to lay it over the picture.', onclick: () => openTray('ref') }, refImg('', () => like.remove()));
+      ui.side.append(h('div', { class: 'cam-controls' }, h('div', { class: 'cam-slot' }, like, thumb), ui.guideBtn, shutter, ui.refBtn, ui.flipBtn));
       const probe = new Image(); probe.onerror = () => { ui?.refBtn && (ui.refBtn.style.visibility = 'hidden'); }; probe.src = refSrc();
       drawTools();
     }
@@ -146,7 +153,10 @@ export async function render(root, { id, query }) {
   function tool(btn, ic, word, label, active) { btn.replaceChildren(icon(ic), h('span', {}, word)); btn.setAttribute('aria-label', label); btn.classList.toggle('cam-active', active); }
   function drawTools() {
     if (!ui?.flashBtn) return;
-    ui.flashBtn.hidden = !session.canFlash() || session.facing === 'user';
+    // Out of the way until asked for. Anything switched on stays visible, so it never surprises anyone.
+    const show = (btn, on, able = true) => { btn.hidden = !able || !(S.more || on); };
+    show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, needsAsk);
+    app.classList.toggle('cam-all', S.more); ui.moreBtn.setAttribute('aria-expanded', String(S.more)); tool(ui.moreBtn, S.more ? 'x' : 'sliders-horizontal', S.more ? 'Less' : 'More', S.more ? 'Fewer camera controls' : 'More camera controls', false);
     tool(ui.flashBtn, FLASH[S.flash][0], FLASH[S.flash][1], `Flash: ${FLASH[S.flash][1].toLowerCase()}`, S.flash !== 'off');
     const lit = S.evAuto ? 'Auto' : S.ev ? evText(S.ev) : 'Normal'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.evAuto ? 'automatic' : S.ev ? evText(S.ev) : 'normal'}`, !S.evAuto);
     tool(ui.timerBtn, 'timer', S.timer ? `${S.timer} s` : 'Off', S.timer ? `Timer: ${S.timer} seconds` : 'Timer: off', !!S.timer);
@@ -175,7 +185,7 @@ export async function render(root, { id, query }) {
   // ---------- Tray: zoom, guides, example ----------
   function openTray(name) { S.tray = S.tray === name ? 'zoom' : name; drawTray(); }
   function drawTray() {
-    if (!ui || handoff) return;
+    if (!ui || handoff) return; drawTools();
     ui.guideBtn.setAttribute('aria-expanded', String(S.tray === 'guide')); ui.refBtn.setAttribute('aria-expanded', String(S.tray === 'ref')); ui.lightBtn.setAttribute('aria-expanded', String(S.tray === 'light')); ui.tray.classList.toggle('cam-wide', S.tray !== 'zoom');
     ui.guideBtn.classList.toggle('cam-active', S.guides); ui.refBtn.classList.toggle('cam-active', S.ghost);
     if (S.tray === 'guide') {
@@ -356,6 +366,7 @@ export async function render(root, { id, query }) {
     if (S.gone || !recs.length) return;
     const rec = S.lastPhoto = recs.at(-1);
     if (handoff) return thanks(recs);
+    if (moment) return review(rec);
     if (settings().coachAfter) return go(`#/photo/${rec.id}?fresh=1`);
     showThumb(rec);
   }
@@ -368,7 +379,7 @@ export async function render(root, { id, query }) {
       if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .25)) await applyLight(rec, S.ev);
       const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
       if (shot.method === 'photo' && !S.gone && Math.abs(shape(rec.w, rec.h) - shape(...shot.stream)) > .04) toast('The photo shows a little more around the edges than the screen did.', { ms: 5000 });
-      if (shot.method === 'frame' && !S.gone) toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 });
+      if (shot.method === 'frame' && !S.gone && !moment) toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 });
       return rec;
     } catch (e) {
       console.error(e); unsaved.push({ file: asFile(shot.blob, `lineup-${Date.now()}-${unsaved.length + 1}`), full: isQuotaError(e) }); return null;
@@ -391,7 +402,20 @@ export async function render(root, { id, query }) {
   }
   let thumbUrl = null;
   function thumbSrc(rec) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); return thumbUrl = URL.createObjectURL(rec.thumb); }
-  function showThumb(rec) { ui.thumb.hidden = false; ui.thumb.href = `#/photo/${rec.id}?fresh=1`; ui.thumb.setAttribute('aria-label', `See your last photo, ${rec.w} by ${rec.h} pixels`); ui.thumb.replaceChildren(h('img', { src: thumbSrc(rec), alt: '' })); }
+  function showThumb(rec) { ui.side.querySelector('.cam-like')?.remove(); ui.thumb.hidden = false; ui.thumb.href = `#/photo/${rec.id}?fresh=1`; ui.thumb.setAttribute('aria-label', `See your last photo, ${rec.w} by ${rec.h} pixels`); ui.thumb.replaceChildren(h('img', { src: thumbSrc(rec), alt: '' })); }
+  /** After a shot from an occasion: keep it and go on, or take it again. Feedback and editing stay in Photos. */
+  function review(rec) {
+    stopLoop(); window.speechSynthesis?.cancel();
+    const run = runOf(moment.id); run.photos[step] = rec.id; run.draft = null; keepRun(run);
+    const next = nextShot(moment, run, step + 1), n = Object.keys(run.photos).length, big = URL.createObjectURL(rec.edited?.blob || rec.blob); bin.push(() => URL.revokeObjectURL(big));
+    const panel = h('div', { class: 'cam-thanks cam-review', role: 'dialog', 'aria-label': 'Your photo' }, h('img', { src: big, alt: 'The photo you just took' }),
+      n === 1 && rec.capture?.method === 'frame' ? h('p', { class: 'small' }, `Taken at ${rec.w} x ${rec.h}. Your camera app gives more detail.`) : null,
+      h('div', { class: 'stack tight' },
+        h('button', { type: 'button', class: 'btn primary wide', onclick: () => go(next < 0 ? `#/moment/${moment.id}/done` : shotURL(moment, next)) }, next < 0 ? [icon('sparkles'), 'Make my post'] : ['Next: ' + moment.shots[next].name.toLowerCase(), icon('chevron-right')]),
+        h('div', { class: 'cam-two' }, h('button', { type: 'button', class: 'btn', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); resume(); } }, icon('rotate-ccw'), 'Again'),
+          next < 0 ? null : h('a', { class: 'btn', href: `#/moment/${moment.id}/done` }, icon('check'), n > 1 ? 'Finish here' : 'Just this one'))));
+    app.append(panel); panel.querySelector('button').focus({ preventScroll: true });
+  }
   function thanks(recs) {
     window.speechSynthesis?.cancel(); stopLoop();
     const rec = recs.at(-1), panel = h('div', { class: 'cam-thanks', role: 'dialog', 'aria-label': 'Photo taken' }, h('img', { src: thumbSrc(rec), alt: 'The photo that was just taken' }),
@@ -412,7 +436,7 @@ export async function render(root, { id, query }) {
 
   if (handoff) handoffSetup();
   else if (isDesktop()) desktopFirst();
-  else if (settings().coachBefore) briefing();
+  else if (settings().coachBefore && !moment) briefing();
   else start(false);
 
   return () => {

@@ -928,5 +928,170 @@
   "author": "Ana Gabriel",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Ocean_cave_entrance_(Unsplash).jpg"
+ },
+ "table": {
+  "src": "table.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Three plates of pasta and two glasses of red wine on a white tablecloth, seen from above",
+  "note": "Three plates make a circle around the middle, and the glasses and fork fill the gaps.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Pasta in Amorebieta",
+  "author": "Brooke Lark",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pasta_in_Amorebieta_(Unsplash).jpg"
+ },
+ "table-thirds": {
+  "src": "table-thirds.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Apples, butter, flour and baking tools on a dark wooden table, seen from above",
+  "note": "The bowl on the board sits on the right line. Everything else is laid out around it, with small gaps.",
+  "focus": [
+   0.667,
+   0.48
+  ],
+  "title": "Baking a Pie",
+  "author": "Andy Chilton",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Baking_a_Pie_(Unsplash).jpg"
+ },
+ "table-triangle": {
+  "src": "table-triangle.jpg",
+  "w": 960,
+  "h": 720,
+  "alt": "Four people reaching for burgers and fries around one table, seen from above",
+  "note": "Hands and arms come in from the corners, along the slanted lines, and lead to the plates.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Restaurant People",
+  "author": "Dan Gold",
+  "license": "CC0 1.0",
+  "source": "https://stocksnap.io/photo/restaurant-people-5YHRDJ0VRZ"
+ },
+ "drinks": {
+  "src": "drinks.jpg",
+  "w": 900,
+  "h": 1452,
+  "alt": "Amber cocktail with a slice of orange in a stemmed glass against a dark background",
+  "note": "The glass fills the circle. The orange slice is the brightest thing, and the background stays dark.",
+  "focus": [
+   0.5,
+   0.42
+  ],
+  "title": "Cocktail orange drink",
+  "author": "Adam Jaime",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cocktail_orange_drink_(Unsplash).jpg"
+ },
+ "drinks-thirds": {
+  "src": "drinks-thirds.jpg",
+  "w": 1080,
+  "h": 720,
+  "alt": "Red cocktail with mint on a wooden bar with blurred fairy lights behind",
+  "note": "The glass stands on the left line, low in the picture. The lights fill the empty side.",
+  "focus": [
+   0.34,
+   0.65
+  ],
+  "title": "Wu yi 2017",
+  "author": "Wu Yi",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Wu_yi_2017_(Unsplash).jpg"
+ },
+ "dinner": {
+  "src": "dinner.jpg",
+  "w": 960,
+  "h": 640,
+  "alt": "Two friends laughing and touching wine glasses over a plate of pasta",
+  "note": "Both faces are inside the box, and the plate in front shows where they are.",
+  "focus": [
+   0.55,
+   0.33
+  ],
+  "title": "Friends Dinner",
+  "author": "Bruce Mars",
+  "license": "CC0 1.0",
+  "source": "https://stocksnap.io/photo/friends-dinner-RRSDBIHUMS"
+ },
+ "dinner-thirds": {
+  "src": "dinner-thirds.jpg",
+  "w": 960,
+  "h": 640,
+  "alt": "Man laughing at a dinner table at night with colored lights behind him",
+  "note": "His face is on the right line, on the upper crossing. He looks into the space on the left.",
+  "focus": [
+   0.7,
+   0.33
+  ],
+  "title": "Man Woman",
+  "author": "Bruce Mars",
+  "license": "CC0 1.0",
+  "source": "https://stocksnap.io/photo/man-woman-D9123FUHEM"
+ },
+ "dinner-centre": {
+  "src": "dinner-centre.jpg",
+  "w": 640,
+  "h": 640,
+  "alt": "Hand raising a glass of red wine among friends at a long dinner table",
+  "note": "The raised glass is in the middle, and the table and friends line up on both sides.",
+  "focus": [
+   0.5,
+   0.33
+  ],
+  "title": "Friends Family",
+  "author": "Helena Lopes",
+  "license": "CC0 1.0",
+  "source": "https://stocksnap.io/photo/friends-family-EI9BBWFMXB"
+ },
+ "cooking": {
+  "src": "cooking.jpg",
+  "w": 1080,
+  "h": 720,
+  "alt": "Hand in flour pulling fresh pasta out of a pasta machine",
+  "note": "The hand is on the right line. The strands lead your eye straight to it.",
+  "focus": [
+   0.667,
+   0.42
+  ],
+  "title": "Making Pasta",
+  "author": "Jorge Zapata",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Making_Pasta_(Unsplash).jpg"
+ },
+ "cooking-centre": {
+  "src": "cooking-centre.jpg",
+  "w": 900,
+  "h": 900,
+  "alt": "Hand pouring syrup from a small cup over a bowl of porridge",
+  "note": "The pour happens right in the middle, and the other bowls stay at the edges.",
+  "focus": [
+   0.5,
+   0.53
+  ],
+  "title": "Jennifer Pallian 2016-10-07 (Unsplash DfbrRpHTLy0)",
+  "author": "Jennifer Pallian",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jennifer_Pallian_2016-10-07_(Unsplash_DfbrRpHTLy0).jpg"
+ },
+ "food-layers": {
+  "src": "food-layers.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Plate of pasta with bread, with a glass of red wine, a candle and a bottle behind it",
+  "note": "The plate is in front, the glass and candle are in the middle, and the dark room is at the back.",
+  "focus": [
+   0.45,
+   0.7
+  ],
+  "title": "Romantic dinner for one",
+  "author": "Janko Ferlič",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Romantic_dinner_for_one_(Unsplash).jpg"
  }
 }

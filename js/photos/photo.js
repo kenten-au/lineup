@@ -5,7 +5,7 @@ import { saveFiles, imageSize } from '../images.js';
 import { overlaySVG, OVERLAYS } from '../overlays.js';
 import { settings } from '../settings.js';
 import { styleById } from '../data/styles.js';
-import { cameraURL, lastShot } from '../guide/common.js';
+import { cameraURL, lastShot, fold } from '../guide/common.js';
 import { fileFor, deleteWithUndo, needsSaving, markSaved, openError, explain } from './shared.js';
 import { critique } from './critique.js';
 import { openCrop, cropPreview } from './crop.js';
@@ -60,7 +60,7 @@ export async function render(root, { id, query }) {
       h('button', { type: 'button', class: 'btn primary', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
     const tools = h('div', { class: 'ph-actions' }, h('button', { type: 'button', class: 'btn', onclick: lightTool }, icon('sliders-horizontal'), 'Light and color'), h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop'));
     const actions = h('div', { class: 'stack tight' }, fresh ? null : tools, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);
-    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage, guides(inner, show, style)), h('div', { class: 'ph-right' }, fresh ? [tools, talk, freshRow, actions] : [actions, talk], editing())));
+    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage), h('div', { class: 'ph-right' }, fresh ? [tools, talk, freshRow, actions] : [actions, talk], h('div', {}, guideFold(inner, show, style), editing()))));
 
     /* Feedback */
     async function getFeedback() {
@@ -138,10 +138,9 @@ export async function render(root, { id, query }) {
         compare.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) swap(true); } }); compare.addEventListener('keyup', () => swap(false));
         compare.addEventListener('contextmenu', e => e.preventDefault());
       }
-      return h('section', { class: 'ph-edit' }, h('h2', {}, 'Your versions'),
-        p.edited ? h('div', { class: 'row' }, compare) : null,
+      return h('div', { class: 'ph-edit' }, p.edited ? h('div', { class: 'row' }, compare) : null, fold('Original and other versions',
         h('p', {}, 'Prefer another app? Save the photo, edit it there, then bring the edited version back.'),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: replace }, icon('replace'), 'Replace with edited version'), p.edited ? h('button', { type: 'button', class: 'btn plain', onclick: revert }, icon('undo-2'), 'Go back to the original') : null));
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: replace }, icon('replace'), 'Replace with edited version'), p.edited ? h('button', { type: 'button', class: 'btn plain', onclick: revert }, icon('undo-2'), 'Go back to the original') : null)));
     }
     function details() {
       const px = r => `${r.w} × ${r.h} (${(r.w * r.h / 1e6).toFixed(1)} megapixels)`, mb = b => b.size > 1e6 ? `${(b.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b.size / 1e3))} KB`;
@@ -165,6 +164,8 @@ export async function render(root, { id, query }) {
     const set = id => { guide = id; flip = 0; const f = box.contains(document.activeElement); paint(); if (f) box.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); };
     paint(); return box;
   }
+  /** Closed until someone wants to compare the photo with a guide. */
+  function guideFold(...a) { const f = fold('Compare with a guide', guides(...a)); f.open = !!guide; return f; }
 
   const keys = e => {
     if (!p || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,.chips') || e.metaKey || e.ctrlKey || e.altKey) return;

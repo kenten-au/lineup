@@ -67,7 +67,8 @@ npm run e2e
 | `js/main.js` | Routes and tabs |
 | `js/overlays.js` | The guide shapes |
 | `js/data/` | Styles, ideas and example photo loading |
-| `js/guide/` | Welcome, Shoot, Learn and Settings |
+| `js/guide/` | Welcome, Shoot, occasions, Learn and Settings |
+| `js/data/moments.js` | The occasions: which shots, which guides and which finish each one uses |
 | `js/camera/`, `js/vision.js` | Camera and live coaching |
 | `js/photos/` | Library, feedback after a shot, crop, and light and color |
 | `js/studio/` | Post and slide layouts |

@@ -24,15 +24,15 @@ export function softPhotos(doc, bank, width = 1080) {
 }
 export function openExport(doc, bank, onCaption) {
   const total = slideCount(doc), holes = doc.sections.reduce((n, s) => n + s.cells.filter(c => !c.photo || !bank.has(c.photo)).length, 0);
-  let width = 1080, type = settings().exportFormat === 'png' ? 'image/png' : 'image/jpeg', run = 0, dead = false;
+  let width = 1080, type = settings().exportFormat === 'png' ? 'image/png' : 'image/jpeg', run = 0, dead = false, optsOpen = false;
   const body = h('div', { class: 'stack' }), s = sheet('Save your post', body); s.closed.then(() => { dead = true; run++; });
   const pick = (label, opts, get, set) => h('div', { class: 'st-seg-row' }, h('span', {}, label), h('div', { class: 'st-seg', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); prepare(); } }, t))));
   async function prepare() {
     const id = ++run, files = [], miss = new Set(), bar = h('progress', { max: total, value: 0, 'aria-label': 'Preparing photos' }), msg = h('p', { 'aria-live': 'polite' }, `Preparing slide 1 of ${total}`), { W, H } = exportSize(doc.ratio, width), soft = softPhotos(doc, bank, width);
-    const opts = h('div', { class: 'stack tight' }, pick('Size', [[1080, 'Standard'], [2160, 'Larger']], () => width, v => { width = v; }), pick('File type', [['image/jpeg', 'JPEG'], ['image/png', 'PNG']], () => type, v => { type = v; }),
-      h('p', { class: 'quiet small' }, `${plural(total, 'photo')}, ${W} by ${H}. ${width === 1080 ? 'This is the size Instagram uses.' : 'For printing or keeping. Instagram makes it smaller.'} No watermark.`));
+    const opts = h('details', { class: 'gd-fold', open: optsOpen, ontoggle: e => { optsOpen = e.target.open; } }, h('summary', {}, h('span', {}, 'Size and file type'), icon('chevron-down')), h('div', { class: 'stack tight' }, pick('Size', [[1080, 'Standard'], [2160, 'Larger']], () => width, v => { width = v; }), pick('File type', [['image/jpeg', 'JPEG'], ['image/png', 'PNG']], () => type, v => { type = v; }),
+      h('p', { class: 'quiet small' }, `${plural(total, 'photo')}, ${W} by ${H}. ${width === 1080 ? 'This is the size Instagram uses.' : 'For printing or keeping. Instagram makes it smaller.'} No watermark.`)));
     const warn = [holes ? `${plural(holes, 'space')} without a photo. ${holes === 1 ? 'It' : 'They'} will show the background.` : '', soft.length ? `${plural(soft.length, 'photo')} may look soft (slide ${[...new Set(soft.map(x => x.slide))].slice(0, 6).join(', ')}). Use a smaller space or zoom out.` : ''].filter(Boolean).map(t => h('p', { class: 'st-warn small' }, icon('triangle-alert'), h('span', {}, t)));
-    const slot = h('div', { class: 'stack tight' }, msg, bar); body.replaceChildren(opts, ...warn, slot);
+    const slot = h('div', { class: 'stack tight' }, msg, bar); body.replaceChildren(...warn, slot, opts);
     try {
       for (let i = 0; i < total; i++) { msg.textContent = `Preparing slide ${i + 1} of ${total}`; const blob = await renderSlide(doc, i, { width, type, onMissing: x => bank.has(x) && miss.add(i + 1) }); if (id !== run) return; files.push(asFile(blob, `lineup-${String(i + 1).padStart(2, '0')}`)); bar.value = i + 1; await new Promise(r => setTimeout(r)); }
     } catch (e) { if (id !== run) return; slot.replaceChildren(h('p', {}, `${e.message}. `), h('button', { class: 'btn', type: 'button', onclick: () => { width = 1080; type = 'image/jpeg'; prepare(); } }, 'Try the standard size')); return; }

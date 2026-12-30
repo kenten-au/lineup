@@ -3,6 +3,7 @@ import { settings } from './settings.js';
 const ROUTES = [
   [/^welcome$/, () => import('./guide/welcome.js')], [/^shoot$/, () => import('./guide/shoot.js'), 'shoot'],
   [/^shot\/([\w-]+)$/, () => import('./guide/shot.js'), 'shoot'], [/^camera\/([\w-]+)$/, () => import('./camera/view.js'), 'shoot'],
+  [/^moment\/([\w-]+)\/done$/, () => import('./studio/finish.js'), 'shoot'], [/^moment\/([\w-]+)$/, () => import('./guide/moment.js'), 'shoot'],
   [/^photos$/, () => import('./photos/library.js'), 'photos'], [/^photo\/([\w-]+)$/, () => import('./photos/photo.js'), 'photos'],
   [/^create$/, () => import('./studio/home.js'), 'create'], [/^create\/([\w-]+)$/, () => import('./studio/editor.js'), 'create'],
   [/^learn$/, () => import('./guide/learn.js'), 'learn'], [/^learn\/([\w-]+)$/, () => import('./guide/principle.js'), 'learn'],

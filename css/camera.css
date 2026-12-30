@@ -8,6 +8,10 @@ body.cam-on main{min-height:0}
 .cam-tools{grid-area:tools;display:flex;justify-content:space-between;align-items:center;padding:0 6px;min-height:46px}
 .cam-tool{min-width:48px;height:44px;border:0;background:none;color:#fff;display:grid;justify-items:center;align-content:center;gap:1px;font-size:.6875rem;font-weight:600;cursor:pointer;touch-action:manipulation;border-radius:var(--r-control)}
 .cam-tool svg{width:21px;height:21px}.cam-active{color:var(--marker)}
+.cam-title{flex:1;display:flex;justify-content:center;align-items:baseline;gap:8px;min-width:0;font-size:1.0625rem;white-space:nowrap}.cam-title strong{font-weight:680;overflow:hidden;text-overflow:ellipsis}.cam-title span{color:var(--ink-2);font-size:.875rem}.cam-all .cam-title{display:none}
+.cam-controls>.icon-btn:is([aria-label=Guides],[aria-label="Example photo"]){visibility:hidden}.cam-all .cam-controls>.icon-btn{visibility:visible!important}
+.cam-like{display:block;width:48px;height:48px;padding:0;border:0;border-radius:var(--r-print);overflow:hidden;background:none;cursor:pointer;outline:1px solid rgba(255,255,255,.55)}.cam-like img{width:100%;height:100%;object-fit:cover}.cam-thumb:not([hidden])~.cam-like{display:none}
+.cam-thanks.cam-review img{max-height:calc(100dvh - 200px - var(--safe-t) - var(--safe-b));max-width:100%}.cam-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam-two .btn:only-child{grid-column:1/-1}.cam-review .btn:not(.primary){border-color:rgba(255,255,255,.6);color:#fff;padding-inline:10px}
 .cam-say{grid-area:stage;align-self:start;justify-self:center;z-index:1;pointer-events:none;max-width:calc(100% - 20px);min-height:40px;margin-top:4px;border-radius:14px;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:5px 14px;font-size:1.125rem;line-height:1.22;font-weight:640;text-wrap:balance}
 .cam-say:empty{display:none}
 .cam-say svg{width:22px;height:22px;flex:none;stroke-width:3;color:var(--marker)}
@@ -104,7 +108,7 @@ body.cam-on #toasts{bottom:calc(var(--safe-b) + 160px)}
 }
 @media (orientation:landscape){
   .cam{grid-template:"tools stage say" minmax(0,1fr) "tools stage tray" auto "tools stage side" auto/60px minmax(0,1fr) clamp(196px,27vw,340px)}
-  .cam-tools{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 2px}
+  .cam-tools{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 2px}.cam-title{display:none}
   .cam-say{grid-area:say;align-self:center;background:none;font-size:1.15rem;padding:10px 12px}
   .cam-tray{grid-area:tray;padding:0 8px;min-height:52px}.cam-wide{background:none}.cam-zoom{gap:0}.cam-reset{display:none}
   .cam-controls{grid-template:"s s s s" auto "a b c d" auto/1fr 1fr 1fr 1fr;gap:6px 0;padding:0 8px 8px}

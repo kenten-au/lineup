@@ -2,7 +2,7 @@
 // coach.target: face | person | people | pet | object | none
 // coach.size: wanted height of the target as a share of the frame [min, max]
 // coach.place: thirds | centre | either | side      coach.pitch: 'level' | 'down' (overhead) | 'any'
-export const GROUPS = [{ id: 'people', name: 'People' }, { id: 'places', name: 'Places' }, { id: 'things', name: 'Things and animals' }];
+export const GROUPS = [{ id: 'food', name: 'Food and drinks' }, { id: 'people', name: 'People' }, { id: 'places', name: 'Places' }, { id: 'things', name: 'Things and animals' }];
 // shots: guide → example photo that was framed that way (assets/ref). The first one is the style's cover.
 const S = (id, name, group, o) => ({ id, name, group, overlays: Object.keys(o.shots), ref: Object.values(o.shots)[0], ...o });
 export const photoFor = (style, overlay) => style.shots[overlay] || style.ref;
@@ -71,14 +71,46 @@ export const STYLES = [
     mistakes: ['Lots going on, but no main subject.', 'Lines that lead out of the picture.', 'Shooting the instant you arrive, without waiting for a moment.'],
     flash: 'avoid', flashTip: 'Flash surprises strangers and flattens the light.',
     coach: { target: 'none', pitch: 'level', light: 'scene' } }),
-  S('food', 'Food', 'things', {
+  S('food', 'Food', 'food', {
     blurb: 'Plates that look as good as they taste.',
-    shots: { centre: 'food', thirds: 'food-thirds', triangle: 'food-triangle' }, principles: ['light', 'fill-frame', 'negative-space'], zoom: 1,
+    shots: { centre: 'food', layers: 'food-layers', thirds: 'food-thirds', triangle: 'food-triangle' }, principles: ['light', 'fill-frame', 'negative-space'], zoom: 1,
     why: 'Window light comes from the side, so the food has shape. The angle suits the dish: overhead for flat plates, lower for tall ones.',
     steps: ['Sit by a window and turn off the ceiling light if you can.', 'Flat food like pizza or bowls: hold the phone flat above it. Burgers and cakes: shoot from the side.', 'Fill most of the frame with the plate.', 'Clear away napkins, phones and receipts.', 'Shoot in the first minute, while it looks fresh.'],
     mistakes: ['Yellow ceiling light mixed with daylight.', 'Your own shadow over the plate.', 'An in-between angle that shows neither the top nor the side.'],
     flash: 'avoid', flashTip: 'Flash makes food look greasy. Move toward a window.',
-    coach: { target: 'object', size: [.45, .92], place: 'centre', pitch: 'any', overheadHelp: true, light: 'scene' } }),
+    coach: { target: 'object', things: 'food', size: [.45, .92], place: 'centre', pitch: 'any', overheadHelp: true, light: 'scene' } }),
+  S('table', 'The whole table', 'food', {
+    blurb: 'Every plate at once, seen from straight above.',
+    shots: { centre: 'table', thirds: 'table-thirds', triangle: 'table-triangle' }, principles: ['fill-frame', 'light', 'diagonals'], zoom: 1,
+    why: 'From straight above, plates become simple circles and the table becomes the background. Plates that run over the edge make it feel like there is more of everything.',
+    steps: ['Stand up, and hold the phone flat above the middle of the table.', 'Move plates closer together than feels normal.', 'Let one or two plates run over the edge.', 'Leave in a hand, a glass or a fork, so it looks like a real meal.', 'Lean aside if your shadow falls on the food.'],
+    mistakes: ['Holding the phone at a slant, so the plates look like ovals.', 'Big empty gaps between plates.', 'Your own shadow in the middle.'],
+    flash: 'avoid', flashTip: 'Flash puts one white spot in the middle of the table. Ask for a seat by a window or under a lamp.',
+    coach: { target: 'none', pitch: 'down', light: 'scene' } }),
+  S('drinks', 'Drinks', 'food', {
+    blurb: 'Glasses that glow, with light coming through.',
+    shots: { centre: 'drinks', thirds: 'drinks-thirds' }, principles: ['light', 'negative-space', 'fill-frame'], zoom: 2,
+    why: 'The glass stands against a plain dark background, so its color and the ice are the brightest things in the picture.',
+    steps: ['Put the glass so a lamp or window is beside or behind it.', 'Get down to the height of the glass.', 'Move until the background is plain and dark.', 'Take it quickly, while the ice and foam still look fresh.'],
+    mistakes: ['Shooting from above, so you only see the rim.', 'Bottles, phones and receipts behind the glass.', 'Your own reflection in the glass.'],
+    flash: 'avoid', flashTip: 'Flash bounces off glass as a white spot. Turn the glass toward a lamp.',
+    coach: { target: 'object', things: 'drink', size: [.35, .85], place: 'either', pitch: 'any', light: 'drama' } }),
+  S('dinner', 'Dinner with friends', 'food', {
+    blurb: 'The people around the table, not just the plates.',
+    shots: { group: 'dinner', thirds: 'dinner-thirds', centre: 'dinner-centre' }, principles: ['light', 'layers', 'symmetry'], zoom: 1,
+    why: 'People are busy with each other, not posing. The table in front leads your eye to them.',
+    steps: ['Stand at the end of the table, so you see everyone\'s face.', 'Keep a little of the table in the front.', 'Ask them to lean in, or to raise their glasses.', 'Use the lamp above the table, not flash.', 'Take a few while they laugh. Those are the good ones.'],
+    mistakes: ['Shooting across the table, so half of them have their backs to you.', 'Flash, which turns the room black and the faces white.', 'Waiting until the plates are empty and messy.'],
+    flash: 'avoid', flashTip: 'Flash lights the nearest person and leaves the rest dark. Move closer to the lamp.',
+    coach: { target: 'people', size: [.07, .32], place: 'centre', inside: true, pitch: 'any', light: 'scene' } }),
+  S('cooking', 'Cooking', 'food', {
+    blurb: 'Hands, steam and ingredients, halfway through.',
+    shots: { thirds: 'cooking', centre: 'cooking-centre' }, principles: ['light', 'fill-frame', 'layers'], zoom: 1,
+    why: 'Hands doing something tell a story that a finished plate can\'t. Your eye goes to where the hands meet the food.',
+    steps: ['Wait for a moment with movement: pouring, stirring, cutting.', 'Get close, so hands and food fill the picture.', 'Stand on the window side, so the light falls across the food.', 'Wipe the steam off the lens.', 'Take several. Hands blur easily.'],
+    mistakes: ['The whole messy kitchen in the background.', 'Faces cut in half. Show the hands, or show the whole person.', 'Holding the phone over hot oil or steam.'],
+    flash: 'avoid', flashTip: 'Flash makes steam look like fog. Turn on the light above the counter.',
+    coach: { target: 'none', pitch: 'any', light: 'scene' } }),
   S('product', 'Product', 'things', {
     blurb: 'Clean pictures of something you made or want to sell.',
     shots: { centre: 'product', thirds: 'product-thirds', symmetry: 'product-symmetry' }, principles: ['negative-space', 'fill-frame', 'light'], zoom: 2,

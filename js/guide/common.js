@@ -86,6 +86,8 @@ export const cameraURL = (id, { overlay, flip } = {}) => {
   const s = q.toString(); return `#/camera/${id}${s ? '?' + s : ''}`;
 };
 export const back = (href, label) => h('a', { class: 'icon-btn gd-back', href, 'aria-label': label, title: label }, icon('chevron-left'));
+/** Details that stay out of the way until someone wants them. */
+export const fold = (title, ...kids) => h('details', { class: 'gd-fold' }, h('summary', {}, h('span', {}, title), icon('chevron-down')), h('div', { class: 'stack tight' }, ...kids));
 /** Radio buttons that look like one control. */
 export function segment(label, name, options, value, onpick) {
   return h('fieldset', { class: 'gd-seg' }, h('legend', { class: 'vh' }, label), options.map(([v, text]) =>

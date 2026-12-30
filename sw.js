@@ -1,6 +1,6 @@
 // Offline support. After changing any app file, run: node tests/content.test.mjs --write
 // That refreshes VERSION, VENDOR and FILES below, so people get the new version.
-const VERSION = 'dcb8c021b7';
+const VERSION = 'ecddc1a6c4';
 const VENDOR = 'f0d727d0b3';
 /* files:start */
 const FILES = [
@@ -16,10 +16,18 @@ const FILES = [
   'assets/ref/closeup-phi.jpg',
   'assets/ref/closeup-thirds.jpg',
   'assets/ref/closeup.jpg',
+  'assets/ref/cooking-centre.jpg',
+  'assets/ref/cooking.jpg',
+  'assets/ref/dinner-centre.jpg',
+  'assets/ref/dinner-thirds.jpg',
+  'assets/ref/dinner.jpg',
   'assets/ref/drama-centre.jpg',
   'assets/ref/drama-frame.jpg',
   'assets/ref/drama-thirds.jpg',
   'assets/ref/drama-triangle.jpg',
+  'assets/ref/drinks-thirds.jpg',
+  'assets/ref/drinks.jpg',
+  'assets/ref/food-layers.jpg',
   'assets/ref/food-thirds.jpg',
   'assets/ref/food-triangle.jpg',
   'assets/ref/food.jpg',
@@ -64,6 +72,9 @@ const FILES = [
   'assets/ref/silhouette.jpg',
   'assets/ref/street-leading.jpg',
   'assets/ref/street.jpg',
+  'assets/ref/table-thirds.jpg',
+  'assets/ref/table-triangle.jpg',
+  'assets/ref/table.jpg',
   'css/base.css',
   'css/camera.css',
   'css/guide.css',
@@ -78,11 +89,13 @@ const FILES = [
   'js/camera/signs.js',
   'js/camera/track.js',
   'js/camera/view.js',
+  'js/data/moments.js',
   'js/data/principles.js',
   'js/data/refs.js',
   'js/data/styles.js',
   'js/guide/common.js',
   'js/guide/learn.js',
+  'js/guide/moment.js',
   'js/guide/pencil.js',
   'js/guide/principle.js',
   'js/guide/scenes.js',
@@ -109,6 +122,7 @@ const FILES = [
   'js/store.js',
   'js/studio/editor.js',
   'js/studio/export.js',
+  'js/studio/finish.js',
   'js/studio/home.js',
   'js/studio/render.js',
   'js/studio/suggest.js',
