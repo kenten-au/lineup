@@ -51,7 +51,7 @@ route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
-    const offer = w => hadWorker && toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 12000 });
+    const offer = w => hadWorker && toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 60000 });
     if (reg.waiting) offer(reg.waiting);
     // A Home Screen app can stay open for days, so look for a new version when it comes back.
     let checked = Date.now();
