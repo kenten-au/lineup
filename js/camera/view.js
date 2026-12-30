@@ -327,7 +327,7 @@ export async function render(root, { id, query }) {
     let sign = m && signFor(m, { target: S.target, tilt: see.tilt, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
     if (why === 'still') sign = HOLD_STILL;
     if (!sign && S.vision === 'loading' && m?.kind === 'tip') sign = { type: 'badge', icon: 'focus', word: 'Getting the arrows ready' };
-    if (S.vision === 'failed' && m?.kind === 'tip' && !written() && !arrowsTold) { arrowsTold = true; note('Arrows can\'t run on this phone. Use the yellow lines.'); }
+    if (S.vision === 'failed' && m?.kind === 'tip' && !written() && !arrowsTold) { arrowsTold = true; note('Arrows can\'t run on this phone. Use the white lines.'); }
     ui.signs.draw(sign, { mirrored: video.classList.contains('cam-mirror'), words: !written() || !!sign?.lens });
     ui.finder.classList.toggle('cam-signing', !!sign && !['ok', 'turn'].includes(sign.type));
     const lens = sign?.lens ?? null; if (lens !== S.lens) { S.lens = lens; if (S.tray === 'zoom') drawTray(); }

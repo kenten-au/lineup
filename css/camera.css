@@ -2,7 +2,7 @@
    lie over its edge only on screens where that space runs out. */
 body.cam-on{background:#000;overflow:hidden}
 body.cam-on main{min-height:0}
-.cam{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#C9D0D4;--line:#4A5257;--print:#1B1F22;--focus:#8FC1FF;--pad-l:env(safe-area-inset-left,0px);--pad-r:env(safe-area-inset-right,0px);
+.cam{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#fff;--ink-2:#D0D0D0;--line:#525252;--print:#1C1C1C;--focus:#FFFFFF;--pad-l:env(safe-area-inset-left,0px);--pad-r:env(safe-area-inset-right,0px);
   position:fixed;inset:0;z-index:30;background:#000;color:#fff;color-scheme:dark;display:grid;grid-template:"tools" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);
   padding:var(--safe-t) var(--pad-r) var(--safe-b) var(--pad-l);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cam-tools{grid-area:tools;display:flex;justify-content:space-between;align-items:center;padding:0 6px;min-height:46px}
@@ -10,17 +10,17 @@ body.cam-on main{min-height:0}
 .cam-tool svg{width:21px;height:21px}.cam-active{color:var(--marker)}
 .cam-title{flex:1;display:flex;justify-content:center;align-items:baseline;gap:8px;min-width:0;font-size:1.0625rem;white-space:nowrap}.cam-title strong{font-weight:680;overflow:hidden;text-overflow:ellipsis}.cam-title span{color:var(--ink-2);font-size:.875rem}.cam-all .cam-title{display:none}
 /* What are you taking? The one button everyone needs, so it looks like one. */
-.cam-kind{display:flex;align-items:center;gap:6px;min-width:0;height:40px;padding:0 12px 0 16px;border:0;border-radius:99px;background:#2A2F33;color:#fff;cursor:pointer;touch-action:manipulation}.cam-kind svg{width:20px;height:20px;flex:none}
+.cam-kind{display:flex;align-items:center;gap:6px;min-width:0;height:40px;padding:0 12px 0 16px;border:0;border-radius:99px;background:#2C2C2C;color:#fff;cursor:pointer;touch-action:manipulation}.cam-kind svg{width:20px;height:20px;flex:none}
 /* Auto: filled when it is on. The ring round the button and the edge round the picture fill up while it waits. */
 .cam-auto-btn{height:44px;min-width:58px;padding:0 10px;border:2px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:700;font-size:.9375rem;cursor:pointer;touch-action:manipulation}.cam-auto-btn[aria-pressed=true]{background:var(--marker);border-color:var(--marker);color:var(--on-marker)}
 .cam-fill{position:absolute;inset:0;z-index:1;padding:9px;pointer-events:none;opacity:0;background:conic-gradient(var(--marker) calc(var(--auto,0)*360deg),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .cam-auto .cam-fill{opacity:1}.cam-auto [data-sign=ok] .cam-edge{opacity:0}.cam-auto [data-sign=ok] .cam-tick{animation:none}
 .cam-auto .cam-shutter{position:relative}.cam-auto .cam-shutter::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(var(--marker) calc(var(--auto,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
-.cam-roll{display:grid!important;place-items:center;color:#fff;background:#1B1F22}.cam-roll svg{width:24px;height:24px}.cam-thumb:not([hidden])~.cam-roll,.cam-slot:has(.cam-thumb:not([hidden])) .cam-roll{display:none!important}
+.cam-roll{display:grid!important;place-items:center;color:#fff;background:#1C1C1C}.cam-roll svg{width:24px;height:24px}.cam-thumb:not([hidden])~.cam-roll,.cam-slot:has(.cam-thumb:not([hidden])) .cam-roll{display:none!important}
 /* Sheets over the camera stay dark, so nobody is blinded at dinner */
-dialog.sheet.cam-sheet{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#C9D0D4;--line:#4A5257;--print:#1B1F22;--focus:#8FC1FF;color-scheme:dark}
+dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#fff;--ink-2:#D0D0D0;--line:#525252;--print:#1C1C1C;--focus:#FFFFFF;color-scheme:dark}
 .cam-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.cam-sets{display:grid;grid-auto-flow:column;grid-auto-columns:112px;gap:10px;overflow-x:auto;margin-inline:calc(var(--s4)*-1);padding:4px var(--s4) 6px;scrollbar-width:none}.cam-sets::-webkit-scrollbar{display:none}
-.cam-kind-tile{display:grid;gap:5px;width:100%;padding:0;border:0;background:none;color:var(--ink);font-weight:640;font-size:.9375rem;line-height:1.2;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation}.cam-kind-tile :is(img,i){display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:var(--r-print)}.cam-kind-tile .cam-any{display:grid;place-items:center;background:#2F363B;color:var(--marker)}.cam-any svg{width:34px;height:34px}
+.cam-kind-tile{display:grid;gap:5px;width:100%;padding:0;border:0;background:none;color:var(--ink);font-weight:640;font-size:.9375rem;line-height:1.2;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation}.cam-kind-tile :is(img,i){display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:var(--r-print)}.cam-kind-tile .cam-any{display:grid;place-items:center;background:#2C2C2C;color:var(--marker)}.cam-any svg{width:34px;height:34px}
 .cam-kind-tile[aria-pressed=true] :is(img,i){outline:3px solid var(--marker);outline-offset:2px}
 .cam-row{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:1.0625rem;font-weight:620;text-align:left;text-decoration:none;cursor:pointer}.cam-row span{flex:1}.cam-row svg{width:22px;height:22px;flex:none}
 .cam-sheet .cam-ol li::before{color:var(--marker)}.cam-sheet .gd-fold>div{display:grid;gap:12px}
@@ -30,7 +30,7 @@ dialog.sheet.cam-sheet{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#
 .cam-say:empty{display:none}
 .cam-say svg{width:22px;height:22px;flex:none;stroke-width:3;color:var(--marker)}
 .cam-stage{grid-area:stage;container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
-.cam-finder{--ar:.75;position:relative;width:min(100cqw,calc(100cqh*var(--ar)));aspect-ratio:var(--ar);background:#0B0D0E;overflow:hidden;touch-action:none}
+.cam-finder{--ar:.75;position:relative;width:min(100cqw,calc(100cqh*var(--ar)));aspect-ratio:var(--ar);background:#0C0C0C;overflow:hidden;touch-action:none}
 .cam-finder video{width:100%;height:100%;object-fit:contain}.cam-mirror{transform:scaleX(-1)}
 .cam-guide,.cam-ghost,.cam-level{position:absolute;inset:0;pointer-events:none}
 .cam-ghost img{width:100%;height:100%;object-fit:cover}
@@ -42,7 +42,9 @@ dialog.sheet.cam-sheet{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#
 .cam-focus-word{position:absolute;top:44px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:.8125rem;font-weight:700;color:#fff;padding:1px 8px;border-radius:99px;background:rgba(0,0,0,.6)}.cam-focus-word:empty{display:none}
 /* Signs: the live help, drawn on the picture. One at a time, always yellow with a dark rim so it reads on snow and at night. */
 .cam-unseen{position:absolute!important;width:1px;height:1px;min-height:0;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.cam-signs{position:absolute;inset:0;pointer-events:none;color:var(--marker)}.cam-signs>*{position:absolute;opacity:0;transition:opacity .18s;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
+.cam-signs{position:absolute;inset:0;pointer-events:none;color:var(--move)}.cam-signs[data-sign=ok]{color:var(--marker)}
+/* Red with a white rim and a dark one: it stands out on snow, on night and on a red dress */
+.cam-signs>*{position:absolute;opacity:0;transition:opacity .18s;filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 3px rgba(0,0,0,.75))}.cam-signs>:is(.cam-edge,.cam-tick){filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
 .cam-finder:has(.cam-count:not([hidden])) .cam-signs{visibility:hidden}.cam-signing .cam-level{opacity:0}.cam-guide{transition:opacity .2s}.cam-signing .cam-guide{opacity:.3}
 /* Straight and staying straight: the line leaves the face alone. Views and buildings keep it. */
 .cam-level.cam-ok:not(.cam-keep){animation:cam-leave .4s 1.3s forwards}@keyframes cam-leave{to{opacity:0}}
@@ -59,14 +61,14 @@ dialog.sheet.cam-sheet{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#
 .cam-size i:nth-child(3){left:0;bottom:0;border-left:var(--s);border-bottom:var(--s)}.cam-size i:nth-child(4){right:0;bottom:0;border-right:var(--s);border-bottom:var(--s)}@keyframes cam-corner{0%{opacity:.35}15%,85%{opacity:1}100%{opacity:0}}
 .cam-turn{left:50%;top:50%;width:240px;height:240px;margin:-120px}.cam-turn svg{width:100%;height:100%;overflow:visible;animation:cam-swing .8s ease-in-out infinite alternate}.cam-turn.cam-ccw{transform:scaleX(-1)}
 .cam-turn path{fill:none;stroke:currentColor;stroke-width:11}.cam-turn .cam-tip-head{fill:currentColor;stroke-width:5;stroke-linejoin:round}@keyframes cam-swing{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
-.cam-phone{left:50%;top:50%;width:104px;height:196px;margin:-98px -52px;perspective:420px}.cam-phone i{position:absolute;inset:0;border:7px solid currentColor;border-radius:20px;background:rgba(255,203,31,.18);animation:cam-upright 1.7s var(--ease) infinite}.cam-phone i::after{content:"";position:absolute;left:34%;right:34%;top:9px;height:6px;border-radius:9px;background:currentColor}
+.cam-phone{left:50%;top:50%;width:104px;height:196px;margin:-98px -52px;perspective:420px}.cam-phone i{position:absolute;inset:0;border:7px solid currentColor;border-radius:20px;background:rgba(227,32,63,.16);animation:cam-upright 1.7s var(--ease) infinite}.cam-phone i::after{content:"";position:absolute;left:34%;right:34%;top:9px;height:6px;border-radius:9px;background:currentColor}
 @keyframes cam-upright{0%,15%{transform:rotateX(var(--from,40deg))}65%,100%{transform:rotateX(var(--upto,0deg))}}
-.cam-signs .cam-word{left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:1.375rem;line-height:1.15;font-weight:720;filter:none;opacity:1}.cam-word:empty{display:none!important}.cam-word svg{width:30px;height:30px;flex:none;color:var(--marker)}
+.cam-signs .cam-word{left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:1.375rem;line-height:1.15;font-weight:720;filter:none;opacity:1}.cam-word:empty{display:none!important}.cam-word svg{width:30px;height:30px;flex:none;color:#fff}
 .cam-tick{left:50%;top:50%;width:92px;height:92px;margin:-46px;display:grid;place-items:center;border-radius:50%;background:var(--marker);color:var(--on-marker)}.cam-tick svg{width:56px;height:56px;stroke-width:3.4}
 [data-sign=ok] .cam-tick{animation:cam-done .9s var(--ease)}@keyframes cam-done{0%{opacity:0;transform:scale(.5)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 .cam-edge{inset:0;border:5px solid currentColor}
-.cam-zoom .cam-tap{background:var(--marker);color:var(--on-marker);animation:cam-tap .7s ease-in-out infinite alternate}@keyframes cam-tap{to{box-shadow:0 0 0 7px rgba(255,203,31,.45)}}
-.cam-legend{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cam-legend li{display:flex;align-items:center;gap:12px;font-weight:600}.cam-legend svg{width:26px;height:26px;flex:none;color:var(--marker)}
+.cam-zoom .cam-tap{background:var(--marker);color:var(--on-marker);animation:cam-tap .7s ease-in-out infinite alternate}@keyframes cam-tap{to{box-shadow:0 0 0 7px rgba(79,217,138,.45)}}
+.cam-legend{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cam-legend li{display:flex;align-items:center;gap:12px;font-weight:600}.cam-legend svg{width:26px;height:26px;flex:none;color:#FF6478}.cam-legend li:last-child svg{color:var(--marker)}
 @media (prefers-reduced-motion:reduce){.cam-size{transform:scale(var(--to,1))}.cam-size i{opacity:1!important;animation:none}.cam-phone i{transform:rotateX(var(--from,40deg))}}
 /* Level: thin and broken while tilted; thick, whole and labelled when level */
 .cam-level{display:grid;place-items:center}
@@ -87,7 +89,7 @@ dialog.sheet.cam-sheet{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#
 .cam .chip{border-color:var(--line)}.cam .chip[aria-pressed=true]{border-color:var(--marker)}
 .cam-zoom{display:flex;gap:2px;border-radius:99px;background:rgba(0,0,0,.55)}
 .cam-zoom button{min-width:44px;height:44px;padding:0 6px;border:0;border-radius:99px;background:none;color:#fff;font-weight:600;font-size:.9375rem;cursor:pointer;touch-action:manipulation}
-.cam-zoom button[aria-pressed=true]{background:#2A2F33;color:var(--marker);font-weight:740}
+.cam-zoom button[aria-pressed=true]{background:#2C2C2C;color:var(--marker);font-weight:740}
 .cam-ref{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 0;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-ref img{width:38px;height:48px;object-fit:cover;border-radius:var(--r-print)}.cam-ref[aria-pressed=true] img{outline:3px solid var(--marker)}
 .cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));align-items:center;justify-items:center;padding:6px 10px 10px;max-width:480px;margin:auto}

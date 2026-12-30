@@ -53,7 +53,7 @@ function pencilMarks(g, section, W, H) {
   const cx = (c.x + c.w / 2) * W, cy = (c.y + c.h / 2) * H, rx = c.w * W * .60, ry = c.h * H * .60;
   // Two loose turns of a wax pencil: a soft body with dry edges.
   const path = off => { g.beginPath(); for (let i = 0; i <= 130; i++) { const a = -2.2 + i / 130 * Math.PI * 2.32, k = 1 + .035 * Math.sin(a * 2.3 + 1) - i / 130 * .07; const x = cx + Math.cos(a) * rx * k + off, y = cy + Math.sin(a) * ry * k * 1.02 + off * .6 + (i / 130) * ry * .05; i ? g.lineTo(x, y) : g.moveTo(x, y); } };
-  g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#FFCB1F';
+  g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#E3203F';
   g.globalAlpha = .96; g.lineWidth = W * .0085; path(0); g.stroke(); g.globalAlpha = .55; g.lineWidth = W * .003; path(W * .0048); g.stroke(); path(-W * .0046); g.stroke(); g.restore();
 }
 /**
@@ -62,7 +62,7 @@ function pencilMarks(g, section, W, H) {
  */
 export function* paintSlide(g, section, part, W, H, { empty = false } = {}) {
   const { bg, radius = 0 } = section.style, R = Math.round(radius * W), rs = rects(section, W, H);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = bg.type === 'blur' ? '#26323A' : colorOf(bg); g.fillRect(0, 0, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = bg.type === 'blur' ? '#1D2A23' : colorOf(bg); g.fillRect(0, 0, W, H);
   if (bg.type === 'blur') {
     const img = yield bg.photo || section.cells.find(c => c.photo)?.photo;
     if (img) { const b = blurred(img, section.span * W, H); g.imageSmoothingQuality = 'high'; g.drawImage(b, -part * W, 0, section.span * W, H); b.width = 0; g.fillStyle = 'rgba(8,14,18,.22)'; g.fillRect(0, 0, W, H); }

@@ -23,7 +23,9 @@ A desktop always starts on Create. Every feature stays reachable whatever the go
 
 ## Look
 
-A photographer's light table: cool light surface (`--table`), white prints with square corners (`--r-print`), and one yellow grease pencil (`--marker`) for guides, the selected thing and the main button. Yellow always carries `--on-marker` text. The camera is true black with yellow guides. One typeface, Archivo, with narrower width for headings. No all-caps labels, no decorative cards or gradients, no numbered markers unless it is a real sequence. Tokens and shared classes are in `css/base.css`; views add their own rules only in their own CSS file, with a prefix (`gd-`, `cam-`, `ph-`, `st-`). Must work in light and dark mode.
+A printed 35mm film box: white card (`--table`, `--print`), square-cornered prints (`--r-print`), and two inks. **Green** (`--marker`) is what you can do and what is chosen: the main button, the selected thing, ready to shoot. **Red** needs attention: the arrow that says move (`--move`), deleting (`--stop`). Anything drawn on a photo or on black uses `--pick`, the lighter green. Guides are white with a dark rim. State always has a shape, icon or position as well, because many people can't tell red from green. The camera and the photo editor are neutral grey and black, so nothing tints how a photo looks.
+
+The patterns come from the film box too: perforations, the checkered code on a cartridge, and box stripes. They sit at edges and in empty space, never behind text or on a photo. One typeface, Archivo, with narrower width for headings. No all-caps labels, no decorative cards or gradients, no numbered markers unless it is a real sequence. Tokens and shared classes are in `css/base.css`; views add their own rules only in their own CSS file, with a prefix (`gd-`, `cam-`, `ph-`, `st-`). Must work in light and dark mode.
 
 ## Files and owners
 

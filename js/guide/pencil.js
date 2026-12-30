@@ -49,13 +49,13 @@ export function pencil(canvas, guide, { w, h, ratio, flip = 0, map, focus, anima
     const [x0, y0] = s.q[i - 1], [x1, y1] = s.q[i];
     const width = s.w * (.92 + .16 * Math.sin(i / 17 + s.len) + noise() * .07);
     const line = (color, lw, dy = 0) => { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0 + dy); g.lineTo(x1, y1 + dy); g.stroke(); };
-    g.globalAlpha = s.alpha; g.globalCompositeOperation = 'destination-over'; line('rgba(14,24,32,.34)', width + 2.2, .8);
-    g.globalCompositeOperation = 'source-over'; line('#FFCB1F', width);
+    g.globalAlpha = s.alpha; g.globalCompositeOperation = 'destination-over'; line('rgba(6,16,11,.55)', width + 2.6, .8);
+    g.globalCompositeOperation = 'source-over'; line('#FFFFFF', width);
     // Waxy grain: tiny gaps where the pencil skips over the print.
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2.2);
     for (let j = 0; j < n; j++) if (noise() < .62) {
       const t = noise(), off = (noise() - .5) * width * 1.1;
-      g.globalAlpha = .32 + noise() * .4; g.fillStyle = noise() < .5 ? '#FFE27A' : '#C99300';
+      g.globalAlpha = .32 + noise() * .4; g.fillStyle = noise() < .5 ? '#FFFFFF' : '#B9C4BD';
       g.fillRect(x0 + (x1 - x0) * t + off, y0 + (y1 - y0) * t + off, .5 + noise() * .9, .5 + noise() * .7);
     }
     g.globalAlpha = 1;

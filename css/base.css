@@ -1,15 +1,17 @@
-/* Lineup: a photographer's light table. Prints lie flat on cool light, and a yellow grease pencil marks what matters. */
+/* Lineup: a printed 35mm film box. White card, film-box green for what you can do and what is chosen, red for what needs moving or is about to go. */
 @font-face{font-family:Archivo;src:url(../assets/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{
   color-scheme:light dark;
-  --table:#E6EBEE; --print:#FFFFFF; --sunk:#D9E0E4; --ink:#17252E; --ink-2:#4C5D68; --line:#C3CDD3;
-  --marker:#FFCB1F; --on-marker:#17252E; --stop:#B92E24; --good:#17704A; --focus:#0B5FD0;
+  --table:#F1F6F2; --print:#FFFFFF; --sunk:#DDE9E0; --ink:#10271C; --ink-2:#44594D; --line:#BBCDC1;
+  --marker:#0A6B3B; --on-marker:#FFFFFF; --stop:#C4122F; --good:#0A6B3B; --focus:#10271C;
+  --red:#C4122F; --move:#E3203F;            /* --move reads equally well on black and on white, so it works on any photo */
+  --pick:#4FD98A; --on-pick:#06281A;        /* what is chosen, when it sits on a photo or on black */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
   --r-print:2px; --r-control:10px; --r-sheet:20px;
   --tabs-h:58px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --ease:cubic-bezier(.2,.8,.2,1);
 }
-@media (prefers-color-scheme:dark){:root{--table:#16212A;--print:#22313C;--sunk:#0F181F;--ink:#EDF3F5;--ink-2:#A9B9C3;--line:#3A4B57;--stop:#FF8478;--good:#6FD3A4;--focus:#8FC1FF}}
+@media (prefers-color-scheme:dark){:root{--table:#0E1C15;--print:#182C22;--sunk:#09130E;--ink:#F1F7F3;--ink-2:#A7BDB0;--line:#355043;--marker:#4FD98A;--on-marker:#06281A;--stop:#FF7A85;--good:#4FD98A;--focus:#F1F7F3;--red:#D3203D}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--table);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;min-height:100dvh;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
@@ -21,6 +23,8 @@ p{text-wrap:pretty;max-width:68ch}
 img,svg,video,canvas{display:block;max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
+::selection{background:var(--marker);color:var(--on-marker)}
+input,textarea{caret-color:var(--marker);accent-color:var(--marker)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 main:focus{outline:none}
 [hidden]{display:none!important}
@@ -75,15 +79,15 @@ input[type=range]{width:100%;height:44px;accent-color:var(--marker)}
 .print{position:relative;background:var(--sunk);border-radius:var(--r-print);overflow:hidden}
 .print img{width:100%;height:100%;object-fit:cover}
 .guide-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.guide-svg .g{fill:none;stroke:var(--marker,#FFCB1F);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.guide-svg .g-shadow{fill:none;stroke:rgba(0,0,0,.45);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.guide-svg .g{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.guide-svg .g-shadow{fill:none;stroke:rgba(0,0,0,.6);stroke-width:4.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
 .guide-svg .faint{opacity:.45}
 .guide-svg.draw .g{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s var(--ease) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 /* Sheet, toast, empty */
 dialog.sheet{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;background:var(--print);color:var(--ink);border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:auto;overscroll-behavior:contain}
 dialog.sheet:focus{outline:none}
-dialog.sheet::backdrop{background:rgba(10,18,24,.55)}
+dialog.sheet::backdrop{background:rgba(6,18,12,.6)}
 dialog.sheet[open]{animation:rise .24s var(--ease)} @keyframes rise{from{transform:translateY(40px);opacity:0}}
 .sheet-in{padding:var(--s4) var(--s4) calc(var(--s5) + var(--safe-b));display:grid;gap:var(--s4)}
 .sheet-head{display:flex;align-items:center;gap:var(--s3)}.sheet-head h2{flex:1}

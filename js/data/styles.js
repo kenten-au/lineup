@@ -11,7 +11,7 @@ const PEOPLE = { target: 'people', size: [.07, .34], place: 'centre', inside: tr
 /** Before anyone has picked a kind: straight and bright, and once a face shows up, that face. Not in the list, because it teaches nothing. */
 export const ANY = { ...S('any', 'Any photo', 'any', {
   shots: { thirds: 'foreground', centre: 'negative-space', phi: 'golden-spiral' }, principles: ['thirds', 'light', 'level'], zoom: 1,
-  steps: ['Follow the arrow.', 'Shoes mean step closer or back.', 'Shoot when the picture gets a yellow edge.'], flash: 'avoid', flashTip: 'Flash only reaches a few steps. A lamp or a window looks better.',
+  steps: ['Follow the arrow.', 'Shoes mean step closer or back.', 'Shoot when the picture gets a green edge.'], flash: 'avoid', flashTip: 'Flash only reaches a few steps. A lamp or a window looks better.',
   coach: { target: 'none', pitch: 'any', light: 'scene' } }), any: true,
   scenes: { one: { target: 'face', size: [.08, .6], place: 'either', pitch: 'any', light: 'face' }, many: PEOPLE } };
 export const STYLES = [

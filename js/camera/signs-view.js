@@ -30,4 +30,4 @@ export function createSigns() {
 }
 /** The three signs worth knowing before the first photo. */
 export const legend = () => h('ul', { class: 'cam-legend', 'aria-label': 'Signs on the picture' },
-  h('li', {}, icon('move'), h('span', {}, 'Arrow: move the phone that way')), h('li', {}, icon('footprints'), h('span', {}, 'Shoes: step closer or back')), h('li', {}, icon('check'), h('span', {}, 'Yellow edge: shoot')));
+  h('li', {}, icon('move'), h('span', {}, 'Arrow: move the phone that way')), h('li', {}, icon('footprints'), h('span', {}, 'Shoes: step closer or back')), h('li', {}, icon('check'), h('span', {}, 'Green edge: shoot')));

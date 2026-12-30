@@ -17,7 +17,7 @@ With Auto on, the photo is taken when all of this has been true for about a seco
 - the phone is steady, by its motion sensor and by the picture itself
 - the picture is as sharp as it can get
 
-A yellow line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works. The rules are in `js/camera/auto.js`.
+A green line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works. The rules are in `js/camera/auto.js`.
 
 ## Run it on your computer
 

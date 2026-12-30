@@ -10,7 +10,7 @@ import { openExport, captionField } from './export.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const shown = { profile: false, seams: true, safe: true };
-const PENCILS = ['#FFFFFF', '#17252E', '#FFCB1F', '#B92E24', '#0B5FD0'];
+const PENCILS = ['#FFFFFF', '#10271C', '#C4122F', '#0A6B3B', '#FFCB1F'];
 
 export async function render(root, { id, query }) {
   if (id === 'new') return renderIdeas(root, (query.get('photos') || '').split(',').filter(Boolean), () => go('/create'));
