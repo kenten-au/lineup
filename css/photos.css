@@ -34,6 +34,9 @@
 .ph-top [aria-pressed=true] svg{fill:currentColor}
 .ph-stage{--max:62dvh;position:relative;display:grid;place-items:center;margin-inline:calc(var(--s4)*-1);background:var(--sunk);overflow:hidden}
 .is-fresh .ph-stage{--max:46dvh}
+/* Right after a shot, messages sit on the photo so they never cover the editing buttons */
+@media (max-width:899px){body:has(.is-fresh) #toasts{bottom:auto;top:calc(var(--safe-t) + 68px)}}
+@media (max-width:899px) and (max-height:620px){.is-fresh .ph-stage{--max:38dvh}}
 .ph-print{width:min(100%,calc(var(--max)*var(--r)));aspect-ratio:var(--r);touch-action:pan-y;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .zoomed .ph-print{touch-action:none;cursor:grab}
 .ph-inner{position:absolute;inset:0;transform-origin:0 0}.ph-inner.ease{transition:transform .24s var(--ease)}

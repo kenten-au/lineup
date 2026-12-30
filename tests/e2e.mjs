@@ -13,6 +13,8 @@ const errors = [], outside = [], T = 12000;
 async function open(welcomed) {
   const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, hasTouch: true, isMobile: true, permissions: ['camera'], acceptDownloads: true });
   if (welcomed) await ctx.addInitScript(() => localStorage.getItem('lineup.settings') || localStorage.setItem('lineup.settings', '{"welcomed":true}'));
+  // Libraries that phone home once a minute would slip past a short test, so their timer runs every half second here.
+  await ctx.addInitScript(() => { const real = window.setInterval; window.setInterval = (f, ms, ...rest) => real(f, ms === 6e4 ? 500 : ms, ...rest); });
   const page = await ctx.newPage(); page.setDefaultTimeout(T);
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/^INFO:/.test(m.text()) && errors.push(m.text()));
   page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); });
@@ -47,6 +49,14 @@ await Promise.all([
       const p = await until(async () => (await library(a)).find(q => q.styleId === 'drama' && q.exposure), 'the darker version'); assert.ok(p.exposure < -20 && p.size > 0);
     }],
     ['feedback appears after the shot', () => a.getByRole('button', { name: 'Keep it' }).waitFor()],
+    ['light and color works right after the shot', async () => {
+      const buttons = ['Light and color', 'Crop', 'Try again', 'Keep it'], big = a.viewportSize();
+      await a.setViewportSize({ width: 375, height: 553 }); await a.evaluate(async () => (await import(new URL('js/ui.js', location.href.split('#')[0]).href)).toast('Saved from the live view at 1080 x 1440. Your camera app gives more detail.', { ms: 8000 }));
+      await a.locator('.toast', { hasText: 'live view' }).waitFor(); await a.waitForTimeout(300);
+      for (const name of buttons) assert.ok(await a.locator('.ph-one').getByText(name, { exact: true }).first().evaluate(e => { const x = e.closest('a,button') || e, r = x.getBoundingClientRect(); return [r.top + 4, r.bottom - 4].every(y => x.contains(document.elementFromPoint(r.left + r.width / 2, y))); }), name + ' is covered by something');
+      await a.setViewportSize(big); await a.getByRole('button', { name: 'Light and color' }).click(); const d = a.locator('dialog.dv'); await d.getByRole('button', { name: 'Clean' }).click(); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 });
+      await until(async () => (await library(a)).some(q => q.source === 'camera' && q.look === 'clean'), 'the edited shot');
+    }],
   ]),
   journey('create', [
     ['imported photos keep every byte', async () => {
@@ -84,5 +94,6 @@ await Promise.all([
     await c.goto(base + `?s${n}#/${r}`); await c.locator('h1').first().waitFor(); assert.equal(await c.getByText("This screen didn't open").count(), 0);
   }])]),
 ]);
-await journey('whole app', [['no errors in the console', () => assert.deepEqual(errors, [])], ['nothing is sent to any other site', () => assert.deepEqual(outside, [])]]);
+await journey('whole app', [['no errors in the console', () => assert.deepEqual(errors, [])]]);
+await journey('whole app', [['nothing is sent to any other site', () => assert.deepEqual(outside, [])]]);
 await browser.close(); server.close();

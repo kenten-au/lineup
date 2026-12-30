@@ -78,5 +78,5 @@ npm run e2e
 
 - Icons: [Lucide](https://lucide.dev), ISC licence
 - Typeface: Archivo, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Archivo.txt`)
-- Face, object and subject detection: MediaPipe, Apache License 2.0 (`vendor/mediapipe/LICENSE`)
+- Face, object and subject detection: MediaPipe, Apache License 2.0 (`vendor/mediapipe/LICENSE`). Changed in one place: `vision_bundle.mjs` drops its usage logs instead of sending them to Google
 - Example photos: authors, licences and sources are in `assets/ref/refs.json` and in the app under Settings, Credits. They are CC0, which covers copyright but not the consent of recognisable people. Replace those with your own photos before selling the app
