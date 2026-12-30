@@ -48,8 +48,8 @@ await Promise.all([
   journey('shoot', [
     ['the app opens on the camera, with nothing to read first', async () => {
       await a.goto(base); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
-      for (const name of ['Menu', 'How to take this photo', 'Take photo', 'Take the photo automatically', 'Switch between back and front camera']) await a.getByRole('button', { name, exact: true }).waitFor();
-      assert.equal(await a.getByRole('button', { name: 'Take the photo automatically' }).getAttribute('aria-pressed'), 'false', 'Auto is off at first');
+      for (const name of ['Menu', 'How to take this photo', 'Take photo', 'Auto shoot. Takes the photo when it is lined up', 'Switch between back and front camera']) await a.getByRole('button', { name, exact: true }).waitFor();
+      assert.equal(await a.getByRole('button', { name: /^Auto shoot/ }).getAttribute('aria-pressed'), 'false', 'Auto is off at first');
     }],
     ['how to is one tap away', async () => {
       await a.getByRole('button', { name: 'How to take this photo' }).click(); await a.getByText('What the signs mean').waitFor(); await a.keyboard.press('Escape'); await a.locator('dialog[open]').waitFor({ state: 'detached' });
@@ -137,7 +137,7 @@ await Promise.all([
     assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
   }], ['auto waits while the picture is wrong, then takes one photo by itself', async () => {
     const wrong = () => d.evaluate(() => { W.x = .1; W.y = .45; }); await wrong(); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow');
-    await d.getByRole('button', { name: 'Take the photo automatically' }).click(); await d.waitForTimeout(3500); assert.equal((await library(d)).length, 0, 'it fired too early');
+    await d.getByRole('button', { name: /^Auto shoot/ }).click(); await d.waitForTimeout(3500); assert.equal((await library(d)).length, 0, 'it fired too early');
     for (const end = Date.now() + 30000 * SLOW; !(await library(d)).length; await d.waitForTimeout(250)) {
       assert.ok(Date.now() < end, 'it never fired');
       if (await sign(d) === 'arrow') await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; });

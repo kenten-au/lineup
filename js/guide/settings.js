@@ -37,7 +37,7 @@ export async function render(root) {
       toggle('coachAfter', 'After the shot', 'What went well and one thing to try next.'),
       toggle('voice', 'Speak out loud', 'Reads the camera instructions aloud. Handy when someone else holds the phone.')),
     part('Camera',
-      toggle('auto', 'Take photos automatically', 'Lineup presses the button when the picture is lined up and you hold still. Yours still works.'),
+      toggle('auto', 'Auto shoot', 'Lineup presses the button when the picture is lined up and you hold still. Yours still works.'),
       toggle('guides', 'Show guides', 'White lines on the camera. They are never saved into your photo.'),
       toggle('level', 'Show the horizon line', 'Only for views and buildings. It turns green when the picture is straight.'),
       toggle('mirrorSelfie', 'Mirror selfies', 'Shows the selfie camera like a mirror. The saved photo is not flipped.'),

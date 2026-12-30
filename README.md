@@ -9,9 +9,9 @@ A web app that helps beginners take better photos. It opens on the camera, draws
 - **People who want the professional look.** Light and color points the light at the subject, darkens the rest without crushing it, and explains what each look does.
 - **People making Instagram posts.** Arrange photos into posts and slides. This also works well on a desktop.
 
-## How Auto decides
+## How Auto shoot decides
 
-Auto is off until you tap the Auto button. Then the photo is taken when all of this has been true for about a second (longer for scenery):
+Auto shoot is off until you tap its button. Then the photo is taken when all of this has been true for about a second (longer for scenery):
 
 - the coach has nothing left to correct, and the subject it needs is in the picture
 - the phone is steady, by its motion sensor and by the picture itself

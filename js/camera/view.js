@@ -144,7 +144,7 @@ export async function render(root, { id, query }) {
       ui.moreBtn.addEventListener('click', senses);
       ui.title = moment ? h('p', { class: 'cam-title' }, h('strong', {}, moment.shots[step].name), h('span', {}, `${step + 1} of ${moment.shots.length}`))
         : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind', 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${style.name}. Change it`, onclick: () => { senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } }, h('strong', {}, style.any ? 'What are you taking?' : style.name), icon('chevron-down')));
-      ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto'));
+      ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto shoot'));
       ui.howBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-haspopup': 'dialog', onclick: () => howSheet(style) }); tool(ui.howBtn, 'circle-help', 'How to', 'How to take this photo', false);
       ui.tools.append(moment ? iconBtn('x', 'Close the camera', leave) : iconBtn('menu', 'Menu', () => menuSheet(), { 'aria-haspopup': 'dialog' }), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
       // The example is always in view, so nobody has to look for it.
@@ -164,7 +164,7 @@ export async function render(root, { id, query }) {
     show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, false, hasLevel);
     // More swaps the two everyday buttons for the two that change what is drawn on the picture.
     ui.guideBtn.hidden = !S.more; ui.autoBtn.hidden = S.more; ui.refBtn.hidden = !S.more || !!style.any; ui.howBtn.hidden = S.more && !style.any;
-    app.classList.toggle('cam-auto', S.auto); ui.autoBtn.setAttribute('aria-pressed', String(S.auto)); ui.autoBtn.setAttribute('aria-label', 'Take the photo automatically');
+    app.classList.toggle('cam-auto', S.auto); ui.autoBtn.setAttribute('aria-pressed', String(S.auto)); ui.autoBtn.setAttribute('aria-label', 'Auto shoot. Takes the photo when it is lined up');
     app.classList.toggle('cam-all', S.more); ui.moreBtn.setAttribute('aria-expanded', String(S.more)); tool(ui.moreBtn, S.more ? 'x' : 'sliders-horizontal', S.more ? 'Less' : 'More', S.more ? 'Fewer camera controls' : 'More camera controls', false);
     tool(ui.flashBtn, FLASH[S.flash][0], FLASH[S.flash][1], `Flash: ${FLASH[S.flash][1].toLowerCase()}`, S.flash !== 'off');
     const lit = S.evAuto ? 'Light' : S.ev ? evText(S.ev) : 'Normal'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.evAuto ? 'automatic' : S.ev ? evText(S.ev) : 'normal'}`, !S.evAuto);
@@ -321,7 +321,7 @@ export async function render(root, { id, query }) {
   function heldSideways() {
     const q = motion?.quarter || 0, now = performance.now(); if (!q || (style.coach.target === 'none' && !style.any)) { S.turnedAt = 0; return false; }
     S.turnedAt ||= now; if (now - S.turnedAt < 1200) return false;   // the page may still be turning along
-    if (!lockTold && q !== 2 && S.auto) { lockTold = true; note('Press the button for this one. Auto can\'t see sideways while rotation lock is on.'); }
+    if (!lockTold && q !== 2 && S.auto) { lockTold = true; note('Press the button for this one. Auto shoot can\'t see sideways while rotation lock is on.'); }
     auto.reset(); app.style.setProperty('--auto', 0); return true;
   }
   /** Lined up, still and sharp for a moment: take it. A ring fills up meanwhile, so it never comes as a surprise. */
@@ -334,7 +334,7 @@ export async function render(root, { id, query }) {
   }
   function setAuto(v) {
     S.auto = v; setSetting('auto', v); auto.reset(); stillness.reset(); coach.reset(); app.style.setProperty('--auto', 0); drawTools(); if (v && !looping) startLoop();
-    note(v ? 'Line it up and hold still. Lineup takes the photo.' : 'Auto is off. Tap the big button.');
+    note(v ? 'Line it up and hold still. Lineup takes the photo.' : 'Auto shoot is off. Tap the big button.');
   }
   function drawSign(m, see, why = null) {
     if (handoffDone()) return;

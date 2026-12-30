@@ -27,7 +27,7 @@ export function howSheet(style) {
     style.any ? null : h('ol', { class: 'cam-ol' }, style.steps.slice(0, 5).map(s => h('li', {}, s))),
     style.any ? h('p', {}, 'Tap the name at the top to say what you are taking. Then follow the signs.') : null,
     h('details', { class: 'gd-fold', open: !!style.any }, h('summary', {}, h('span', {}, 'What the signs mean'), icon('chevron-down')), h('div', {}, legend(),
-      h('p', {}, 'Auto takes the photo when it is lined up and you hold still. The big button always works too.'), h('p', {}, 'Tap the picture to focus there. Slide up or down after that for brighter or darker.'))),
+      h('p', {}, 'Auto shoot takes the photo when it is lined up and you hold still. The big button always works too.'), h('p', {}, 'Tap the picture to focus there. Slide up or down after that for brighter or darker.'))),
     h('a', { class: 'cam-row', href: style.any ? '#/learn' : '#/shot/' + style.id }, icon('book-open'), h('span', {}, style.any ? 'Learn about good photos' : 'Examples, mistakes and light'), icon('chevron-right'))));
 }
 export function menuSheet() {
