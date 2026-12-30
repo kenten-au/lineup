@@ -1,21 +1,27 @@
-/* Camera: true black, yellow guides, controls outside the picture so its edges stay visible. */
+/* Camera: true black, yellow guides. The picture gets the full width. The instruction and the zoom sit in the space above and below it, and
+   lie over its edge only on screens where that space runs out. */
 body.cam-on{background:#000;overflow:hidden}
 body.cam-on main{min-height:0}
 .cam{--marker:#FFCB1F;--on-marker:#17252E;--ink:#fff;--ink-2:#C9D0D4;--line:#4A5257;--print:#1B1F22;--focus:#8FC1FF;--pad-l:env(safe-area-inset-left,0px);--pad-r:env(safe-area-inset-right,0px);
-  position:fixed;inset:0;z-index:30;background:#000;color:#fff;color-scheme:dark;display:grid;grid-template:"tools" auto "say" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);
+  position:fixed;inset:0;z-index:30;background:#000;color:#fff;color-scheme:dark;display:grid;grid-template:"tools" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);
   padding:var(--safe-t) var(--pad-r) var(--safe-b) var(--pad-l);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.cam-tools{grid-area:tools;display:flex;justify-content:space-between;align-items:center;padding:2px 8px;min-height:48px}
-.cam-tool{min-width:52px;height:44px;border:0;background:none;color:#fff;display:grid;justify-items:center;align-content:center;gap:1px;font-size:.6875rem;font-weight:600;cursor:pointer;touch-action:manipulation;border-radius:var(--r-control)}
+.cam-tools{grid-area:tools;display:flex;justify-content:space-between;align-items:center;padding:0 6px;min-height:46px}
+.cam-tool{min-width:48px;height:44px;border:0;background:none;color:#fff;display:grid;justify-items:center;align-content:center;gap:1px;font-size:.6875rem;font-weight:600;cursor:pointer;touch-action:manipulation;border-radius:var(--r-control)}
 .cam-tool svg{width:21px;height:21px}.cam-active{color:var(--marker)}
-.cam-say{grid-area:say;max-width:none;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:2px 16px 6px;font-size:1.125rem;line-height:1.22;font-weight:640;text-wrap:balance}
+.cam-say{grid-area:stage;align-self:start;justify-self:center;z-index:1;pointer-events:none;max-width:calc(100% - 20px);min-height:40px;margin-top:4px;border-radius:14px;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:5px 14px;font-size:1.125rem;line-height:1.22;font-weight:640;text-wrap:balance}
+.cam-say:empty{display:none}
 .cam-say svg{width:22px;height:22px;flex:none;stroke-width:3;color:var(--marker)}
 .cam-stage{grid-area:stage;container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
 .cam-finder{--ar:.75;position:relative;width:min(100cqw,calc(100cqh*var(--ar)));aspect-ratio:var(--ar);background:#0B0D0E;overflow:hidden;touch-action:none}
 .cam-finder video{width:100%;height:100%;object-fit:contain}.cam-mirror{transform:scaleX(-1)}
 .cam-guide,.cam-ghost,.cam-level{position:absolute;inset:0;pointer-events:none}
 .cam-ghost img{width:100%;height:100%;object-fit:cover}
-.cam-dot{position:absolute;width:52px;height:52px;margin:-26px;border:2px solid var(--marker);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
-.cam-dot::after{content:"";position:absolute;inset:21px;border-radius:50%;background:var(--marker)}
+.cam-dot{position:absolute;width:0;height:0;pointer-events:none;color:var(--marker)}
+.cam-box{position:absolute;width:74px;height:74px;left:-37px;top:-37px;--c:var(--marker);background:linear-gradient(var(--c),var(--c)) 0 0/18px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 18px,linear-gradient(var(--c),var(--c)) 100% 0/18px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 18px,linear-gradient(var(--c),var(--c)) 0 100%/18px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 18px,linear-gradient(var(--c),var(--c)) 100% 100%/18px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 18px;background-repeat:no-repeat;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))}
+.cam-soft .cam-box{--c:#fff}.cam-hit .cam-box{animation:cam-hit .28s var(--ease)}@keyframes cam-hit{from{transform:scale(1.45);opacity:.3}}
+.cam-track{position:absolute;left:50px;top:-66px;width:2px;height:132px;background:currentColor;opacity:.9;box-shadow:0 0 3px rgba(0,0,0,.8)}.cam-left .cam-track{left:-52px}.cam-handoff .cam-track{display:none}
+.cam-sun{position:absolute;left:-14px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.6)}.cam-sun svg{width:22px;height:22px}.cam-lit .cam-sun{background:var(--marker);color:var(--on-marker)}
+.cam-focus-word{position:absolute;top:44px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:.8125rem;font-weight:700;color:#fff;padding:1px 8px;border-radius:99px;background:rgba(0,0,0,.6)}.cam-focus-word:empty{display:none}
 /* Level: thin and broken while tilted; thick, whole and labelled when level */
 .cam-level{display:grid;place-items:center}
 .cam-level i{grid-area:1/1;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))}
@@ -28,22 +34,23 @@ body.cam-on main{min-height:0}
 .cam-count{position:absolute;inset:0;display:grid;place-items:center;font-size:7rem;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.6);pointer-events:none}
 .cam-blink{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}.cam-go{animation:cam-blink .22s ease-out}@keyframes cam-blink{0%,45%{opacity:.9}100%{opacity:0}}
 .cam-side{grid-area:side;min-width:0}
-.cam-tray{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 12px}
+.cam-tray{grid-area:stage;align-self:end;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 12px;min-width:0;pointer-events:none}.cam-tray>*{pointer-events:auto}
+.cam-wide{background:rgba(0,0,0,.7)}.cam-reset{min-width:52px;height:44px;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-tray .chips{margin:0;padding:4px 0;flex:1;min-width:0}
 .cam-tray input[type=range]{flex:1;min-width:0;max-width:260px}
 .cam .chip{border-color:var(--line)}.cam .chip[aria-pressed=true]{border-color:var(--marker)}
-.cam-zoom{display:flex;gap:4px}
+.cam-zoom{display:flex;gap:2px;border-radius:99px;background:rgba(0,0,0,.55)}
 .cam-zoom button{min-width:44px;height:44px;padding:0 6px;border:0;border-radius:99px;background:none;color:#fff;font-weight:600;font-size:.9375rem;cursor:pointer;touch-action:manipulation}
 .cam-zoom button[aria-pressed=true]{background:#2A2F33;color:var(--marker);font-weight:740}
 .cam-ref{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 0;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-ref img{width:38px;height:48px;object-fit:cover;border-radius:var(--r-print)}.cam-ref[aria-pressed=true] img{outline:3px solid var(--marker)}
-.cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));align-items:center;justify-items:center;padding:4px 10px 12px;max-width:480px;margin:auto}
+.cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));align-items:center;justify-items:center;padding:6px 10px 10px;max-width:480px;margin:auto}
 .cam-slot{width:48px;height:48px}.cam-thumb{display:block;width:48px;height:48px;border-radius:var(--r-print);overflow:hidden;outline:2px solid #fff}.cam-thumb img{width:100%;height:100%;object-fit:cover}
 .cam-shutter{width:76px;height:76px;padding:5px;border:4px solid #fff;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation;transition:border-color .2s}
 .cam-shutter i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s,background .2s}
 .cam-shutter:active i{transform:scale(.88)}.cam-ready{border-width:6px;border-color:var(--marker);padding:3px}.cam-busy i{transform:scale(.7);opacity:.6}.cam-shutter:disabled{opacity:.4}
 /* Someone else holds the phone: one big instruction, one big button */
-.cam-handoff .cam-say{font-size:1.625rem;line-height:1.14;min-height:72px}
+.cam-handoff .cam-say{font-size:1.625rem;line-height:1.14;min-height:60px}
 .cam-handoff .cam-tray-off{height:auto}.cam-handoff .cam-tray-off>*{margin:6px 0}
 .cam-handoff .cam-controls{grid-template-columns:1fr auto 1fr;padding-block:12px 16px}
 .cam-handoff .cam-shutter{width:96px;height:96px}
@@ -62,16 +69,16 @@ body.cam-on main{min-height:0}
 .cam-setup-print{position:relative;aspect-ratio:3/4;height:min(44dvh,420px);margin:0 auto;background:var(--print);border-radius:var(--r-print);overflow:hidden}.cam-setup-print img{width:100%;height:100%;object-fit:cover}
 .cam-panel .chips{margin-inline:-20px;padding-inline:20px;min-width:0}
 /* While the camera is open, short messages sit above the shutter instead of over it */
-body.cam-on #toasts{bottom:calc(var(--safe-b) + 164px)}
+body.cam-on #toasts{bottom:calc(var(--safe-b) + 160px)}
 @media (orientation:portrait) and (max-height:620px){
-  .cam-say{font-size:1rem;min-height:44px}.cam-tray{height:46px}.cam-ref,.cam-ref img{height:42px}.cam-controls{padding-block:0 6px}.cam-shutter{width:64px;height:64px}
+  .cam-say{font-size:1rem;min-height:36px}.cam-tray{min-height:46px}.cam-ref,.cam-ref img{height:42px}.cam-controls{padding-block:0 6px}.cam-shutter{width:64px;height:64px}
   .cam-handoff .cam-say{font-size:1.3rem;min-height:56px}.cam-handoff .cam-shutter{width:80px;height:80px}
 }
 @media (orientation:landscape){
-  .cam{grid-template:"tools stage say" minmax(0,1fr) "tools stage side" auto/60px minmax(0,1fr) clamp(196px,27vw,340px)}
+  .cam{grid-template:"tools stage say" minmax(0,1fr) "tools stage tray" auto "tools stage side" auto/60px minmax(0,1fr) clamp(196px,27vw,340px)}
   .cam-tools{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 2px}
-  .cam-say{font-size:1.15rem;padding:10px 12px}
-  .cam-tray{padding:0 8px;height:52px}.cam-zoom{gap:0}
+  .cam-say{grid-area:say;align-self:center;background:none;font-size:1.15rem;padding:10px 12px}
+  .cam-tray{grid-area:tray;padding:0 8px;min-height:52px}.cam-wide{background:none}.cam-zoom{gap:0}.cam-reset{display:none}
   .cam-controls{grid-template:"s s s s" auto "a b c d" auto/1fr 1fr 1fr 1fr;gap:6px 0;padding:0 8px 8px}
   .cam-controls .cam-shutter{grid-area:s}
   .cam-handoff .cam-controls{grid-template:"s s" auto "a c" auto/1fr 1fr}.cam-likethis img{height:44px;width:36px}

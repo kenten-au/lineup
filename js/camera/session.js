@@ -3,6 +3,7 @@
 // Facts this relies on (WebKit source):
 // - takePhoto returns the smallest size unless imageWidth AND imageHeight are both given.
 // - after takePhoto fails, the track can stay broken, so the stream is reopened.
+// - Safari has no focus or exposure control for web pages (in the source every one is still marked "to add"). Chrome on Android has.
 // - lens names are translated, so they are never read.
 import { makeCanvas, context, toBlob } from '../images.js';
 
@@ -53,6 +54,19 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     const already = wanted !== null; wanted = Math.min(z.max, Math.max(z.min, v)); zoom = wanted; if (already) return line;
     const t = track, p = line.then(async () => { const next = wanted; wanted = null; if (t !== track || t?.readyState !== 'live') return; await t.applyConstraints({ advanced: [{ zoom: next }] }); });
     line = p.catch(() => { wanted = null; }); return p;
+  }
+  /** True when the camera itself can be told to be brighter or darker, or where to focus. */
+  const evRange = () => { const r = caps().exposureCompensation; return r && r.max > r.min ? r : null; };
+  /** Brightness in stops. Resolves to true when the camera does it, false when the photo has to be changed afterwards. */
+  async function setBrightness(ev) {
+    const r = evRange(); if (!r) return false;
+    try { await apply({ ...((caps().exposureMode || []).includes('continuous') ? { exposureMode: 'continuous' } : {}), exposureCompensation: Math.min(r.max, Math.max(r.min, ev)) }); return true; } catch { return false; }
+  }
+  /** Asks the camera to focus on a spot. Resolves to false when it can't be told where. */
+  async function focusAt(x, y) {
+    const c = caps(), mode = (c.focusMode || []).includes('single-shot') ? 'single-shot' : (c.focusMode || []).includes('continuous') ? 'continuous' : null;
+    if (!mode || !navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest) return false;
+    try { await apply({ pointsOfInterest: [{ x, y }], focusMode: mode }); return true; } catch { return false; }
   }
   const torch = on => apply({ torch: on });
   const hasTorch = () => !!caps().torch, modes = () => photoCaps?.fillLightMode || [];
@@ -108,7 +122,8 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
   }
   const canFlash = () => modes().includes('flash') || hasTorch();
   return {
-    open, capture, setZoom, canFlash,
+    open, capture, setZoom, canFlash, setBrightness, focusAt,
+    get ownBrightness() { return !!evRange(); },
     /** While a photo is being taken, the camera stays on until it has arrived. */
     close() { if (busy) { closing = true; return; } token++; shut(); },
     /** The person came back before the photo arrived. */
