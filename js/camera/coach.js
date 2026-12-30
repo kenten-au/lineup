@@ -74,6 +74,9 @@ export function evaluate(see, style, prev = null, target = undefined) {
       if (face < more('backlit', .34, .05) && behind > more('backlit', .16, -.05)) return say('backlit', 'light', selfie ? 'Turn so the bright light is in front of you' : 'Turn them so the light falls on their face');
       if (face < more('dark-face', .2, .04)) return say('dark-face', 'light', selfie ? 'Turn toward a window or lamp' : 'Move them closer to a window or lamp');
       if (face > more('harsh', .9, -.04)) return say('harsh', 'light', 'Move into the shade for softer light');
+    } else if (c.light === 'drama') {   // dark is the point here, but the lit part has to keep its detail
+      if (light.clippedLight > more('bright', .06, -.02)) return say('bright', 'light', 'Slide the brightness down until the bright part shows detail');
+      if (light.brightness < more('dark', .035, .01)) return say('dark', 'light', 'Find one light, like a window or a lamp');
     } else if (c.light !== 'night') {
       if (light.brightness < more('dark', .13, .03)) return say('dark', 'light', c.target === 'none' ? 'It\'s dark here. Rest the phone on something still' : 'Find more light, like a window or lamp');
       if (light.clippedLight > more('bright', .35, -.07)) return say('bright', 'light', 'Point a little away from the brightest light');

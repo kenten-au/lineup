@@ -2,44 +2,46 @@
  "portrait": {
   "src": "assets/ref/portrait.jpg",
   "w": 900,
-  "h": 1200,
+  "h": 1080,
   "alt": "Smiling woman in a black hat resting her chin on her hand",
   "focus": [
    0.53,
-   0.41
+   0.344
   ],
   "box": [
    0.05,
-   0.02,
+   0,
    0.95,
-   0.98
+   1
   ],
   "horizon": null,
   "title": "Smiling woman",
   "author": "Allef Vinicius",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Smiling_woman_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Smiling_woman_(Unsplash).jpg",
+  "note": "Her eyes are close to the upper line and the hat has a small gap above it."
  },
  "full-body": {
   "src": "assets/ref/full-body.jpg",
   "w": 900,
-  "h": 1200,
+  "h": 984,
   "alt": "Man in a pink-brown shirt standing full length in front of a white brick wall",
   "focus": [
    0.545,
-   0.335
+   0.189
   ],
   "box": [
    0.38,
-   0.285,
+   0.128,
    0.23,
-   0.69
+   0.841
   ],
   "horizon": null,
   "title": "Man in front of brick wall",
   "author": "Brooke Cagle",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Man_in_front_of_brick_wall_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Man_in_front_of_brick_wall_(Unsplash).jpg",
+  "note": "His head and shoes are both just inside the lines, with a strip of floor below."
  },
  "landmark": {
   "src": "assets/ref/landmark.jpg",
@@ -60,7 +62,8 @@
   "title": "Couple on bridge overlook",
   "author": "Tord Sollie",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Couple_on_bridge_overlook_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Couple_on_bridge_overlook_(Unsplash).jpg",
+  "note": "The two people fill the lower part, and the bridge sits along the upper line behind them."
  },
  "group": {
   "src": "assets/ref/group.jpg",
@@ -81,7 +84,8 @@
   "title": "Young people in conversation",
   "author": "Alexis Brown",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Young_people_in_conversation_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Young_people_in_conversation_(Unsplash).jpg",
+  "note": "All three faces are inside the box, at different heights."
  },
  "landscape": {
   "src": "assets/ref/landscape.jpg",
@@ -102,7 +106,8 @@
   "title": "Lake Oeschinen",
   "author": "Kimon Maritz",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lake_Oeschinen_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Lake_Oeschinen_(Unsplash).jpg",
+  "note": "The edge of the lake is on the lower line, so the mountains get most of the picture."
  },
  "closeup": {
   "src": "assets/ref/closeup.jpg",
@@ -123,7 +128,8 @@
   "title": "Butterfly on leaf",
   "author": "Annie Spratt",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Butterfly_on_leaf_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Butterfly_on_leaf_(Unsplash).jpg",
+  "note": "The butterfly fills the circle, and the dark leaf behind it stays plain."
  },
  "architecture": {
   "src": "assets/ref/architecture.jpg",
@@ -144,7 +150,8 @@
   "title": "Forest Research Institute, Dehradun, India",
   "author": "Aman Bhargava",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Forest_Research_Institute,_Dehradun,_India_(272763).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Forest_Research_Institute,_Dehradun,_India_(272763).jpg",
+  "note": "Fold the picture along the middle line and the arches would match."
  },
  "street": {
   "src": "assets/ref/street.jpg",
@@ -165,7 +172,8 @@
   "title": "Old people conversing",
   "author": "Cristina Gottardi",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Old_people_conversing_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Old_people_conversing_(Unsplash).jpg",
+  "note": "Each person stands close to a side line. The space between them is where the story is."
  },
  "food": {
   "src": "assets/ref/food.jpg",
@@ -186,7 +194,8 @@
   "title": "Blood Orange Chiffon Cake with Mango Curd",
   "author": "Karly Gomez",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Blood_Orange_Chiffon_Cake_with_Mango_Curd_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Blood_Orange_Chiffon_Cake_with_Mango_Curd_(Unsplash).jpg",
+  "note": "The cake fills the circle, seen from the side because it is tall."
  },
  "product": {
   "src": "assets/ref/product.jpg",
@@ -207,7 +216,8 @@
   "title": "Annie Spratt 2016-03-10",
   "author": "Annie Spratt",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-03-10_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-03-10_(Unsplash).jpg",
+  "note": "The lens is in the middle of the circle, with plain space all around."
  },
  "pet": {
   "src": "assets/ref/pet.jpg",
@@ -249,7 +259,8 @@
   "title": "New York city center street at night-time",
   "author": "Nicolai Berntsen",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg",
+  "note": "The road walls start in the bottom corners and point to the lights at the end."
  },
  "leading-lines": {
   "src": "assets/ref/leading-lines.jpg",
@@ -291,7 +302,8 @@
   "title": "Indian man standing in doorway",
   "author": "Abhas Mishra",
   "license": "CC0 1.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Indian_man_standing_in_doorway_(Unsplash).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Indian_man_standing_in_doorway_(Unsplash).jpg",
+  "note": "The red doorway goes around him like a picture frame."
  },
  "negative-space": {
   "src": "assets/ref/negative-space.jpg",
@@ -376,5 +388,545 @@
   "author": "Ms.Sue Huan",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:People_Group_Silhouette_Sunset_(Unsplash).jpg"
+ },
+ "portrait-thirds": {
+  "src": "portrait-thirds.jpg",
+  "w": 837,
+  "h": 1045,
+  "alt": "Woman with long blonde hair in profile, looking right past yellow autumn leaves",
+  "note": "Her face is on the left line, close to the upper crossing. The empty side is the side she looks toward.",
+  "focus": [
+   0.333,
+   0.333
+  ],
+  "title": "Smiling woman in blanket",
+  "author": "REASONS ART",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Smiling_woman_in_blanket_(Unsplash).jpg"
+ },
+ "portrait-centre": {
+  "src": "portrait-centre.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Laughing woman with a crown of large flowers against a plain yellow wall",
+  "note": "Her face fills the circle. A plain wall and even shoulders make the middle feel strong.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Mother Nature, Summer",
+  "author": "Autumn Goodman",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Mother_Nature,_Summer_(Unsplash).jpg"
+ },
+ "portrait-frame": {
+  "src": "portrait-frame.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Young woman in a white jumper seen through the open window of an old car",
+  "note": "The car window goes all the way around her, so your eye has nowhere else to go.",
+  "focus": [
+   0.515,
+   0.33
+  ],
+  "title": "Woman knitwear car",
+  "author": "Brooke Cagle",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Woman_knitwear_car_(Unsplash).jpg"
+ },
+ "portrait-spiral": {
+  "src": "portrait-spiral.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Woman in a dark hat looking back over her shoulder in the woods",
+  "note": "Follow her back and the brim of the hat. The curve ends at her eye.",
+  "focus": [
+   0.724,
+   0.332
+  ],
+  "title": "Dark-haired woman by a tree",
+  "author": "Allef Vinicius",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dark-haired_woman_by_a_tree_(Unsplash).jpg"
+ },
+ "full-body-centre": {
+  "src": "full-body-centre.jpg",
+  "w": 653,
+  "h": 871,
+  "alt": "Woman seen from behind walking along the beach toward the waves",
+  "note": "She stands on the middle line with space above her head and below her feet.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Woman walking on a sand beach",
+  "author": "Nadia Jamnik",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Woman_walking_on_a_sand_beach_(Unsplash).jpg"
+ },
+ "full-body-thirds": {
+  "src": "full-body-thirds.jpg",
+  "w": 775,
+  "h": 1035,
+  "alt": "Man with a backpack standing side-on in front of a wide dark wall",
+  "note": "He stands on the right line and looks left, into the empty wall.",
+  "focus": [
+   0.667,
+   0.6
+  ],
+  "title": "Walking Alone",
+  "author": "Daniel Tseng",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Walking_Alone_(Unsplash).jpg"
+ },
+ "landmark-layers": {
+  "src": "landmark-layers.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Hiker seen from behind on a grassy ridge above a green valley and far mountains",
+  "note": "Grass and hiker in front, valley in the middle, mountains and sky at the back.",
+  "focus": [
+   0.45,
+   0.66
+  ],
+  "title": "Looking off into the countryside below",
+  "author": "Joshua Earle",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Looking_off_into_the_countryside_below_(Unsplash).jpg"
+ },
+ "landmark-phi": {
+  "src": "landmark-phi.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Woman in a red dress sitting on a rock at sunset with tall cliffs behind",
+  "note": "She sits on the left golden line, a little nearer the middle than thirds. The cliffs fill the other side.",
+  "focus": [
+   0.382,
+   0.618
+  ],
+  "title": "Girl in Meteora",
+  "author": "Konstantin Kopachinsky",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Girl_in_Meteora_(Unsplash).jpg"
+ },
+ "group-centre": {
+  "src": "group-centre.jpg",
+  "w": 1080,
+  "h": 771,
+  "alt": "Two friends laughing together, one in a wide black hat and one in sunglasses",
+  "note": "Their faces lean together across the middle, so the pair reads as one subject.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Photographer Friends",
+  "author": "Katie Treadway",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Photographer_Friends_(Unsplash).jpg"
+ },
+ "group-thirds": {
+  "src": "group-thirds.jpg",
+  "w": 1080,
+  "h": 900,
+  "alt": "Friends sitting and standing on a pier at sunset, dark against orange water",
+  "note": "The standing person is on the left line, the far shore is on the upper line and the sun balances them on the right.",
+  "focus": [
+   0.333,
+   0.333
+  ],
+  "title": "People sitting and drinking",
+  "author": "Dawid Zawiła",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:People_sitting_and_drinking_(Unsplash).jpg"
+ },
+ "landscape-layers": {
+  "src": "landscape-layers.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Dark pine trees in front of green hills and pale mountain ridges",
+  "note": "Trees at the bottom, hills in the middle, pale ridges at the top. Each layer is lighter than the one before it.",
+  "focus": [
+   0.55,
+   0.4
+  ],
+  "title": "Winding slope road",
+  "author": "Josh Lehman",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Winding_slope_road_(Unsplash).jpg"
+ },
+ "landscape-spiral": {
+  "src": "landscape-spiral.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Curved sandy beach leading to white cliffs above a calm sea",
+  "note": "Start at the water and follow the beach around. The curve ends at the cliffs.",
+  "focus": [
+   0.6,
+   0.389
+  ],
+  "title": "Walking on winding sands",
+  "author": "Matt Cannon",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Walking_on_winding_sands_(Unsplash).jpg"
+ },
+ "landscape-leading": {
+  "src": "landscape-leading.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Country road running between hedges and yellow fields toward a line of trees",
+  "note": "Both edges of the road start in the bottom corners and meet where the road disappears.",
+  "focus": [
+   0.5,
+   0.333
+  ],
+  "title": "George Hiles 2015-06-17",
+  "author": "George Hiles",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:George_Hiles_2015-06-17_(Unsplash).jpg"
+ },
+ "landscape-phi": {
+  "src": "landscape-phi.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Single round tree in a green wheat field under a pale sky",
+  "note": "The trunk is on the right golden line and the field starts just below the lower one.",
+  "focus": [
+   0.618,
+   0.42
+  ],
+  "title": "Tree in green wheat field",
+  "author": "Johann Siemens",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tree_in_green_wheat_field_(Unsplash).jpg"
+ },
+ "landscape-symmetry": {
+  "src": "landscape-symmetry.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Wooden pier running straight out into a still lake with forest behind",
+  "note": "The pier is exactly in the middle, so the left and right sides nearly match.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Long pier on a lake",
+  "author": "Tj Holowaychuk",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Long_pier_on_a_lake_(Unsplash).jpg"
+ },
+ "architecture-leading": {
+  "src": "architecture-leading.jpg",
+  "w": 864,
+  "h": 1080,
+  "alt": "Looking up the corner of a dark skyscraper toward a pale sky",
+  "note": "Every edge of the tower runs up to one point near the top.",
+  "focus": [
+   0.5,
+   0.27
+  ],
+  "title": "Gray skyscraper facade",
+  "author": "Mike Wilson",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Gray_skyscraper_facade_(Unsplash).jpg"
+ },
+ "architecture-spiral": {
+  "src": "architecture-spiral.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Looking down a white spiral staircase that curls in to a small dark centre",
+  "note": "The handrail is a real spiral. Follow it from the edge until it curls up tight.",
+  "focus": [
+   0.724,
+   0.6
+  ],
+  "title": "Infinite spiral stairs",
+  "author": "Ludde Lorentz",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Infinite_spiral_stairs_(Unsplash).jpg"
+ },
+ "architecture-thirds": {
+  "src": "architecture-thirds.jpg",
+  "w": 900,
+  "h": 900,
+  "alt": "Tall curved tower with ridged sides against a clear blue sky",
+  "note": "The tower keeps to the left side and the empty sky gives it room on the right.",
+  "focus": [
+   0.333,
+   0.4
+  ],
+  "title": "Curved skyscraper in sun",
+  "author": "Scott Webb",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Curved_skyscraper_in_sun_(Unsplash).jpg"
+ },
+ "street-leading": {
+  "src": "street-leading.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Long escalators climbing through an underground tunnel with a curved roof",
+  "note": "The rails start at the bottom corners and pull your eye up to the far end.",
+  "focus": [
+   0.5,
+   0.333
+  ],
+  "title": "Tunnel stairs",
+  "author": "Mavis CW",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tunnel_stairs_(Unsplash).jpg"
+ },
+ "food-thirds": {
+  "src": "food-thirds.jpg",
+  "w": 900,
+  "h": 1200,
+  "alt": "Glass bowl of yoghurt with blueberries and a biscuit on a dark table",
+  "note": "The bowl sits toward the upper right crossing. The dark table and scattered berries fill the quiet side.",
+  "focus": [
+   0.667,
+   0.333
+  ],
+  "title": "Joseph Gonzalez 2017-01-11",
+  "author": "Joseph Gonzalez",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Joseph_Gonzalez_2017-01-11_(Unsplash).jpg"
+ },
+ "food-triangle": {
+  "src": "food-triangle.jpg",
+  "w": 900,
+  "h": 900,
+  "alt": "Three hands holding coffee cups together, seen from above",
+  "note": "The three cups sit where the slanted lines meet, and the arms come in from the corners.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Coffee and Friends",
+  "author": "Nathan Dumlao",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Coffee_and_Friends_(Unsplash).jpg"
+ },
+ "product-thirds": {
+  "src": "product-thirds.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Black watch with a tan strap lying on a rock with hills in the distance",
+  "note": "The watch face is near the upper right crossing, and the strap leads up to it.",
+  "focus": [
+   0.667,
+   0.422
+  ],
+  "title": "Watch in the mountains",
+  "author": "Bradley Ziffer",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Watch_in_the_mountains_(Unsplash).jpg"
+ },
+ "product-symmetry": {
+  "src": "product-symmetry.jpg",
+  "w": 900,
+  "h": 900,
+  "alt": "Smart watch standing on a shiny table with its reflection below",
+  "note": "The watch is on the middle line. The strap and the reflection match on both sides.",
+  "focus": [
+   0.5,
+   0.55
+  ],
+  "title": "Apple watch on side",
+  "author": "Jens Kreuter",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Apple_watch_on_side_(Unsplash).jpg"
+ },
+ "pet-thirds": {
+  "src": "pet-thirds.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Tan dog yawning in front of wooden boards",
+  "note": "One eye is on the upper left crossing, and there is space around the ears.",
+  "focus": [
+   0.333,
+   0.357
+  ],
+  "title": "Barlow Ganj dog",
+  "author": "Akshay Madan",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Barlow_Ganj_dog_(Unsplash).jpg"
+ },
+ "pet-centre": {
+  "src": "pet-centre.jpg",
+  "w": 900,
+  "h": 1000,
+  "alt": "White and brown dog lying on a rug, looking straight into the camera",
+  "note": "The nose and eyes are inside the circle. A pet that looks right at you suits the middle.",
+  "focus": [
+   0.5,
+   0.45
+  ],
+  "title": "Bel Air, Maryland dog",
+  "author": "Mike Burke",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bel_Air,_Maryland_dog_(Unsplash).jpg"
+ },
+ "pet-frame": {
+  "src": "pet-frame.jpg",
+  "w": 717,
+  "h": 896,
+  "alt": "Small brown dog looking out of a window in a yellow wooden house",
+  "note": "The window is a frame inside the picture, so a tiny dog still gets all the attention.",
+  "focus": [
+   0.6,
+   0.4
+  ],
+  "title": "Dog",
+  "author": "Multa Media",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dog_(Unsplash).jpg"
+ },
+ "pet-portrait": {
+  "src": "pet-portrait.jpg",
+  "w": 782,
+  "h": 977,
+  "alt": "Grey French bulldog puppy sitting up and looking to the side",
+  "note": "The eyes are on the upper line, with a small gap above the ears.",
+  "focus": [
+   0.55,
+   0.333
+  ],
+  "title": "French Bulldog Puppy",
+  "author": "Mike Tinnion",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:French_Bulldog_Puppy_(Unsplash).jpg"
+ },
+ "night-thirds": {
+  "src": "night-thirds.jpg",
+  "w": 819,
+  "h": 1024,
+  "alt": "Lit Ferris wheel spinning above streaks of car lights at night",
+  "note": "The wheel is on the right line and the streaks of light run in from the left.",
+  "focus": [
+   0.667,
+   0.42
+  ],
+  "title": "Spinning light",
+  "author": "Ibin Siraj",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Spinning_light_(Unsplash).jpg"
+ },
+ "night-symmetry": {
+  "src": "night-symmetry.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Footbridge at night with glowing square arches turning around the path",
+  "note": "The path is in the middle, and the glowing arches repeat on both sides.",
+  "focus": [
+   0.5,
+   0.579
+  ],
+  "title": "High Trestle Trail Bridge, Madrid, Iowa, United States",
+  "author": "Tony Webster",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:High_Trestle_Trail_Bridge,_Madrid,_Iowa,_United_States_(Unsplash_F9o7u-CnDJk).jpg"
+ },
+ "drama-triangle": {
+  "src": "drama-triangle.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Person walking across a bright curved strip of ground between deep black shadows",
+  "note": "The edge of the light runs from corner to corner, and the person walks inside the bright strip.",
+  "focus": [
+   0.6,
+   0.45
+  ],
+  "title": "Monochrome curved wall",
+  "author": "Hongmei Zhao",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Monochrome_curved_wall_(Unsplash).jpg"
+ },
+ "drama-thirds": {
+  "src": "drama-thirds.jpg",
+  "w": 870,
+  "h": 1088,
+  "alt": "Plate of salad and a drink in a patch of window light on a dark wooden table",
+  "note": "The light falls on one crossing and everything else stays dark. You can still see leaves and wood in the shadows.",
+  "focus": [
+   0.333,
+   0.694
+  ],
+  "title": "Healthy Work Lunch",
+  "author": "Dave Lastovskiy",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Healthy_Work_Lunch_(Unsplash).jpg"
+ },
+ "drama-centre": {
+  "src": "drama-centre.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Smiling man with half of his face lit and the rest lost in black",
+  "note": "Light from one side draws the face, and the black around it does the rest.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Friends 1",
+  "author": "Joel Mwakasege",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Friends_1_(Unsplash).jpg"
+ },
+ "drama-frame": {
+  "src": "drama-frame.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Person walking out of a dark tunnel into bright mist",
+  "note": "The dark tunnel is the frame. The person is a clear shape because the light is behind them.",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "title": "Into the Light",
+  "author": "Chris B",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Into_the_Light_(Unsplash).jpg"
+ },
+ "closeup-thirds": {
+  "src": "closeup-thirds.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Single worn green leaf hanging from a stem against a soft dark green background",
+  "note": "The leaf hangs on the left line. The soft background on the right gives it air.",
+  "focus": [
+   0.333,
+   0.45
+  ],
+  "title": "Rotting leaf",
+  "author": "Denis Tunguz",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Rotting_leaf_(Unsplash).png"
+ },
+ "closeup-phi": {
+  "src": "closeup-phi.jpg",
+  "w": 871,
+  "h": 1088,
+  "alt": "Red leaf lying upright in fresh green grass",
+  "note": "The leaf leans across the right golden line. Red against green makes it stand out.",
+  "focus": [
+   0.618,
+   0.45
+  ],
+  "title": "Lonely leaf",
+  "author": "Linh Pham",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lonely_leaf_(Unsplash).jpg"
+ },
+ "landmark-frame": {
+  "src": "landmark-frame.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Person standing in the mouth of a dark sea cave with rocks and waves beyond",
+  "note": "The dark cave makes a frame, and the person shows how big it is.",
+  "focus": [
+   0.5,
+   0.45
+  ],
+  "title": "Ocean cave entrance",
+  "author": "Ana Gabriel",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ocean_cave_entrance_(Unsplash).jpg"
  }
 }

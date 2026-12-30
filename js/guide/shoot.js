@@ -1,7 +1,7 @@
 // Pick what you are photographing. The photos come first.
 import { h, icon, iconBtn, go, isDesktop } from '../ui.js';
 import { settings, setSetting } from '../settings.js';
-import { GROUPS, STYLES, styleById, styleFor } from '../data/styles.js';
+import { GROUPS, STYLES, styleById, photoFor, styleFor } from '../data/styles.js';
 import { load, segment, lastShot, cameraURL, OVERLAYS } from './common.js';
 
 export async function render(root) {
@@ -19,7 +19,7 @@ export async function render(root) {
     const lastStyle = last && shown.includes(styleById(last.id)) ? styleById(last.id) : null;
     open.href = lastStyle ? cameraURL(lastStyle.id, last) : cameraURL(shown[0].id);
     const made = new Map(await Promise.all(shown.map(async (s, i) => [s.id, await load(s.ref, { eager: i < 4 })])));
-    const again = lastStyle && await load(lastStyle.ref, { guide: last.overlay, flip: last.flip, eager: true });
+    const again = lastStyle && await load(photoFor(lastStyle, last.overlay), { guide: last.overlay, flip: last.flip, eager: true });
     if (id !== run) { made.forEach(p => p.stop()); again?.stop(); return; }
     prints.splice(0).forEach(p => p.stop()); prints.push(...made.values()); if (again) prints.push(again);
     const card = s => h('li', {}, h('a', { class: 'gd-pick', href: '#/shot/' + s.id }, made.get(s.id).el, h('strong', {}, s.name), h('span', { class: 'quiet small' }, s.blurb)));

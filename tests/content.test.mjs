@@ -21,9 +21,9 @@ if (process.argv.includes('--write')) {
   writeFileSync(at('sw.js'), sw);
   console.log(`sw.js now lists ${files.length} files`);
 } else {
-  const { STYLES, GROUPS } = await import('../js/data/styles.js');
+  const { STYLES, GROUPS, photoFor } = await import('../js/data/styles.js');
   const { PRINCIPLES } = await import('../js/data/principles.js');
-  const { OVERLAYS } = await import('../js/overlays.js');
+  const { OVERLAYS, targets, bestFlip } = await import('../js/overlays.js');
   const { ICONS } = await import('../js/icons.js');
   const sw = readFileSync(at('sw.js'), 'utf8');
   const listed = [...sw.match(/files:start \*\/([\s\S]*?)\/\* files:end/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
@@ -60,6 +60,17 @@ if (process.argv.includes('--write')) {
       assert.ok(r.w > 0 && r.h > 0 && r.alt, `${id}: size or description missing`);
       assert.ok(r.focus?.length === 2 && r.focus.every(v => v >= 0 && v <= 1), `${id}: focus must be two fractions`);
       assert.ok(r.author && r.license && r.source, `${id}: credit is incomplete`);
+    }
+  });
+  test('every guide has its own photo, framed for that guide', () => {
+    const refs = JSON.parse(readFileSync(at('assets/ref/refs.json'), 'utf8')), used = new Map();
+    for (const s of STYLES) for (const o of s.overlays) {
+      const id = photoFor(s, o), r = refs[id]; assert.equal(id, s.shots[o]); assert.ok(r && existsSync(at(`assets/ref/${id}.jpg`)), `${s.id}, ${o}: no photo`);
+      assert.ok(!used.has(id), `${id} is used for both ${used.get(id)} and ${s.id}, ${o}`); used.set(id, `${s.id}, ${o}`);
+      assert.ok(r.note, `${id}: no note on what to look at`);
+      if (['centre', 'symmetry'].includes(o)) assert.ok(Math.abs(r.focus[0] - .5) < .09, `${id}: the subject is not in the middle`);
+      if (o === 'spiral') assert.ok(targets(o, bestFlip(r.focus)).some(t => Math.hypot(t[0] - r.focus[0], t[1] - r.focus[1]) < .2), `${id}: the subject is not in the curl`);
+      if (o === 'thirds' || o === 'phi') assert.ok([1 / 3, 2 / 3].some(v => Math.abs(v - r.horizon) < .05) || targets(o).some(t => Math.abs(t[0] - r.focus[0]) < .09 || Math.abs(t[1] - r.focus[1]) < .09), `${id}: the subject is not near a line`);
     }
   });
   test('icons used in the code exist', () => {

@@ -63,7 +63,8 @@ export function print(ref, { guide = null, flip, whole = false, animate = false,
     el, get ref() { return ref; },
     show(g, f) { state = { guide: g, flip: f }; play = !!g; draw(); },
     replay() { play = true; draw(); },
-    use(next) { ref = next; img.alt = ref.alt || ''; setShape(); img.src = ref.src; last = ''; play = true; draw(); },
+    /** Another photo, and with it another guide. The guide is drawn once the photo is there. */
+    use(next, g = state.guide, f) { ref = next; state = { guide: g, flip: f }; img.alt = ref.alt || ''; stop(); canvas.width = canvas.width; setShape(); img.src = ref.src; last = ''; play = !!g; const go = () => { if (ref === next) draw(); }; img.decode ? img.decode().then(go, go) : go(); },
     stop() { stop(); ro.disconnect(); },
   };
 }

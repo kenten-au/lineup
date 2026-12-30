@@ -22,6 +22,8 @@ export async function render(root) {
     steps(['In Safari, open Lineup and tap the page menu button in the address bar.', 'Open the settings for this website and set Camera to Allow.', 'Reload the page.']),
     h('p', {}, 'If that isn\'t there, open the Settings app, find Safari, then Camera, and choose Ask or Allow.'),
     h('p', { class: 'quiet' }, 'The Home Screen version may ask each time you open it. Tap Allow.'));
+  const light = more('Focus and brightness', h('p', {}, 'Tap your subject to put a box on it. The box says "Sharp" when the phone has focused. Slide up on the picture for brighter and down for darker, or use the Brightness button at the top.'),
+    h('p', {}, 'Safari doesn\'t let a web page set the iPhone\'s focus or exposure. The phone focuses by itself, and Lineup applies your brightness to the full-size photo right after the shot. The original is kept. If the sky or a lamp is already plain white, it can\'t be brought back, so take those with the phone\'s own Camera and import them.'));
   const android = more('Camera access on Android',
     steps(['In Chrome, open Lineup and tap the icon to the left of the address.', 'Tap Permissions, then turn Camera on.', 'Reload the page.']),
     h('p', {}, 'If Camera is missing, open your phone\'s Settings, then Apps, Chrome, Permissions, and allow Camera.'));
@@ -47,7 +49,7 @@ export async function render(root) {
       h('p', {}, unsaved ? `${unsaved === 1 ? 'One photo is' : unsaved + ' photos are'} only in Lineup. Save ${unsaved === 1 ? 'it' : 'them'} at full quality, so you still have ${unsaved === 1 ? 'it' : 'them'} if the browser clears its storage.` : photos.length ? 'Nothing is waiting. Every photo you took here has been saved or shared.' : 'Photos you take here can be saved at full quality from this screen.'),
       h('div', { class: 'row' }, unsaved ? h('button', { type: 'button', class: 'btn', onclick: async () => backupSheet(await listPhotos()) }, icon('download'), 'Save all') : h('a', { class: 'btn', href: '#/photos' }, icon('images'), 'Go to Photos'),
         h('button', { type: 'button', class: 'btn danger', onclick: wipe }, icon('trash-2'), 'Delete everything'))),
-    part('Help', ...(isIPhone() ? [iphone, android] : /Android/.test(navigator.userAgent) ? [android, iphone] : [iphone, android]),
+    part('Help', light, ...(isIPhone() ? [iphone, android] : /Android/.test(navigator.userAgent) ? [android, iphone] : [iphone, android]),
       more('Privacy', h('p', {}, 'Your photos and layouts stay in this browser on this device. Lineup has no account, no ads and no tracking, and it never sends your photos anywhere.'),
         h('p', {}, 'Face and object spotting runs on the phone itself. It finds where a face is, not whose it is.'),
         h('p', {}, 'Photos leave Lineup only when you save or share them.')),

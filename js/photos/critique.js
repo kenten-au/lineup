@@ -133,7 +133,7 @@ export function judge(f, style) {
   const who = { face: 'the face', person: 'the person', people: 'the group', pet: 'the animal', object: 'the subject' }[f.kind] || 'the subject';
   const them = f.kind === 'object' ? 'it' : f.kind === 'pet' ? 'the animal' : 'them';
   const say = (rank, key, text) => next.push({ rank, key, text }), praise = (rank, headline, text) => good.push({ rank, headline, text });
-  const night = c.light === 'night', eyes = f.face?.eyes || null;
+  const night = c.light === 'night' || c.light === 'drama', eyes = f.face?.eyes || null;
   const tiltKnown = f.tilt !== null && f.tilt !== undefined && f.tiltConfidence >= (c.strictLevel || c.pitch === 'level' ? .62 : .8);
   // A real horizon is found nearly edge to edge. Shorter lines can be shadows or perspective, so they need a clearer slope.
   const crooked = tiltKnown && Math.abs(f.tilt) >= (f.tiltConfidence >= .95 ? 1.2 : 2) && Math.abs(f.tilt) <= 9;
@@ -147,6 +147,10 @@ export function judge(f, style) {
   else if (!night && f.brightness < .17 && f.contrast < .12) // dark with bright parts is a choice, dark all over is not
      say(60, 'dark', 'If you didn\'t mean it to be this dark, move closer to a window or a lamp, because the phone adds grain in low light.');
   else if (!night && f.clippedLight > .12) say(55, 'bright', 'Try an angle with less bright sky or lamp in the frame, because the brightest areas have turned plain white and can\'t be brought back.');
+  if (c.light === 'drama') {
+    if (f.clippedLight > .06) say(80, 'bright', 'Slide the brightness down a little before you shoot, because the brightest part has turned plain white.');
+    else if (f.brightness < .5 && f.contrast > .15) praise(85, 'The light leads the eye', 'One part is bright and the rest is quiet, so people know where to look.');
+  }
   if (f.face && f.subjectBrightness >= .38 && f.subjectBrightness <= .82 && gap < .12) praise(c.light === 'face' ? 90 : 60, 'Good light on the face', 'The face is as bright as the scene around it, so people look there first.');
 
   // Focus: only ever compared with the rest of the same photo
@@ -196,7 +200,7 @@ export function judge(f, style) {
   else if (tiltKnown && Math.abs(f.tilt) <= .7) praise(c.strictLevel ? 92 : 58, 'Nice and level', 'The long line across the photo is straight, so the scene feels steady.');
   // Tone
   if (f.clippedLight < .01 && f.clippedDark < .04 && f.contrast > .1 && f.brightness > .25) praise(30, 'Detail everywhere', 'Bright and dark areas both kept their detail, so there is room to edit it later.');
-  if (night && f.clippedLight < .03 && f.brightness < .45) praise(52, 'It still feels like night', 'The dark stayed dark and the lights kept their colour.');
+  if (c.light === 'night' && f.clippedLight < .03 && f.brightness < .45) praise(52, 'It still feels like night', 'The dark stayed dark and the lights kept their colour.');
 
   good.sort((a, b) => b.rank - a.rank); next.sort((a, b) => b.rank - a.rank);
   const chosen = next.slice(0, 2), keys = chosen.map(n => n.key);

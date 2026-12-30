@@ -38,7 +38,7 @@
 .gd-cols{display:grid;gap:var(--s6)}
 .gd-stage{display:grid;gap:var(--s3);min-width:0}
 .gd-hero{position:relative;margin-inline:calc(var(--s4)*-1);display:grid;justify-items:center;background:var(--sunk)}
-.gd-hero .gd-print{width:min(100%,calc(66dvh*var(--ratio,.75)));border-radius:0}
+.gd-hero .gd-print{width:min(100%,calc((100dvh - 372px - var(--safe-b))*var(--ratio,.75)));border-radius:0}
 .gd-replay{position:absolute;right:10px;bottom:10px;background:rgba(12,20,26,.66);color:#fff}
 .gd-look{font-weight:560;font-size:1.06rem;line-height:1.4;min-height:2.8em}
 .gd-tools{gap:0 var(--s3);margin-left:-12px}.gd-tools .btn{min-height:44px;font-weight:560;font-size:.94rem}
