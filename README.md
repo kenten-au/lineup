@@ -6,6 +6,7 @@ A web app that helps beginners take better photos. It draws guides on the camera
 
 - **People who want to take better photos.** Pick a kind of photo, see a guide on a real example, then try it.
 - **People who want good photos of themselves.** Set up the shot, hand over the phone, and Lineup tells the other person what to do.
+- **People who want the professional look.** Light and color points the light at the subject, darkens the rest without crushing it, and explains what each look does.
 - **People making Instagram posts.** Arrange photos into posts and slides. This also works well on a desktop.
 
 ## Run it on your computer
@@ -31,6 +32,8 @@ All paths are relative, so it works from `https://name.github.io/repository/`.
 
 Photos and layouts are stored in your browser, on your device. The app only loads its own files, and the content security policy in `index.html` blocks requests to other sites. GitHub, as the host, can see that the page was visited, as with any website.
 
+The first time someone opens Light and color, the app fetches its own subject finder (30 MB) once and keeps it for offline use.
+
 A browser can clear stored data when space runs low or a site isn't used for a while. Save the photos you want to keep to your phone.
 
 ## What depends on the phone
@@ -40,6 +43,7 @@ A browser can clear stored data when space runs low or a site isn't used for a w
 | Camera permission | May be asked again each time, including in the Home Screen version | Usually remembered |
 | Install | Share, then Add to Home Screen | Browser menu, then Install or Add to Home screen |
 | Home Screen storage | Separate from Safari's, so photos don't carry over | Shared with Chrome |
+| Focus and brightness | Safari has no control for web pages, so the phone focuses by itself and Lineup applies the brightness to the full-size photo after the shot | Set on the camera itself where Chrome offers it |
 | Flash, lenses and photo size | Limited to what Safari offers web pages | Varies by phone and browser |
 | Saving | Share sheet, then Save Image | Share sheet or Downloads |
 
@@ -65,7 +69,7 @@ npm run e2e
 | `js/data/` | Styles, ideas and example photo loading |
 | `js/guide/` | Welcome, Shoot, Learn and Settings |
 | `js/camera/`, `js/vision.js` | Camera and live coaching |
-| `js/photos/` | Library and feedback after a shot |
+| `js/photos/` | Library, feedback after a shot, crop, and light and color |
 | `js/studio/` | Post and slide layouts |
 | `sw.js` | Offline support |
 | `docs/ARCHITECTURE.md` | Rules and contracts between the parts |
@@ -74,5 +78,5 @@ npm run e2e
 
 - Icons: [Lucide](https://lucide.dev), ISC licence
 - Typeface: Archivo, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Archivo.txt`)
-- Face and object detection: MediaPipe, Apache License 2.0 (`vendor/mediapipe/LICENSE`)
-- Example photos: authors, licences and sources are in `assets/ref/refs.json` and in the app under Settings, Credits
+- Face, object and subject detection: MediaPipe, Apache License 2.0 (`vendor/mediapipe/LICENSE`)
+- Example photos: authors, licences and sources are in `assets/ref/refs.json` and in the app under Settings, Credits. They are CC0, which covers copyright but not the consent of recognisable people. Replace those with your own photos before selling the app

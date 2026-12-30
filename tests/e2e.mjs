@@ -14,7 +14,7 @@ async function open(welcomed) {
   const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, hasTouch: true, isMobile: true, permissions: ['camera'], acceptDownloads: true });
   if (welcomed) await ctx.addInitScript(() => localStorage.getItem('lineup.settings') || localStorage.setItem('lineup.settings', '{"welcomed":true}'));
   const page = await ctx.newPage(); page.setDefaultTimeout(T);
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/^INFO:/.test(m.text()) && errors.push(m.text()));
   page.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); });
   return page;
 }
@@ -22,7 +22,7 @@ async function open(welcomed) {
 async function journey(name, steps) {
   for (const [what, fn] of steps) { try { await fn(); console.log(`ok   ${name}: ${what}`); } catch (e) { console.error(`FAIL ${name}: ${what}\n${e.message}`); process.exitCode = 1; return; } }
 }
-const library = page => page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h }))); }; }; }));
+const library = page => page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h, styleId: p.styleId, exposure: p.edited?.light?.delta?.exposure, look: p.edited?.light?.look, edited: p.edited && [p.edited.w, p.edited.h] }))); }; }; }));
 async function until(fn, what) { const end = Date.now() + T; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out waiting for ' + what); await new Promise(r => setTimeout(r, 150)); } }
 
 const [a, b, c] = await Promise.all([open(false), open(true), open(true)]);
@@ -38,6 +38,14 @@ await Promise.all([
       await a.getByRole('button', { name: /take (a )?photo|shutter/i }).first().click(); await a.waitForURL(/#\/photo\//);
       const [p] = await library(a); assert.equal(p.source, 'camera'); assert.ok(p.w > 0 && p.size > 0);
     }],
+    ['brightness is easy to turn down, and the photo gets it', async () => {
+      await a.goto(base + '?b#/camera/drama'); await a.getByRole('button', { name: /open camera/i }).click(); await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);
+      const f = await a.locator('.cam-finder').boundingBox(), x = f.x + f.width / 2, y = f.y + f.height * .4; assert.ok(f.width >= 430, `the picture is only ${f.width} px wide`);
+      await a.mouse.click(x, y); await a.locator('.cam-dot').waitFor({ state: 'attached' }); await a.mouse.move(x, y); await a.mouse.down(); await a.mouse.move(x, y + 130, { steps: 6 }); await a.mouse.up();
+      await a.getByRole('button', { name: /^Brightness: \u2212/ }).click(); assert.ok(+(await a.getByRole('slider', { name: 'Brightness' }).inputValue()) < -.5);
+      await a.getByRole('button', { name: /take (a )?photo|shutter/i }).first().click(); await a.waitForURL(/#\/photo\//);
+      const p = await until(async () => (await library(a)).find(q => q.styleId === 'drama' && q.exposure), 'the darker version'); assert.ok(p.exposure < -20 && p.size > 0);
+    }],
     ['feedback appears after the shot', () => a.getByRole('button', { name: 'Keep it' }).waitFor()],
   ]),
   journey('create', [
@@ -47,6 +55,11 @@ await Promise.all([
       const got = await until(async () => { const l = await library(b); return l.length === files.length && l; }, 'the import');
       const order = (x, y) => x - y; assert.deepEqual(got.map(p => p.size).sort(order), files.map(f => fs.statSync(f).size).sort(order));
     }],
+    ['light and color keeps the original', async () => {
+      const [first] = await library(b); await b.goto(base + '?e#/photo/' + first.id); await b.getByRole('button', { name: 'Light and color' }).click();
+      const look = b.locator('dialog.dv').getByRole('button', { name: 'Soft' }); await look.click(); await b.getByRole('button', { name: 'Done' }).click(); await b.locator('dialog.dv').waitFor({ state: 'detached', timeout: 60000 });   // finding the subject is slow without a graphics chip
+      const p = await until(async () => (await library(b)).find(q => q.id === first.id && q.look), 'the edited version'); assert.equal(p.look, 'soft'); assert.equal(p.size, first.size); assert.deepEqual(p.edited, [first.w, first.h]);
+    }],
     ['a layout exports at Instagram size', async () => {
       const ids = (await library(b)).map(p => p.id);
       await b.goto(base + '?c#/create/new?photos=' + ids.join(',')); await b.getByRole('button', { name: 'Use this layout' }).click(); await b.waitForURL(/#\/create\/(?!new)/);
@@ -55,9 +68,12 @@ await Promise.all([
       for (const [name, w, h] of await b.evaluate(() => window.shared)) { assert.match(name, /^lineup-\d+/); assert.deepEqual([w, h], [1080, 1350]); }
     }],
   ]),
-  journey('screens', ['shoot', 'photos', 'create', 'learn', 'learn/golden-spiral', 'settings', 'shot/portrait'].map((r, n) => [r + ' opens', async () => {
+  journey('screens', [['each guide shows its own photo', async () => {
+    await c.goto(base + '?g#/shot/portrait'); const src = () => c.locator('.gd-hero img').getAttribute('src'), seen = new Set([await src()]);
+    for (const n of ['Thirds', 'Centre', 'Frame', 'Spiral']) { await c.getByRole('button', { name: n, exact: true }).click(); await until(async () => !seen.has(await src()), `a new photo for ${n}`); seen.add(await src()); }
+  }], ...['shoot', 'photos', 'create', 'learn', 'learn/golden-spiral', 'settings', 'shot/portrait', 'shot/drama'].map((r, n) => [r + ' opens', async () => {
     await c.goto(base + `?s${n}#/${r}`); await c.locator('h1').first().waitFor(); assert.equal(await c.getByText("This screen didn't open").count(), 0);
-  }])),
+  }])]),
 ]);
 await journey('whole app', [['no errors in the console', () => assert.deepEqual(errors, [])], ['nothing is sent to any other site', () => assert.deepEqual(outside, [])]]);
 await browser.close(); server.close();
