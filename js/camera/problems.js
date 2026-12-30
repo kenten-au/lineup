@@ -40,7 +40,7 @@ export function explain(e) {
 }
 export function problemScreen(e, styleId, retry) {
   const { title, text } = explain(e);
-  return h('div', { class: 'cam-panel' }, h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close', () => go(`#/shot/${styleId}`))), h('h1', {}, title), h('p', {}, text),
+  return h('div', { class: 'cam-panel' }, h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close', () => go('#/photos'))), h('h1', {}, title), h('p', {}, text),
     h('div', { class: 'stack tight' }, h('button', { type: 'button', class: 'btn primary wide', onclick: retry }, icon('camera'), 'Try again'), importButton(styleId, { cls: 'btn wide' }), cameraAppButton(styleId, 'btn wide')),
     h('p', { class: 'small quiet' }, 'For the best quality, take photos in your camera app and import them here afterwards.'));
 }

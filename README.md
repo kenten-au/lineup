@@ -1,13 +1,23 @@
 # Lineup
 
-A web app that helps beginners take better photos. It draws guides on the camera, shows with arrows where to move, and lets you arrange the results into Instagram posts. Plain HTML, CSS and JavaScript: no account, no server, no build step.
+A web app that helps beginners take better photos. It opens on the camera, draws guides on the picture, shows with arrows where to move, can press the button for you, and lets you arrange the results into Instagram posts. Plain HTML, CSS and JavaScript: no account, no server, no build step.
 
 ## Who it is for
 
-- **People who want to take better photos.** Pick a kind of photo, see a guide on a real example, then try it.
+- **People who want to take better photos.** Follow the arrows, or say what you are taking (a selfie, food, a view) for help that fits. How to is behind a button.
 - **People who want good photos of themselves.** Set up the shot, hand over the phone, and Lineup shows the other person what to do.
 - **People who want the professional look.** Light and color points the light at the subject, darkens the rest without crushing it, and explains what each look does.
 - **People making Instagram posts.** Arrange photos into posts and slides. This also works well on a desktop.
+
+## How Auto decides
+
+With Auto on, the photo is taken when all of this has been true for about a second (a little longer for scenery):
+
+- the coach has nothing left to correct, and the subject it needs is in the picture
+- the phone is steady, by its motion sensor and by the picture itself
+- the picture is as sharp as it can get
+
+A yellow line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works. The rules are in `js/camera/auto.js`.
 
 ## Run it on your computer
 
@@ -58,7 +68,7 @@ npm test
 npm run e2e
 ```
 
-`npm test` checks the coaching rules, the arrows and signs, after-shot feedback, layouts and offline list. `npm run e2e` walks the whole app in a browser with a simulated camera: first run, shooting, feedback, import, layout and export. Real camera quality, flash, lenses and permission prompts still need a check on a real phone.
+`npm test` checks the coaching rules, the arrows and signs, after-shot feedback, layouts and offline list. On a busy computer, `SLOW=3` waits longer and `ONLY=aim` runs one part. `npm run e2e` walks the whole app in a browser with a simulated camera: first run, shooting, feedback, import, layout and export. Real camera quality, flash, lenses and permission prompts still need a check on a real phone.
 
 ## Project map
 
@@ -69,7 +79,7 @@ npm run e2e
 | `js/data/` | Styles, ideas and example photo loading |
 | `js/guide/` | Welcome, Shoot, occasions, Learn and Settings |
 | `js/data/moments.js` | The occasions: which shots, which guides and which finish each one uses |
-| `js/camera/`, `js/vision.js` | Camera and live coaching |
+| `js/camera/`, `js/vision.js` | Camera, its menus, live coaching and Auto |
 | `js/photos/` | Library, feedback after a shot, crop, and light and color |
 | `js/studio/` | Post and slide layouts |
 | `sw.js` | Offline support |

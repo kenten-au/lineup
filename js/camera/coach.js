@@ -131,7 +131,7 @@ export function evaluate(see, style, prev = null, target = undefined) {
     // In a group, someone facing away is easily missed, so the middle is only a rough guess.
     const off = c.target === 'people' ? .22 : { centre: .13, thirds: .24, either: .28 }[place];
     if (off && Math.abs(x - .5) > off - (prev === 'side' ? .04 : 0)) return move('side', .5);
-    if (face && Math.abs(face.turn || 0) > (prev === 'look' ? .35 : .5) && (x - .5) * face.turn > 0 && Math.abs(x - .5) > (prev === 'look' ? .03 : .07)) return move('look', .5, `to leave space where ${selfie ? 'you' : 'they'} look`);
+    if (face && c.look !== false && Math.abs(face.turn || 0) > (prev === 'look' ? .35 : .5) && (x - .5) * face.turn > 0 && Math.abs(x - .5) > (prev === 'look' ? .03 : .07)) return move('look', .5, `to leave space where ${selfie ? 'you' : 'they'} look`);
     if (place === 'side' && Math.abs(x - .5) < (prev === 'line' ? .13 : .1)) return move('line', x <= .5 ? .33 : .67, `to put ${selfie ? 'yourself' : c.target === 'person' ? 'them' : 'it'} on a side line`);
     if (place === 'side' && Math.abs(x - .5) > .32 - (prev === 'side' ? .04 : 0)) return move('side', x < .5 ? .33 : .67);
     const eyes = face?.eyes?.[1];
@@ -147,18 +147,30 @@ function turn(side, selfie, why) { const hand = selfie ? (side === 'left' ? 'rig
 
 /** Keeps the message calm: 3 of the last 5 looks must agree, and each message stays at least `hold` ms. */
 export function createCoach(style, { hold = 1200, need = 3, patience = 7000, snooze = 20000 } = {}) {
-  let shown = null, since = 0, recent = [], last = null, lastSeen = 0; const quiet = new Map();
+  let shown = null, since = 0, recent = [], last = null, lastSeen = 0, scene = 'none', wants = []; const quiet = new Map(), plain = style;
+  /** Some kinds change with what is in the picture: nobody, one face or several. Three looks in a row must agree. */
+  function follow(faces) {
+    const n = faces.length > 1 ? 'many' : faces.length ? 'one' : 'none'; wants.push(n); if (wants.length > 4) wants.shift();
+    if (n === scene || wants.length < 3 || !wants.slice(n === 'none' ? -4 : -3).every(w => w === n)) return;
+    scene = n; style = plain.scenes[n] ? { ...plain, coach: plain.scenes[n] } : plain; recent = []; last = null;
+  }
   return {
     get current() { return shown; },
     /** When the message on screen appeared. */
     get since() { return since; },
     get target() { return last; },
-    reset() { shown = null; recent = []; last = null; quiet.clear(); },
+    /** The rules in use right now. */
+    get style() { return style; },
+    /** Happy, and still happy in the newest looks. The message alone can be a second old. */
+    get sure() { return !!shown?.ok && recent.length > 2 && recent.slice(-3).every(r => r.ok); },
+    reset() { shown = null; recent = []; last = null; scene = 'none'; wants = []; style = plain; quiet.clear(); },
+    /** see.insist: keep asking for the subject instead of giving up, because nobody is going to press the button. */
     update(see, now) {
+      if (plain.scenes) follow(see.faces || []);
       // Some things can't be fixed, like the light in a room. Say it, wait, then help with the rest.
       if (shown && ['light', 'find'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
       // Nothing recognised: ask once, then let them shoot instead of repeating it.
-      if (shown?.id === 'find' && now - since > patience * .6) quiet.set('nobody', Infinity);
+      if (shown?.id === 'find' && !see.insist && now - since > patience * .6) quiet.set('nobody', Infinity);
       const skip = new Set([...quiet].filter(([, until]) => until > now).map(([k]) => k));
       const t = findTarget(see, style.coach, now - lastSeen < 1500 ? last : null);
       if (t) { last = t; lastSeen = now; quiet.delete('nobody'); } else if (now - lastSeen > 1500) last = null;

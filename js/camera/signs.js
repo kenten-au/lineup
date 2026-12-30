@@ -62,11 +62,12 @@ export function signFor(m, see, style) {
   if (m.go === 'turn-cw' || m.go === 'turn-ccw') return tilt && Math.abs(tilt.roll) < (style.coach.strictLevel ? .9 : 1.5) ? { type: 'there' } : { type: 'turn', cw: tilt ? tilt.roll > 0 : m.go === 'turn-cw' };
   if (m.id === 'upright' && tilt && !tilt.flat && Math.abs(tilt.pitch) < (style.coach.strictLevel ? 5 : 12)) return { type: 'there' };
   if (['tilt-up', 'tilt-down', 'flat'].includes(m.go)) return { type: 'tilt', from: clamp((tilt?.pitch ?? (selfie ? 40 : -40)) * (selfie ? 1 : -1), -78, 78), to: m.go === 'flat' ? 78 : 0, word: { 'tilt-up': 'Tilt up', 'tilt-down': 'Tilt down', flat: 'Hold it flat' }[m.go] };
-  if (m.go === 'still') return { type: 'badge', icon: 'hand', word: 'Hold still' };
+  if (m.go === 'still') return HOLD_STILL;
   if (m.go === 'light') return { type: 'badge', icon: 'sun', word: LIGHT[m.id] };
   if (m.go === 'find') { const [icon, word] = m.id === 'everyone' ? ['users', 'Get everyone in'] : selfie && t !== 'pet' && t !== 'object' ? ['user', 'Get in the picture'] : FIND[t]; return { type: 'badge', icon, word }; }
   return null;
 }
+export const HOLD_STILL = { type: 'badge', icon: 'hand', word: 'Hold still' };
 
 /**
  * Brightness that looks after itself: one small step per look, in stops. The phone already meters the scene, so this only helps

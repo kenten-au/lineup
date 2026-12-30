@@ -2,25 +2,26 @@ import { h, icon, toast, isDesktop } from './ui.js';
 import { settings } from './settings.js';
 const ROUTES = [
   [/^welcome$/, () => import('./guide/welcome.js')], [/^shoot$/, () => import('./guide/shoot.js'), 'shoot'],
-  [/^shot\/([\w-]+)$/, () => import('./guide/shot.js'), 'shoot'], [/^camera\/([\w-]+)$/, () => import('./camera/view.js'), 'shoot'],
+  [/^shot\/([\w-]+)$/, () => import('./guide/shot.js'), 'shoot'], [/^camera(?:\/([\w-]+))?$/, () => import('./camera/view.js'), 'shoot'],
   [/^moment\/([\w-]+)\/done$/, () => import('./studio/finish.js'), 'shoot'], [/^moment\/([\w-]+)$/, () => import('./guide/moment.js'), 'shoot'],
   [/^photos$/, () => import('./photos/library.js'), 'photos'], [/^photo\/([\w-]+)$/, () => import('./photos/photo.js'), 'photos'],
   [/^create$/, () => import('./studio/home.js'), 'create'], [/^create\/([\w-]+)$/, () => import('./studio/editor.js'), 'create'],
   [/^learn$/, () => import('./guide/learn.js'), 'learn'], [/^learn\/([\w-]+)$/, () => import('./guide/principle.js'), 'learn'],
   [/^settings$/, () => import('./guide/settings.js')],
 ];
-const TABS = [['shoot', 'camera', 'Shoot'], ['photos', 'images', 'Photos'], ['create', 'layout-grid', 'Create'], ['learn', 'book-open', 'Learn']];
+const TABS = [['shoot', 'camera', 'Camera'], ['photos', 'images', 'Photos'], ['create', 'layout-grid', 'Create'], ['learn', 'book-open', 'Learn']];
 const main = document.getElementById('main'), tabs = document.getElementById('tabs');
 let cleanup = null, run = 0, first = true;
-const home = () => !settings().welcomed ? 'welcome' : isDesktop() || settings().goal === 'posts' ? 'create' : 'shoot';
+// On a phone the camera is the first thing anyone sees. Help comes when they ask for it.
+const home = () => isDesktop() ? settings().welcomed ? 'create' : 'welcome' : settings().goal === 'posts' ? 'create' : 'camera';
 
 function drawTabs(active) {
-  tabs.replaceChildren(h('a', { class: 'brand', href: '#/' + home(), tabindex: '-1' }, 'Lineup'), ...TABS.map(([id, ic, name]) => h('a', { href: '#/' + id, 'aria-current': id === active ? 'page' : null }, icon(ic), h('span', {}, name))));
+  tabs.replaceChildren(h('a', { class: 'brand', href: '#/' + home(), tabindex: '-1' }, 'Lineup'), ...TABS.map(([id, ic, name]) => h('a', { href: id === 'shoot' && !isDesktop() ? '#/camera' : '#/' + id, 'aria-current': id === active ? 'page' : null }, icon(ic), h('span', {}, name))));
 }
 async function route() {
   const id = ++run;
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  if (!path || (path !== 'welcome' && !settings().welcomed)) return location.replace('#/' + home());
+  if (!path || (path !== 'welcome' && !settings().welcomed && isDesktop())) return location.replace('#/' + home());
   const hit = ROUTES.find(([re]) => re.test(path));
   if (!hit) return location.replace('#/' + home());
   const last = cleanup; cleanup = null; // taken first, so a quick second tap can't clean up twice

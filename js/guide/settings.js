@@ -4,7 +4,7 @@ import { settings, setSetting, resetSettings } from '../settings.js';
 import { storageInfo, wipeAll, listPhotos } from '../store.js';
 import { needsSaving, backupSheet } from '../photos/shared.js';
 import { refs } from '../data/refs.js';
-import { back, segment, bytes, forget, isIPhone } from './common.js';
+import { back, segment, bytes, forget, isIPhone, installed, shootHome, homeScreenSteps } from './common.js';
 export const VERSION = '1.0';
 
 const toggle = (key, name, line, after) => h('label', { class: 'switch' }, h('span', {}, h('strong', {}, name), line ? h('span', { class: 'quiet small' }, line) : null),
@@ -29,16 +29,15 @@ export async function render(root) {
     h('p', {}, 'If Camera is missing, open your phone\'s Settings, then Apps, Chrome, Permissions, and allow Camera.'));
   const people = Object.values(credits).filter(r => r?.author || r?.title);
   root.append(h('div', { class: 'page gd-settings' },
-    h('header', { class: 'page-head' }, back(settings().goal === 'posts' || isDesktop() ? '#/create' : '#/shoot', 'Back'), h('h1', {}, 'Settings')),
-    part('What you mostly want', segment('What you mostly want', 'goal', [['mine', 'Take better photos'], ['ofme', 'Photos of me'], ['posts', 'Instagram posts']], settings().goal, v => setSetting('goal', v)),
-      h('p', { class: 'quiet small' }, 'This decides where Lineup opens on your phone. Everything stays available.')),
+    h('header', { class: 'page-head' }, back(settings().goal === 'posts' || isDesktop() ? '#/create' : shootHome(), 'Back'), h('h1', {}, 'Settings')),
+    isDesktop() ? null : part('When Lineup opens', segment('When Lineup opens', 'goal', [['mine', 'Show the camera'], ['posts', 'Show my posts']], settings().goal === 'posts' ? 'posts' : 'mine', v => setSetting('goal', v))),
     part('Coaching',
-      toggle('coachBefore', 'Before the shot', 'A short reminder of what to do before the camera opens.'),
       toggle('coachLive', 'While you frame', 'Arrows and signs on the picture show where to move.'),
       toggle('coachWords', 'Written instructions', 'Shows each arrow or sign as a sentence too.'),
       toggle('coachAfter', 'After the shot', 'What went well and one thing to try next.'),
       toggle('voice', 'Speak out loud', 'Reads the camera instructions aloud. Handy when someone else holds the phone.')),
     part('Camera',
+      toggle('auto', 'Take photos automatically', 'Lineup presses the button when the picture is lined up and you hold still. Yours still works.'),
       toggle('guides', 'Show guides', 'Yellow lines on the camera. They are never saved into your photo.'),
       toggle('level', 'Show the level', 'Tells you when the phone is straight.'),
       toggle('mirrorSelfie', 'Mirror selfies', 'Shows the selfie camera like a mirror. The saved photo is not flipped.'),
@@ -54,7 +53,7 @@ export async function render(root) {
       more('Privacy', h('p', {}, 'Your photos and layouts stay in this browser on this device. Lineup has no account, no ads and no tracking, and it never sends your photos anywhere.'),
         h('p', {}, 'Face and object spotting runs on the phone itself. It finds where a face is, not whose it is.'),
         h('p', {}, 'Photos leave Lineup only when you save or share them.')),
-      h('p', {}, h('a', { href: '#/welcome' }, 'See the introduction again'))),
+      isIPhone() && !installed() ? more('Put Lineup on your Home Screen', ...homeScreenSteps()) : null),
     part('Credits',
       more('Example photos', people.length ? h('ul', { class: 'gd-credits small' }, people.map(r => h('li', {}, safeURL(r.source) ? h('a', { href: r.source, target: '_blank', rel: 'noopener noreferrer' }, r.title || 'Untitled') : r.title || 'Untitled', r.author ? ` by ${r.author}` : '', r.license ? `, ${r.license}` : ''))) : h('p', {}, 'The example photos are not on this device yet. Drawings are shown in their place.')),
       more('Software', h('ul', { class: 'gd-credits small' }, h('li', {}, 'Icons: Lucide, ISC licence'), h('li', {}, 'Typeface: Archivo, SIL Open Font License 1.1'), h('li', {}, 'Face and object spotting: MediaPipe, Apache License 2.0'))),
@@ -64,6 +63,6 @@ export async function render(root) {
     const yes = await confirmSheet({ title: 'Delete everything?', body: 'This removes every photo and layout in Lineup from this device, and puts the settings back to the start. It can\'t be undone. Photos you already saved to your phone are not affected.', yes: 'Delete everything', danger: true });
     if (!yes) return;
     try { await wipeAll(); } catch { toast('Nothing was deleted. Close other Lineup tabs and try again.'); return; }
-    resetSettings(); forget(); go('#/welcome'); toast('Everything in Lineup was deleted');
+    resetSettings(); forget(); go('#/'); toast('Everything in Lineup was deleted');
   }
 }

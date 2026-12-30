@@ -4,10 +4,10 @@ import { getPhoto, addPhoto, current } from '../store.js';
 import { askMotion } from '../camera/motion.js';
 import { settings } from '../settings.js';
 import { momentById, runOf, keepRun, endRun, nextShot, shotURL, taken } from '../data/moments.js';
-import { load, back } from './common.js';
+import { load, back, shootHome } from './common.js';
 
 export async function render(root, { id }) {
-  const m = momentById(id); if (!m) return go('#/shoot');
+  const m = momentById(id); if (!m) return go(shootHome());
   let run = runOf(id); const urls = [], prints = await Promise.all(m.shots.map(s => load(s.ref, { eager: true })));
   const list = h('ol', { class: 'gd-shots' }), dock = h('div', { class: 'gd-dock' });
   // Asking for the level here, from a tap, means no question later in the camera.
@@ -32,7 +32,7 @@ export async function render(root, { id }) {
     btn.disabled = false; if (!got.length) return toast('Those photos could not be opened'); if (files.length > 10) toast('Took the first 10 photos');
     run.extra = [...(run.extra || []), ...got]; run.draft = null; keepRun(run); go(`#/moment/${id}/done`);
   } }, icon('images'), 'Use photos I already took');
-  root.append(h('div', { class: 'page gd-moment' }, h('header', { class: 'page-head' }, back('#/shoot', 'Back'), h('h1', {}, m.name)),
+  root.append(h('div', { class: 'page gd-moment' }, h('header', { class: 'page-head' }, back(shootHome(), 'Back'), h('h1', {}, m.name)),
     h('p', { class: 'quiet gd-lead' }, 'Take these in any order. Skip what you don\'t need.'), list, h('div', { class: 'row gd-tools' }, own, again), dock));
   await draw();
   return () => { prints.forEach(p => p.stop()); urls.forEach(u => URL.revokeObjectURL(u)); };

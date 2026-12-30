@@ -9,7 +9,9 @@ const server = http.createServer((q, r) => { const p = path.join(ROOT, decodeURI
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/lineup/`;
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
-const errors = [], outside = [], T = 12000;
+const errors = [], outside = [];
+// On a busy computer: SLOW=4 waits four times as long, ONLY=shoot runs one journey.
+const SLOW = +process.env.SLOW || 1, ONLY = process.env.ONLY, T = 12000 * SLOW;
 async function open(welcomed) {
   const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, hasTouch: true, isMobile: true, permissions: ['camera'], acceptDownloads: true });
   if (welcomed) await ctx.addInitScript(() => localStorage.getItem('lineup.settings') || localStorage.setItem('lineup.settings', '{"welcomed":true}'));
@@ -22,14 +24,19 @@ async function open(welcomed) {
 }
 /** Steps inside one journey depend on each other, so a failure ends that journey only. */
 async function journey(name, steps) {
+  if (ONLY && name !== ONLY && name !== 'whole app') return;
   for (const [what, fn] of steps) { try { await fn(); console.log(`ok   ${name}: ${what}`); } catch (e) { console.error(`FAIL ${name}: ${what}\n${e.message}`); process.exitCode = 1; return; } }
 }
-const library = page => page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h, styleId: p.styleId, exposure: p.edited?.light?.delta?.exposure, look: p.edited?.light?.look, edited: p.edited && [p.edited.w, p.edited.h] }))); }; }; }));
+// Opening a library that isn't there yet would create an empty one, so look first.
+const library = page => page.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'lineup') ? new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h, styleId: p.styleId, exposure: p.edited?.light?.delta?.exposure, look: p.edited?.light?.look, edited: p.edited && [p.edited.w, p.edited.h] }))); }; }; }) : []);
 async function until(fn, what) { const end = Date.now() + T; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out waiting for ' + what); await new Promise(r => setTimeout(r, 150)); } }
+
+const sign = page => page.locator('.cam-signs').getAttribute('data-sign');
+const live = page => page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
 
 /** A pretend place: an example photo is the world, and the phone sees a window of it that moves when the phone does. */
 const place = () => {
-  localStorage.setItem('lineup.settings', '{"welcomed":true,"coachBefore":false}');
+  localStorage.setItem('lineup.settings', '{"welcomed":true}');
   const W = window.W = { x: .1, y: .45, away: 3.2, zoom: 1 }, im = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'); im.src = 'assets/ref/portrait.jpg'; c.width = 810; c.height = 1080;
   setInterval(() => { if (!im.width) return; const k = W.zoom / W.away * Math.max(810 / im.width, 1080 / im.height); g.fillStyle = '#8a8f92'; g.fillRect(0, 0, 810, 1080); g.drawImage(im, 405 - W.x * im.width * k, 540 - W.y * im.height * k, im.width * k, im.height * k); }, 60);
   MediaDevices.prototype.getUserMedia = async () => { const s = c.captureStream(15), t = s.getVideoTracks()[0]; t.getCapabilities = () => ({ zoom: { min: .5, max: 5 } }); t.getSettings = () => ({ facingMode: 'environment', zoom: W.zoom }); t.applyConstraints = async q => { W.zoom = q?.advanced?.[0]?.zoom || W.zoom; }; return s; };
@@ -39,29 +46,40 @@ const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), ope
 await d.addInitScript(place);
 await Promise.all([
   journey('shoot', [
-    ['the first screen leads straight to the occasions', async () => {
-      await a.goto(base); await a.getByRole('button', { name: 'Get started' }).click(); await a.waitForURL(/#\/shoot/); await a.getByRole('link', { name: 'Eating out' }).waitFor();
-      assert.equal(await a.locator('.gd-moments li').count(), 6); assert.ok(await a.locator('.gd-moments li').last().evaluate(e => e.getBoundingClientRect().bottom < innerHeight), 'all occasions fit on one screen');
+    ['the app opens on the camera, with nothing to read first', async () => {
+      await a.goto(base); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
+      for (const name of ['Menu', 'How to take this photo', 'Take photo', 'Take the photo automatically', 'Switch between back and front camera']) await a.getByRole('button', { name, exact: true }).waitFor();
+    }],
+    ['how to is one tap away', async () => {
+      await a.getByRole('button', { name: 'How to take this photo' }).click(); await a.getByText('What the signs mean').waitFor(); await a.keyboard.press('Escape'); await a.locator('dialog[open]').waitFor({ state: 'detached' });
+    }],
+    ['a selfie uses the front camera', async () => {
+      await a.evaluate(() => { const real = MediaDevices.prototype.getUserMedia; window.asked = []; MediaDevices.prototype.getUserMedia = function (q) { window.asked.push(JSON.stringify(q)); return real.call(this, q); }; });
+      await a.getByRole('button', { name: /^What are you taking/ }).click(); await a.locator('dialog').getByRole('button', { name: 'Selfie' }).click(); await a.waitForURL(/#\/camera\/selfie/);
+      await a.getByRole('button', { name: /^Kind of picture: Selfie/ }).waitFor(); await until(async () => /user/.test((await a.evaluate(() => window.asked)).join()), 'the front camera'); await live(a);
+    }],
+    ['the menu on the camera has the occasions too', async () => {
+      await a.getByRole('button', { name: /^Kind of picture/ }).click(); assert.equal(await a.locator('.cam-sets li').count(), 6);
     }],
     ['an occasion ends in a finished post, without choosing anything', async () => {
-      await a.getByRole('link', { name: 'Eating out' }).click(); await a.getByRole('button', { name: 'Start', exact: true }).click(); const video = () => a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0);
+      await a.getByRole('link', { name: 'Eating out' }).click(); await a.getByRole('button', { name: 'Start', exact: true }).click(); const video = () => live(a);
       for (const next of [/^Next: the drinks/, /^Next: the whole table/]) {
         await video(); await a.waitForTimeout(700); assert.equal(await a.getByRole('button', { name: /^(Timer|Level|Brightness)/ }).count(), 0, 'extra controls stay out of the way');
         await a.getByRole('button', { name: 'Take photo' }).click(); const go = a.getByRole('button', { name: next }); await go.waitFor(); if (/drinks/.test(next)) await go.click(); else await a.getByRole('link', { name: 'Finish here' }).click();
       }
-      await a.getByRole('heading', { name: 'Your post is ready' }).waitFor({ timeout: 60000 }); assert.equal(await a.locator('.st-show canvas').count(), 2);
+      await a.getByRole('heading', { name: 'Your post is ready' }).waitFor({ timeout: 60000 * SLOW }); assert.equal(await a.locator('.st-show canvas').count(), 2);
       const shots = await library(a); assert.equal(shots.length, 2); assert.ok(shots.every(p => p.look === 'clean' && p.size > 0));
       await a.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.shared = d.files.length; }; });
       await a.getByRole('button', { name: 'Save to my phone' }).click(); await a.getByRole('button', { name: /save \d+ photos?/i }).click(); await a.waitForFunction(() => window.shared === 2);
     }],
     ['a shot style opens the camera and stores the photo', async () => {
-      await a.goto(base + '?a#/shot/landscape'); await a.getByText('Try this shot').click(); await a.getByRole('button', { name: /open camera/i }).click();
-      await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);
+      await a.goto(base + '?a#/shot/landscape'); await a.getByText('Try this shot').click();
+      await live(a); await a.waitForTimeout(800);
       await a.getByRole('button', { name: /take (a )?photo|shutter/i }).first().click(); await a.waitForURL(/#\/photo\//);
       const p = (await library(a)).find(q => q.styleId === 'landscape'); assert.equal(p.source, 'camera'); assert.ok(p.w > 0 && p.size > 0);
     }],
     ['brightness is easy to turn down, and the photo gets it', async () => {
-      await a.goto(base + '?b#/camera/drama'); await a.getByRole('button', { name: /open camera/i }).click(); await a.waitForFunction(() => document.querySelector('video')?.videoWidth > 0); await a.waitForTimeout(800);
+      await a.goto(base + '?b#/camera/drama'); await live(a); await a.waitForTimeout(800);
       const f = await a.locator('.cam-finder').boundingBox(), x = f.x + f.width / 2, y = f.y + f.height * .4; assert.ok(f.width >= 430, `the picture is only ${f.width} px wide`);
       await a.mouse.click(x, y); await a.locator('.cam-dot').waitFor({ state: 'attached' }); await a.mouse.move(x, y); await a.mouse.down(); await a.mouse.move(x, y + 130, { steps: 6 }); await a.mouse.up();
       await a.getByRole('button', { name: /^Brightness: \u2212/ }).click(); assert.ok(+(await a.getByRole('slider', { name: 'Brightness' }).inputValue()) < -.5);
@@ -74,7 +92,7 @@ await Promise.all([
       await a.setViewportSize({ width: 375, height: 553 }); await a.evaluate(async () => (await import(new URL('js/ui.js', location.href.split('#')[0]).href)).toast('Saved from the live view at 1080 x 1440. Your camera app gives more detail.', { ms: 8000 }));
       await a.locator('.toast', { hasText: 'live view' }).waitFor(); await a.waitForTimeout(300);
       for (const name of buttons) assert.ok(await a.locator('.ph-one').getByText(name, { exact: true }).first().evaluate(e => { const x = e.closest('a,button') || e, r = x.getBoundingClientRect(); return [r.top + 4, r.bottom - 4].every(y => x.contains(document.elementFromPoint(r.left + r.width / 2, y))); }), name + ' is covered by something');
-      await a.setViewportSize(big); await a.getByRole('button', { name: 'Light and color' }).click(); const d = a.locator('dialog.dv'); await d.getByRole('button', { name: 'Clean' }).click(); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 });
+      await a.setViewportSize(big); await a.getByRole('button', { name: 'Light and color' }).click(); const d = a.locator('dialog.dv'); await d.getByRole('button', { name: 'Clean' }).click(); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 * SLOW });
       await until(async () => (await library(a)).some(q => q.source === 'camera' && q.look === 'clean'), 'the edited shot');
     }],
   ]),
@@ -87,7 +105,7 @@ await Promise.all([
     }],
     ['light and color keeps the original', async () => {
       const [first] = await library(b); await b.goto(base + '?e#/photo/' + first.id); await b.getByRole('button', { name: 'Light and color' }).click();
-      const look = b.locator('dialog.dv').getByRole('button', { name: 'Soft' }); await look.click(); await b.getByRole('button', { name: 'Done' }).click(); await b.locator('dialog.dv').waitFor({ state: 'detached', timeout: 60000 });   // finding the subject is slow without a graphics chip
+      const look = b.locator('dialog.dv').getByRole('button', { name: 'Soft' }); await look.click(); await b.getByRole('button', { name: 'Done' }).click(); await b.locator('dialog.dv').waitFor({ state: 'detached', timeout: 60000 * SLOW });   // finding the subject is slow without a graphics chip
       const p = await until(async () => (await library(b)).find(q => q.id === first.id && q.look), 'the edited version'); assert.equal(p.look, 'soft'); assert.equal(p.size, first.size); assert.deepEqual(p.edited, [first.w, first.h]);
     }],
     ['the chosen look is outlined when the editor opens again', async () => {
@@ -96,7 +114,7 @@ await Promise.all([
         await b.goto(base + `?${n}#/photo/` + first.id); await b.getByRole('button', { name: 'Light and color' }).click(); await on.waitFor();
         assert.deepEqual(await on.allInnerTexts(), ['Soft portrait']); assert.equal(await d.getByRole('button', { name: 'Last used' }).count(), 0);
         assert.ok(await on.evaluate(e => { const a = e.getBoundingClientRect(), r = e.parentElement.getBoundingClientRect(); return a.left >= r.left - 1 && a.right <= r.right + 1; }), 'the chosen look is in view');
-        if (strength) { await d.getByRole('slider', { name: 'Strength' }).fill(strength); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 }); }
+        if (strength) { await d.getByRole('slider', { name: 'Strength' }).fill(strength); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 * SLOW }); }
       }
     }],
     ['a layout exports at Instagram size', async () => {
@@ -108,14 +126,23 @@ await Promise.all([
     }],
   ]),
   journey('aim', [['following only the arrow leads to a good photo', async () => {
-    await d.goto(base + '#/camera/portrait'); const signs = d.locator('.cam-signs'), sign = () => signs.getAttribute('data-sign');
-    await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow', null, { timeout: 40000 });
+    await d.goto(base + '#/camera/portrait');     await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow', null, { timeout: 40000 * SLOW });
     assert.ok((await d.locator('.cam-say').boundingBox()).width <= 1, 'the sentence is hidden'); assert.match(await d.locator('.cam-say').textContent(), /^Move the phone right/);
-    let moves = 0; for (const end = Date.now() + 25000; await sign() !== 'ok'; await d.waitForTimeout(200)) {
+    let moves = 0; for (const end = Date.now() + 25000 * SLOW; await sign(d) !== 'ok'; await d.waitForTimeout(200)) {
       assert.ok(Date.now() < end, 'never got to a good photo');
-      if (await sign() === 'arrow') { moves++; await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; }); }
+      if (await sign(d) === 'arrow') { moves++; await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; }); }
     }
     assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
+  }], ['auto waits while the picture is wrong, then takes one photo by itself', async () => {
+    const wrong = () => d.evaluate(() => { W.x = .1; W.y = .45; }); await wrong(); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow');
+    await d.getByRole('button', { name: 'Take the photo automatically' }).click(); await d.waitForTimeout(3500); assert.equal((await library(d)).length, 0, 'it fired too early');
+    for (const end = Date.now() + 30000 * SLOW; !(await library(d)).length; await d.waitForTimeout(250)) {
+      assert.ok(Date.now() < end, 'it never fired');
+      if (await sign(d) === 'arrow') await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; });
+    }
+    assert.match(d.url(), /#\/camera\/portrait/, 'it stays in the camera'); await d.waitForTimeout(4000); assert.equal((await library(d)).length, 1, 'the same picture is taken once');
+  }], ['with auto on, the button still works', async () => {
+    await d.evaluate(() => { W.x = .1; W.y = .45; }); await d.getByRole('button', { name: 'Take photo' }).click(); await until(async () => (await library(d)).length === 2, 'the photo');
   }]]),
   journey('screens', [['each guide shows its own photo', async () => {
     await c.goto(base + '?g#/shot/portrait'); const src = () => c.locator('.gd-hero img').getAttribute('src'), seen = new Set([await src()]);

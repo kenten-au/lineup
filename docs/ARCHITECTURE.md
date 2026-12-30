@@ -8,7 +8,6 @@ Main device: iPhone (16 Pro Max first), Safari. Second: Android Chrome. Desktop 
 | Goal (`settings().goal`) | What they want | Starts on |
 |---|---|---|
 | `mine` | Learn to take better photos themselves | Shoot, all styles |
-| `ofme` | Get someone else to take a good photo of them | Shoot, people styles, handoff mode |
 | `posts` | Arrange photos for Instagram | Create |
 
 A desktop always starts on Create. Every feature stays reachable whatever the goal.

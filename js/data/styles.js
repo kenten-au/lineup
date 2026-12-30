@@ -1,12 +1,28 @@
 // Shot styles: what to show, what to say and what the live coach should check.
 // coach.target: face | person | people | pet | object | none
 // coach.size: wanted height of the target as a share of the frame [min, max]
+// coach.look: false = a turned face needs no extra space, because in a selfie the eyes stay on the lens
 // coach.place: thirds | centre | either | side      coach.pitch: 'level' | 'down' (overhead) | 'any'
 export const GROUPS = [{ id: 'food', name: 'Food and drinks' }, { id: 'people', name: 'People' }, { id: 'places', name: 'Places' }, { id: 'things', name: 'Things and animals' }];
 // shots: guide → example photo that was framed that way (assets/ref). The first one is the style's cover.
 const S = (id, name, group, o) => ({ id, name, group, overlays: Object.keys(o.shots), ref: Object.values(o.shots)[0], ...o });
 export const photoFor = (style, overlay) => style.shots[overlay] || style.ref;
+const PEOPLE = { target: 'people', size: [.07, .34], place: 'centre', inside: true, pitch: 'any', light: 'face' };
+/** Before anyone has picked a kind: straight and bright, and once a face shows up, that face. Not in the list, because it teaches nothing. */
+export const ANY = { ...S('any', 'Any photo', 'any', {
+  shots: { thirds: 'foreground', centre: 'negative-space', phi: 'golden-spiral' }, principles: ['thirds', 'light', 'level'], zoom: 1,
+  steps: ['Follow the arrow.', 'Shoes mean step closer or back.', 'Shoot when the picture gets a yellow edge.'], flash: 'avoid', flashTip: 'Flash only reaches a few steps. A lamp or a window looks better.',
+  coach: { target: 'none', pitch: 'any', light: 'scene' } }), any: true,
+  scenes: { one: { target: 'face', size: [.08, .6], place: 'either', pitch: 'any', light: 'face' }, many: PEOPLE } };
 export const STYLES = [
+  S('selfie', 'Selfie', 'people', {
+    blurb: 'You, or you and your friends, with the front camera.', facing: 'user',
+    shots: { portrait: 'selfie', group: 'selfie-group' }, principles: ['light', 'headroom', 'negative-space'], zoom: 1,
+    why: 'The light comes from the front, so the face is brighter than everything behind it. The eyes look into the lens, and the camera is far enough away to keep the face in its natural shape.',
+    steps: ['Turn until the window, lamp or open sky is in front of you.', 'Stretch your arm. Close to the lens, noses look bigger.', 'Hold the phone a little above your eyes.', 'Look at the lens, not at yourself on the screen.', 'Turn on Auto, so you don\'t shake the phone by tapping.'],
+    mistakes: ['Standing with a bright window behind you.', 'Holding the phone too close or below your chin.', 'Friends at the edge of the picture, where the lens stretches them.'],
+    flash: 'avoid', flashTip: 'There is no flash on this side. Turn toward a lamp or a bright screen.',
+    coach: { target: 'face', size: [.2, .5], place: 'either', look: false, eyeLine: .36, pitch: 'any', light: 'face' }, scenes: { many: { ...PEOPLE, size: [.1, .42] } } }),
   S('portrait', 'Portrait', 'people', {
     ofMe: true, blurb: 'One person, chest up, with the eyes doing the work.',
     shots: { portrait: 'portrait', thirds: 'portrait-thirds', centre: 'portrait-centre', frame: 'portrait-frame', spiral: 'portrait-spiral' }, principles: ['headroom', 'thirds', 'light', 'negative-space'], zoom: 2,
@@ -144,5 +160,4 @@ export const STYLES = [
     flash: 'avoid', flashTip: 'Flash fills the shadows and flattens the picture.',
     coach: { target: 'none', pitch: 'any', light: 'drama' } }),
 ];
-export const styleById = id => STYLES.find(s => s.id === id);
-export const styleFor = goal => goal === 'ofme' ? STYLES.filter(s => s.ofMe) : STYLES;
+export const styleById = id => id === 'any' ? ANY : STYLES.find(s => s.id === id);

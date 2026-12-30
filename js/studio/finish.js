@@ -3,7 +3,7 @@ import { h, icon, go, toast } from '../ui.js';
 import { getPhoto, setEdited, updatePhoto, saveDraft, getDraft, isQuotaError } from '../store.js';
 import { momentById, runOf, keepRun, taken } from '../data/moments.js';
 import { NEW_EDIT } from '../photos/looks.js';
-import { back } from '../guide/common.js';
+import { back, shootHome } from '../guide/common.js';
 import { RATIOS, slidesOf } from './templates.js';
 import { compose } from './suggest.js';
 import { Bank, mini, loadType, release } from './render.js';
@@ -13,7 +13,7 @@ import { openExport } from './export.js';
 const waysFor = n => n === 1 ? ['each'] : n < 5 ? ['each', 'grid', 'matte'] : ['hero', 'each', 'grid', 'mix'];
 export async function render(root, { id }) {
   const m = momentById(id), run = m && runOf(id), recs = m ? (await Promise.all(taken(m, run).map(getPhoto))).filter(Boolean) : [];
-  if (!recs.length) return go(m ? '#/moment/' + id : '#/shoot');
+  if (!recs.length) return go(m ? '#/moment/' + id : shootHome());
   let dead = false, doc = null, way = 0; const bank = new Bank(), page = h('div', { class: 'page stack st-done' }); root.append(page);
   const bar = h('progress', { max: recs.length, value: 0, 'aria-label': 'Finishing your photos' });
   page.append(h('h1', {}, 'Finishing your photos'), bar);

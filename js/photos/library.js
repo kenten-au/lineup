@@ -4,6 +4,7 @@ import { listPhotos, addPhoto, current, takenTime, isQuotaError } from '../store
 import { saveFiles } from '../images.js';
 import { styleById } from '../data/styles.js';
 import { needsSaving, fileFor, deleteWithUndo, markSaved, backupSheet, openError, explain } from './shared.js';
+import { shootHome } from '../guide/common.js';
 const HIDE = 'lineup.saveNotice';
 let filter = 'all', scroll = 0; // kept while the app is open, so coming back lands in the same place
 
@@ -54,7 +55,7 @@ export async function render(root, { query }) {
   function drawGrid() {
     io.disconnect(); cells.clear();
     if (!photos.length) return grid.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'No photos yet'), h('p', {}, 'Take one with a guide on screen, or bring in photos you already have. They stay on this device.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/shoot' }, icon('camera'), 'Take a photo'), h('button', { type: 'button', class: 'btn', onclick: choose }, icon('image-plus'), 'Import photos'))));
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: shootHome() }, icon('camera'), 'Take a photo'), h('button', { type: 'button', class: 'btn', onclick: choose }, icon('image-plus'), 'Import photos'))));
     const list = shown();
     if (!list.length) return grid.replaceChildren(h('p', { class: 'quiet ph-none' }, filter === 'fav' ? 'Tap the heart on a photo to keep it here.' : filter === 'unsaved' ? 'Everything you took is saved to your phone.' : 'No photos here.'));
     const days = new Map(); for (const p of list) { const k = new Date(takenTime(p)).toDateString(); days.has(k) ? days.get(k).push(p) : days.set(k, [p]); }

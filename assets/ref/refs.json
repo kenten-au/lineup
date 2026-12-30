@@ -1093,5 +1093,35 @@
   "author": "Janko Ferlič",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Romantic_dinner_for_one_(Unsplash).jpg"
+ },
+ "selfie": {
+  "src": "selfie.jpg",
+  "w": 799,
+  "h": 998,
+  "alt": "Woman with long red hair looking straight into the camera in front of a green hedge",
+  "note": "The light comes from the front, so her face is the brightest thing. She looks into the lens, so she looks at you.",
+  "focus": [
+   0.5,
+   0.359
+  ],
+  "title": "Brunette woman portrait",
+  "author": "Christopher Campbell",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Brunette_woman_portrait_(Unsplash).jpg"
+ },
+ "selfie-group": {
+  "src": "selfie-group.jpg",
+  "w": 900,
+  "h": 1125,
+  "alt": "Couple wrapped in a red blanket, laughing with their heads together",
+  "note": "Their heads touch, so both faces fit without anyone being at the edge.",
+  "focus": [
+   0.49,
+   0.42
+  ],
+  "title": "It's cold out here",
+  "author": "Brooke Cagle",
+  "license": "CC0 1.0",
+  "source": "https://commons.wikimedia.org/wiki/File:It%27s_cold_out_here_(Unsplash).jpg"
  }
 }

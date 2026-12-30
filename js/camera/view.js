@@ -1,15 +1,18 @@
-// The camera: framing guides, live coaching and full-quality capture. Route #/camera/:styleId?mode=handoff&overlay=spiral&flip=1
+// The camera: framing guides, live coaching and full-quality capture. Route #/camera, or #/camera/:styleId?mode=handoff&overlay=spiral&flip=1
 import { h, icon, iconBtn, toast, sheet, go, isDesktop } from '../ui.js';
 import { settings, setSetting } from '../settings.js';
-import { STYLES, styleById, photoFor } from '../data/styles.js';
+import { ANY, STYLES, styleById, photoFor } from '../data/styles.js';
 import { refs } from '../data/refs.js';
 import { OVERLAYS, overlaySVG } from '../overlays.js';
 import { addPhoto, setEdited, isQuotaError } from '../store.js';
-import { asFile, saveFiles } from '../images.js';
+import { asFile, saveFiles, makeCanvas, scaled } from '../images.js';
 import { loadVision, detect, measure } from '../vision.js';
 import { createCoach, flashAdvice, isLevel } from './coach.js';
-import { signFor, autoLight, zoomStops } from './signs.js';
-import { createSigns, legend } from './signs-view.js';
+import { signFor, autoLight, zoomStops, HOLD_STILL } from './signs.js';
+import { createSigns } from './signs-view.js';
+import { createAuto, createStillness } from './auto.js';
+import { kindSheet, howSheet, menuSheet } from './menus.js';
+import { recentKind, rememberShot } from '../guide/common.js';
 import { createTracker } from './track.js';
 import { createSession } from './session.js';
 import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
@@ -19,16 +22,19 @@ import { NEW_EDIT } from '../photos/looks.js';
 
 const FLASH = { off: ['zap-off', 'Off'], auto: ['zap', 'Auto'], on: ['zap', 'On'] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let sizeTold = false;   // once per visit is enough
 
 export async function render(root, { id, query }) {
-  const style = styleById(id) || STYLES[0], handoff = query.get('mode') === 'handoff';
+  const style = styleById(id) || styleById(recentKind()) || ANY, saveAs = style.any ? null : style.id, handoff = query.get('mode') === 'handoff';
   // One shot from an occasion: the choices are made, and the next shot follows.
   const moment = handoff ? null : momentById(query.get('moment')), step = moment ? Math.min(moment.shots.length - 1, Math.max(0, Number(query.get('step')) || 0)) : 0;
   document.body.classList.add('immersive', 'cam-on');
+  /** Another kind of photo replaces this one, so Back never walks through every kind that was tried. */
+  const swap = to => location.replace('#/camera/' + to);
   const S = {
     gone: false, overlay: OVERLAYS[query.get('overlay')] ? query.get('overlay') : style.overlays[0], flip: Number(query.get('flip')) & 3,
     guides: handoff || settings().guides, flash: 'off', timer: settings().timer || (style.coach.steady ? 3 : 0),
-    tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false, more: false,
+    tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false, more: false, auto: !handoff && settings().auto,
     ev: style.ev || 0, evAuto: !style.ev, lens: null, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
   };
   // The example shown is the one that was framed with the chosen guide.
@@ -42,43 +48,34 @@ export async function render(root, { id, query }) {
   /** The reference photo, or nothing if the file isn't there. */
   const refImg = (cls, gone) => { const i = h('img', { class: cls, alt: refAlt(), src: refSrc(), 'data-ref': '' }); i.addEventListener('error', () => { gone?.(); i.remove(); }); return i; };
   const guideOrder = [...style.overlays, ...Object.keys(OVERLAYS).filter(k => !style.overlays.includes(k))];
-  const leave = () => go(moment ? '#/moment/' + moment.id : `#/shot/${style.id}`);
+  const leave = () => go(moment ? '#/moment/' + moment.id : handoff ? '#/camera/' + style.id : '#/photos');
 
   // ---------- Live parts ----------
   const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Live camera view' });
   const session = createSession(video, { onChange: syncCamera, onEnded: () => { if (!document.hidden && !S.gone) reopen(); } });
-  const coach = createCoach(style), tracker = createTracker();
+  const coach = createCoach(style), tracker = createTracker(), auto = createAuto(), stillness = createStillness(makeCanvas);
+  let facing = style.facing || null;   // selfies start with the front camera
   let opening = false, looping = false, needsAsk = false, motion = null, wake = null, loop = 0, ui = null, reopening = false;
 
   // ---------- Before the camera ----------
-  function briefing() {
-    const skip = h('input', { type: 'checkbox' });
-    app.replaceChildren(h('div', { class: 'cam-panel cam-brief' },
-      h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close the camera', leave)),
-      h('h1', {}, style.name),
-      h('ol', { class: 'cam-ol' }, style.steps.slice(0, 3).map(s => h('li', {}, s))),
-      helping() ? legend() : null,
-      h('p', { class: 'cam-tip' }, icon('zap'), h('span', {}, style.flashTip)),
-      h('button', { type: 'button', class: 'btn primary wide', onclick: () => { if (skip.checked) setSetting('coachBefore', false); start(true); } }, icon('camera'), 'Open camera'),
-      h('label', { class: 'cam-check' }, skip, h('span', {}, 'Don\'t show this again'))));
-  }
   function desktopFirst() {
     app.replaceChildren(h('div', { class: 'cam-panel' },
       h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close', leave)),
       h('h1', {}, 'Bring in photos from your phone'),
       h('p', {}, 'A computer is best for choosing and laying out photos. Take them on your phone, then import them here.'),
-      h('div', { class: 'stack tight' }, importButton(style.id, { label: 'Import photos', cls: 'btn primary wide' }),
+      h('div', { class: 'stack tight' }, importButton(saveAs, { label: 'Import photos', cls: 'btn primary wide' }),
         h('button', { type: 'button', class: 'btn wide', onclick: () => start(true) }, icon('camera'), 'Use this computer\'s webcam'))));
   }
   function handoffSetup() {
     const print = h('div', { class: 'cam-setup-print' }), draw = () => { print.querySelector('svg')?.remove(); print.append(overlaySVG(S.overlay, { ratio: .75, flip: S.flip })); flip.hidden = !OVERLAYS[S.overlay].flips; };
     const flip = h('button', { type: 'button', class: 'chip', onclick: () => { S.flip = (S.flip + 1) % OVERLAYS[S.overlay].flips; draw(); } }, icon('flip-horizontal'), 'Flip');
     const chips = guideOrder.map(k => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === S.overlay), onclick: e => { S.overlay = k; S.flip = 0; for (const c of chips) c.setAttribute('aria-pressed', String(c === e.currentTarget)); draw(); newRef(); } }, OVERLAYS[k].short));
+    const kinds = STYLES.filter(s => s.ofMe).map(s => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(s === style), onclick: () => swap(s.id + '?mode=handoff') }, s.name));
     print.append(refImg('', () => print.classList.add('cam-noref')));
     app.replaceChildren(h('div', { class: 'cam-panel' },
       h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close', leave)),
       h('h1', {}, 'Set up your photo'), h('p', {}, 'Pick how you want it framed. The person holding the phone will see one instruction at a time.'),
-      print, h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' }, flip, chips),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Kind of photo' }, kinds), print, h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' }, flip, chips),
       h('button', { type: 'button', class: 'btn primary wide', onclick: () => start(true) }, icon('users'), 'Hand over the phone'),
       h('p', { class: 'small quiet' }, 'Allow the camera first if your phone asks, then pass it on.')));
     draw();
@@ -94,14 +91,15 @@ export async function render(root, { id, query }) {
     await openCamera(style.zoom);
   }
   async function openCamera(zoom) {
-    ui.say.textContent = 'Opening the camera'; ui.say.classList.remove('cam-unseen'); ui.signs.draw(null); ui.shutter.disabled = true; opening = true;
+    ui.say.textContent = settings().welcomed ? 'Opening the camera' : 'Lineup needs the camera to show you where to move. Photos stay on this phone.'; ui.say.classList.remove('cam-unseen'); ui.signs.draw(null); ui.shutter.disabled = true; opening = true;
     try {
-      const ok = await session.open(session.facing, zoom);
+      const ok = await session.open(facing || session.facing, zoom); facing = null;
       if (S.gone || document.hidden) return session.close();
       if (!ok) return;
-    } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, style.id, () => start(true))); } return; }
+    } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, saveAs, () => start(true))); } return; }
     finally { opening = false; }
-    S.opened = true; ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
+    if (!settings().welcomed) setSetting('welcomed', true);
+    S.opened = true; auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
   }
   async function reopen() {
@@ -111,13 +109,15 @@ export async function render(root, { id, query }) {
   /** Back from another app, or a photo has just finished: make sure the live view and the coach are running. */
   function resume() { if (S.gone || !ui || document.hidden || opening || handoffDone()) return; if (!session.live) reopen(); else if (!looping) startLoop(); }
   async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); if (S.gone) wake?.release(); } catch { /* low battery mode */ } }
+  /** iPhone only lets a page ask for its motion sensors from a tap. Any tap on these buttons will do, and it asks once. */
+  function senses() { if (motionNeedsTap()) askMotion().then(ok => { if (ok && !S.gone) startMotion(); }); }
   function startMotion() { motion ||= watchMotion(() => session.selfie, drawLevel); }
 
   // ---------- Camera screen ----------
   function drawCamera() {
     const guide = h('div', { class: 'cam-guide' }), ghost = h('div', { class: 'cam-ghost', hidden: true }), level = h('div', { class: 'cam-level' + (style.coach.target === 'none' ? ' cam-keep' : ''), hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-level-fix' }), h('i', { class: 'cam-level-line' }), h('span', {}));
     const sunMark = h('i', { class: 'cam-sun' }, icon('sun')), focusWord = h('span', { class: 'cam-focus-word' }), dot = h('div', { class: 'cam-dot', hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-box' }), h('i', { class: 'cam-track' }, sunMark), focusWord), count = h('div', { class: 'cam-count', hidden: true, role: 'timer' }), blink = h('i', { class: 'cam-blink' }), signs = createSigns();
-    const finder = h('div', { class: 'cam-finder' }, video, ghost, guide, level, signs.el, dot, count, blink);
+    const finder = h('div', { class: 'cam-finder' }, video, h('i', { class: 'cam-fill', 'aria-hidden': 'true' }), ghost, guide, level, signs.el, dot, count, blink);
     const say = h('p', { class: 'cam-say', role: 'status', 'aria-live': 'polite' });
     const shutter = h('button', { type: 'button', class: 'cam-shutter', 'aria-label': 'Take photo', onclick: press }, h('i'));
     const tray = h('div', { class: 'cam-tray' }), thumb = h('a', { class: 'cam-thumb', hidden: true });
@@ -139,11 +139,15 @@ export async function render(root, { id, query }) {
       ui.voiceBtn = h('button', { type: 'button', class: 'cam-tool', onclick: () => { const v = !settings().voice; setSetting('voice', v); if (v) { unlockVoice(); speak('Voice help is on'); } else window.speechSynthesis?.cancel(); drawTools(); } });
       ui.lightBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-expanded': 'false', onclick: () => openTray('light') });
       ui.moreBtn = h('button', { type: 'button', class: 'cam-tool cam-more', 'aria-expanded': 'false', 'aria-label': 'More camera controls', onclick: () => { S.more = !S.more; if (!S.more && S.tray !== 'zoom') { S.tray = 'zoom'; drawTray(); } drawTools(); } });
-      ui.title = h('p', { class: 'cam-title' }, h('strong', {}, moment ? moment.shots[step].name : style.name), moment ? h('span', {}, `${step + 1} of ${moment.shots.length}`) : null);
-      ui.tools.append(iconBtn('x', 'Close the camera', leave), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
+      ui.moreBtn.addEventListener('click', senses);
+      ui.title = moment ? h('p', { class: 'cam-title' }, h('strong', {}, moment.shots[step].name), h('span', {}, `${step + 1} of ${moment.shots.length}`))
+        : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind', 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${style.name}. Change it`, onclick: () => { senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } }, h('strong', {}, style.any ? 'What are you taking?' : style.name), icon('chevron-down')));
+      ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto'));
+      ui.howBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-haspopup': 'dialog', onclick: () => howSheet(style) }); tool(ui.howBtn, 'circle-help', 'How to', 'How to take this photo', false);
+      ui.tools.append(moment ? iconBtn('x', 'Close the camera', leave) : iconBtn('menu', 'Menu', () => menuSheet(), { 'aria-haspopup': 'dialog' }), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
       // The example is always in view, so nobody has to look for it.
-      const like = h('button', { type: 'button', class: 'cam-like', 'aria-label': 'Example photo. Tap to lay it over the picture.', onclick: () => openTray('ref') }, refImg('', () => like.remove()));
-      ui.side.append(h('div', { class: 'cam-controls' }, h('div', { class: 'cam-slot' }, like, thumb), ui.guideBtn, shutter, ui.refBtn, ui.flipBtn));
+      const like = style.any ? h('a', { class: 'cam-like cam-roll', href: '#/photos', 'aria-label': 'Your photos' }, icon('images')) : h('button', { type: 'button', class: 'cam-like', 'aria-label': 'Example photo. Tap to lay it over the picture.', onclick: () => openTray('ref') }, refImg('', () => like.remove()));
+      ui.side.append(h('div', { class: 'cam-controls' }, h('div', { class: 'cam-slot' }, like, thumb), ui.autoBtn, ui.guideBtn, shutter, ui.howBtn, ui.refBtn, ui.flipBtn));
       const probe = new Image(); probe.onerror = () => { ui?.refBtn && (ui.refBtn.style.visibility = 'hidden'); }; probe.src = refSrc();
       drawTools();
     }
@@ -155,10 +159,13 @@ export async function render(root, { id, query }) {
     if (!ui?.flashBtn) return;
     // Out of the way until asked for. Anything switched on stays visible, so it never surprises anyone.
     const show = (btn, on, able = true) => { btn.hidden = !able || !(S.more || on); };
-    show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, needsAsk);
+    show(ui.flashBtn, S.flash !== 'off', session.canFlash() && session.facing !== 'user'); show(ui.lightBtn, !S.evAuto || S.tray === 'light'); show(ui.timerBtn, !!S.timer); show(ui.voiceBtn, settings().voice); show(ui.levelBtn, false);
+    // More swaps the two everyday buttons for the two that change what is drawn on the picture.
+    ui.guideBtn.hidden = !S.more; ui.autoBtn.hidden = S.more; ui.refBtn.hidden = !S.more || !!style.any; ui.howBtn.hidden = S.more && !style.any;
+    app.classList.toggle('cam-auto', S.auto); ui.autoBtn.setAttribute('aria-pressed', String(S.auto)); ui.autoBtn.setAttribute('aria-label', 'Take the photo automatically');
     app.classList.toggle('cam-all', S.more); ui.moreBtn.setAttribute('aria-expanded', String(S.more)); tool(ui.moreBtn, S.more ? 'x' : 'sliders-horizontal', S.more ? 'Less' : 'More', S.more ? 'Fewer camera controls' : 'More camera controls', false);
     tool(ui.flashBtn, FLASH[S.flash][0], FLASH[S.flash][1], `Flash: ${FLASH[S.flash][1].toLowerCase()}`, S.flash !== 'off');
-    const lit = S.evAuto ? 'Auto' : S.ev ? evText(S.ev) : 'Normal'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.evAuto ? 'automatic' : S.ev ? evText(S.ev) : 'normal'}`, !S.evAuto);
+    const lit = S.evAuto ? 'Light' : S.ev ? evText(S.ev) : 'Normal'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.evAuto ? 'automatic' : S.ev ? evText(S.ev) : 'normal'}`, !S.evAuto);
     tool(ui.timerBtn, 'timer', S.timer ? `${S.timer} s` : 'Off', S.timer ? `Timer: ${S.timer} seconds` : 'Timer: off', !!S.timer);
     if (needsAsk) tool(ui.levelBtn, 'ruler', 'Turn on', 'Turn on level', false);
     else tool(ui.levelBtn, 'ruler', settings().level ? 'Level' : 'Off', `Level: ${settings().level ? 'on' : 'off'}`, settings().level);
@@ -168,7 +175,10 @@ export async function render(root, { id, query }) {
   function nextFlash() { S.flash = { off: 'auto', auto: 'on', on: 'off' }[S.flash]; drawTools(); note(advice().text); }
   async function switchCamera() {
     if (session.busy || S.shooting || S.stopTimer || opening) return;
-    ui.flipBtn.disabled = ui.shutter.disabled = true; const next = session.facing === 'user' ? 'environment' : 'user';
+    const next = session.facing === 'user' ? 'environment' : 'user'; senses();
+    // The front camera is for selfies, so the help changes with it.
+    if (!moment && style.any && next === 'user') return swap('selfie'); if (!moment && style.facing === 'user' && next === 'environment') return swap('any');
+    ui.flipBtn.disabled = ui.shutter.disabled = true; auto.reset(); stillness.reset();
     dropTap(); coach.reset(); S.light = S.target = null; S.ev = 0; S.evAuto = true;
     try { await session.open(next, next === 'user' ? 1 : style.zoom); if (S.gone || document.hidden) session.close(); else setLight(0, true); }
     catch (e) { console.warn(e); await session.open(next === 'user' ? 'environment' : 'user', style.zoom).catch(() => {}); toast('That camera didn\'t open'); }
@@ -263,19 +273,19 @@ export async function render(root, { id, query }) {
 
   // ---------- Coaching loop ----------
   /** Someone else is holding the phone: they always get instructions. */
-  const helping = () => handoff || settings().coachLive;
+  const helping = () => handoff || settings().coachLive || S.auto;
   /** Sentences are optional, except for someone who was just handed the phone. */
   const written = () => handoff || settings().coachWords;
   const wantsObjects = ['person', 'pet', 'object'].includes(style.coach.target);
   function startLoop() {
     stopLoop(); looping = true; const mine = loop; let looks = 0, gap = 140, tip = 0, tipAt = -Infinity, seen = true;
-    if (S.vision === null && helping() && style.coach.target !== 'none') { S.vision = 'loading'; loadVision({ objects: wantsObjects }).then(() => { S.vision = 'on'; }, e => { console.warn('Live detection is off', e); S.vision = 'failed'; }); }
+    if (S.vision === null && helping() && (style.scenes || style.coach.target !== 'none')) { S.vision = 'loading'; loadVision({ objects: wantsObjects }).then(() => { S.vision = 'on'; }, e => { console.warn('Live detection is off', e); S.vision = 'failed'; }); }
     const tick = async () => {
       if (mine !== loop || S.gone) return;
       const t0 = performance.now();
       if (!document.hidden && !S.shooting && session.live && video.readyState >= 2) {
         try {
-          const live = helping(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: style.coach.target === 'people' || (!seen && ['face', 'person'].includes(style.coach.target)) }) : { faces: [], objects: [] };
+          const live = helping(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: coach.style.coach.target === 'people' || (!seen && ['face', 'person'].includes(coach.style.coach.target)) }) : { faces: [], objects: [] };
           if (mine !== loop || !ui) return;
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; if (S.tap && ++looks % 3 === 0) checkFocus(); drawDot(); }
@@ -283,13 +293,13 @@ export async function render(root, { id, query }) {
           S.light = measure(video, chosen && found.faces.length ? found.faces.reduce((a, f) => Math.hypot(f.x - chosen.x, f.y - chosen.y) < Math.hypot(a.x - chosen.x, a.y - chosen.y) ? f : a) : face);
           if (S.ev && !S.evHard) for (const k of ['brightness', 'subject']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
           let settling = false;
-          if (S.evAuto) { const v = autoLight(S.ev, S.light, style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
-          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
+          if (S.evAuto) { const v = autoLight(S.ev, S.light, coach.style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
+          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on', insist: S.auto };
           if (live) {
             const m = coach.update(see, performance.now()); S.target = coach.target;
             if (m?.kind === 'tip' && !handoffDone()) { if (performance.now() - tipAt > 7000) { show({ text: S.vision === 'loading' ? style.steps[0] : style.steps[tip++ % style.steps.length], ok: false, id: 'tip' }); tipAt = performance.now(); } }
             else if (m) { show(m); tipAt = -Infinity; }
-            drawSign(m, see);
+            drawSign(m, see, S.auto ? autoLook(m, see, settling) : null);
           } else { show({ text: '', ok: false, id: 'none' }); drawSign(null); }
         } catch (e) { console.warn(e); if (++S.errors > 5) S.vision = 'failed'; }
       }
@@ -299,10 +309,23 @@ export async function render(root, { id, query }) {
     S.errors = 0; tick();
   }
   let arrowsTold = false;
-  function drawSign(m, see) {
+  /** Lined up, still and sharp for a moment: take it. A ring fills up meanwhile, so it never comes as a surprise. */
+  function autoLook(m, see, settling) {
+    const need = coach.style.coach.target !== 'none', lost = S.vision === 'failed', b = S.target?.box, now = performance.now();
+    const ok = !!m && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
+    const r = auto.update({ ok, slow: !need || lost, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
+      busy: settling || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
+    app.style.setProperty('--auto', r.p.toFixed(3)); if (r.fire) press(true); return r.why;
+  }
+  function setAuto(v) {
+    S.auto = v; setSetting('auto', v); auto.reset(); stillness.reset(); coach.reset(); app.style.setProperty('--auto', 0); drawTools(); if (v && !looping) startLoop();
+    note(v ? 'Line it up and hold still. Lineup takes the photo.' : 'Auto is off. Tap the big button.');
+  }
+  function drawSign(m, see, why = null) {
     if (handoffDone()) return;
     const range = handoff ? null : session.zoomRange;
-    let sign = m && signFor(m, { target: S.target, tilt: see.tilt, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, style);
+    let sign = m && signFor(m, { target: S.target, tilt: see.tilt, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, coach.style);
+    if (why === 'still') sign = HOLD_STILL;
     if (!sign && S.vision === 'loading' && m?.kind === 'tip') sign = { type: 'badge', icon: 'focus', word: 'Getting the arrows ready' };
     if (S.vision === 'failed' && m?.kind === 'tip' && !written() && !arrowsTold) { arrowsTold = true; note('Arrows can\'t run on this phone. Use the yellow lines.'); }
     ui.signs.draw(sign, { mirrored: video.classList.contains('cam-mirror'), words: !written() || !!sign?.lens });
@@ -336,11 +359,12 @@ export async function render(root, { id, query }) {
   on(app, 'pointerup', () => { if (settings().voice) unlockVoice(); });
 
   // ---------- Taking the photo ----------
-  async function press() {
-    if (S.stopTimer) return S.stopTimer();          // a second tap cancels the countdown
+  /** self: taken by Auto. It has waited for the right moment already, so no countdown. */
+  async function press(self = false) {
+    self = self === true; if (S.stopTimer) return S.stopTimer();          // a second tap cancels the countdown
     if (S.shooting || !S.opened || !ui || opening || ui.shutter.disabled) return;
     if (!session.live) return resume();             // paused by a call or another app: a photo now would be black
-    if (S.timer && !handoff) {
+    if (S.timer && !handoff && !self) {
       let stop = false; S.stopTimer = () => { stop = true; }; ui.shutter.setAttribute('aria-label', 'Cancel the timer'); ui.count.hidden = false;
       const end = performance.now() + S.timer * 1000;
       while (!stop && !S.gone) { const left = Math.ceil((end - performance.now()) / 1000); if (left <= 0) break; if (ui.count.textContent !== String(left)) ui.count.textContent = left; await wait(60); }
@@ -348,14 +372,15 @@ export async function render(root, { id, query }) {
       ui.count.hidden = true; ui.count.textContent = ''; ui.shutter.setAttribute('aria-label', 'Take photo');
       if (stop || document.hidden) return;
     }
-    S.shooting = true; const saves = [];
+    S.shooting = true; const saves = [], box = S.target?.box || null, live = self ? measure(video, box || undefined).sharpness : 0;
+    auto.taken(performance.now()); stillness.mark(); app.style.setProperty('--auto', 0);
     try {
       const n = handoff && S.burst ? 3 : 1;
       for (let i = 0; i < n && !S.gone; i++) {
         blink();
         const fire = !handoff && S.flash !== 'off' && session.canFlash() && advice().fire;
         ui.shutter.classList.add('cam-busy');
-        const shot = await session.capture({ flash: fire });
+        let shot = await session.capture({ flash: fire }); if (self) shot = await clearer(shot, box, live, fire);
         saves.push(keep(shot)); if (n > 1 && i < n - 1) await wait(350);
       }
     } catch (e) { console.error(e); if (!S.gone) { toast('That photo didn\'t work. Try once more.'); } }
@@ -367,19 +392,28 @@ export async function render(root, { id, query }) {
     const rec = S.lastPhoto = recs.at(-1);
     if (handoff) return thanks(recs);
     if (moment) return review(rec);
+    if (self) { showThumb(rec); note('Got it. Move or change your pose for another.'); return; }
     if (settings().coachAfter) return go(`#/photo/${rec.id}?fresh=1`);
     showThumb(rec);
   }
   function blink() { ui.blink.classList.remove('cam-go'); void ui.blink.offsetWidth; ui.blink.classList.add('cam-go'); try { navigator.vibrate?.(12); } catch { /* optional */ } }
   const unsaved = [];
+  /** Nobody chose this exact moment, so Auto checks the photo itself. A blurred one is taken again, and the sharper one is kept. */
+  async function clearer(shot, box, live, flash) {
+    // A selfie may be saved mirrored, so look on both sides for the face.
+    const sides = box ? [box, { ...box, x: 1 - box.x - box.w }] : [undefined];
+    const score = async s => { const c = await scaled(s.blob, 1600); try { return Math.max(...sides.map(b => measure(c, b).sharpness)); } finally { c.width = c.height = 0; } };
+    try { const a = await score(shot); if (a >= .1 || live < .12 || S.gone || !session.live) return shot; const again = await session.capture({ flash }); return await score(again) > a ? again : shot; }
+    catch (e) { console.warn('Kept the first one', e); return shot; }
+  }
   /** Store the untouched file. If the phone refuses, the photo is offered for saving, never dropped. */
   async function keep(shot) {
     try {
-      const rec = await addPhoto(shot.blob, { source: 'camera', styleId: style.id, capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
+      const rec = await addPhoto(shot.blob, { source: 'camera', styleId: saveAs, capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
       if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .25)) await applyLight(rec, S.ev);
       const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
       if (shot.method === 'photo' && !S.gone && Math.abs(shape(rec.w, rec.h) - shape(...shot.stream)) > .04) toast('The photo shows a little more around the edges than the screen did.', { ms: 5000 });
-      if (shot.method === 'frame' && !S.gone && !moment) toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 });
+      if (shot.method === 'frame' && !S.gone && !moment && !sizeTold) { sizeTold = true; toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 }); }
       return rec;
     } catch (e) {
       console.error(e); unsaved.push({ file: asFile(shot.blob, `lineup-${Date.now()}-${unsaved.length + 1}`), full: isQuotaError(e) }); return null;
@@ -412,7 +446,7 @@ export async function render(root, { id, query }) {
       n === 1 && rec.capture?.method === 'frame' ? h('p', { class: 'small' }, `Taken at ${rec.w} x ${rec.h}. Your camera app gives more detail.`) : null,
       h('div', { class: 'stack tight' },
         h('button', { type: 'button', class: 'btn primary wide', onclick: () => go(next < 0 ? `#/moment/${moment.id}/done` : shotURL(moment, next)) }, next < 0 ? [icon('sparkles'), 'Make my post'] : ['Next: ' + moment.shots[next].name.toLowerCase(), icon('chevron-right')]),
-        h('div', { class: 'cam-two' }, h('button', { type: 'button', class: 'btn', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); resume(); } }, icon('rotate-ccw'), 'Again'),
+        h('div', { class: 'cam-two' }, h('button', { type: 'button', class: 'btn', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); auto.reset(); resume(); } }, icon('rotate-ccw'), 'Again'),
           next < 0 ? null : h('a', { class: 'btn', href: `#/moment/${moment.id}/done` }, icon('check'), n > 1 ? 'Finish here' : 'Just this one'))));
     app.append(panel); panel.querySelector('button').focus({ preventScroll: true });
   }
@@ -436,8 +470,7 @@ export async function render(root, { id, query }) {
 
   if (handoff) handoffSetup();
   else if (isDesktop()) desktopFirst();
-  else if (settings().coachBefore && !moment) briefing();
-  else start(false);
+  else { if (!moment) rememberShot({ id: style.id, overlay: S.overlay, flip: S.flip }); start(false); }
 
   return () => {
     S.gone = true; S.stopTimer?.(); stopLoop(); session.close(); motion?.stop(); tracker.stop(); wake?.release?.().catch?.(() => {});

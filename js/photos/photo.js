@@ -56,7 +56,7 @@ export async function render(root, { id, query }) {
       h('h1', {}, style?.name || 'Photo', h('span', { class: 'quiet' }, when.toLocaleDateString([], { day: 'numeric', month: 'short' }))), fav, iconBtn('info', 'Details', details), fresh ? null : iconBtn('trash-2', 'Delete photo', del));
     const talk = h('section', { class: 'ph-talk', 'aria-label': 'Feedback', 'aria-live': 'polite' });
     const freshRow = h('div', { class: 'ph-fresh' },
-      h('a', { class: 'btn', href: cameraURL(p.styleId || 'portrait', lastShot()?.id === p.styleId ? lastShot() : {}) }, icon('rotate-ccw'), 'Try again'),
+      h('a', { class: 'btn', href: cameraURL(p.styleId || 'any', lastShot()?.id === p.styleId ? lastShot() : {}) }, icon('rotate-ccw'), 'Try again'),
       h('button', { type: 'button', class: 'btn primary', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
     const tools = h('div', { class: 'ph-actions' }, h('button', { type: 'button', class: 'btn', onclick: lightTool }, icon('sliders-horizontal'), 'Light and color'), h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop'));
     const actions = h('div', { class: 'stack tight' }, fresh ? null : tools, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);

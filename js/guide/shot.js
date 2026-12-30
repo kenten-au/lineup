@@ -1,14 +1,14 @@
 // One kind of photo: see the guide on a real example, then how to take it.
-import { h, icon, iconBtn, go, pickImages, toast } from '../ui.js';
+import { h, icon, iconBtn, go, pickImages, toast, isDesktop } from '../ui.js';
 import { imageSize } from '../images.js';
 import { styleById, photoFor } from '../data/styles.js';
 import { principleById } from '../data/principles.js';
-import { load, LOOK, OVERLAYS, flipFor, lastShot, rememberShot, cameraURL, back, refFor, fold } from './common.js';
+import { load, LOOK, OVERLAYS, flipFor, lastShot, rememberShot, cameraURL, back, refFor, fold, shootHome } from './common.js';
 
 const FLASH = { avoid: ['zap-off', 'Leave flash off'], helps: ['zap', 'Flash can help'], 'close-only': ['zap', 'Flash only up close'] };
 export async function render(root, { id }) {
   const s = styleById(id);
-  if (!s) return go('#/shoot');
+  if (!s) return go(shootHome());
   const last = lastShot(), kept = last?.id === id && s.overlays.includes(last.overlay);
   let guide = kept ? last.overlay : s.overlays[0], flip, url;
   // Every guide has its own example photo, taken the way the guide describes.
@@ -49,7 +49,7 @@ export async function render(root, { id }) {
 
   const [fi, ft] = FLASH[s.flash] || FLASH.avoid;
   root.append(h('div', { class: 'page gd-shot' },
-    h('header', { class: 'page-head' }, back('#/shoot', 'Back to all shots'), h('h1', {}, s.name)),
+    h('header', { class: 'page-head' }, back(isDesktop() ? '#/shoot' : '#/camera/' + id, isDesktop() ? 'Back to all shots' : 'Back to the camera'), h('h1', {}, s.name)),
     h('div', { class: 'gd-cols' },
       h('div', { class: 'gd-stage' },
         h('div', { class: 'gd-hero' }, p.el),

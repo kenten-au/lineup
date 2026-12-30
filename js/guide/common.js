@@ -1,8 +1,7 @@
 // Pieces shared by the guide screens.
-import { h, icon } from '../ui.js';
+import { h, icon, sheet, isDesktop } from '../ui.js';
 import { targets, bestFlip, OVERLAYS } from '../overlays.js';
 import { refs } from '../data/refs.js';
-import { settings } from '../settings.js';
 import { pencil } from './pencil.js';
 import { scene } from './scenes.js';
 
@@ -74,13 +73,16 @@ const LAST = 'lineup.last', LEARNED = 'lineup.learned';
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 export const lastShot = () => read(LAST, null);
-export const rememberShot = v => write(LAST, v);
+export const rememberShot = v => write(LAST, { ...v, at: Date.now() });
+/** The kind of photo someone was taking a moment ago. After a few hours the camera starts fresh. */
+export const recentKind = () => { const l = lastShot(); return l?.at && Date.now() - l.at < 3 * 36e5 ? l.id : null; };
+/** Where taking photos starts: the camera itself on a phone, the shot list on a computer. */
+export const shootHome = () => isDesktop() ? '#/shoot' : '#/camera';
 export const learned = () => { const v = read(LEARNED, []); return new Set(Array.isArray(v) ? v : []); };
 export const setLearned = (id, on) => { const s = learned(); on ? s.add(id) : s.delete(id); write(LEARNED, [...s]); };
 export const forget = () => { for (const k of [LAST, LEARNED]) try { localStorage.removeItem(k); } catch { /* ignore */ } };
 export const cameraURL = (id, { overlay, flip } = {}) => {
   const q = new URLSearchParams();
-  if (settings().goal === 'ofme') q.set('mode', 'handoff');
   if (overlay) q.set('overlay', overlay);
   if (flip) q.set('flip', flip);
   const s = q.toString(); return `#/camera/${id}${s ? '?' + s : ''}`;
@@ -96,4 +98,8 @@ export function segment(label, name, options, value, onpick) {
 export { OVERLAYS };
 export const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
 export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const homeScreenSteps = () => [h('p', {}, 'It opens full screen, so there is more room for the camera.'),
+  h('ol', { class: 'gd-steps' }, ['Tap the Share button in Safari. You may need to tap the three dots first.', 'Choose Add to Home Screen.', 'Open Lineup from its new icon.'].map(t => h('li', {}, t))),
+  h('p', { class: 'quiet small' }, 'The Home Screen version keeps its own photos, so save the ones you want from here first. iPhone may ask for the camera each time you open it.')];
+export const homeScreenSheet = () => sheet('Keep Lineup on your Home Screen', ...homeScreenSteps());
 export const bytes = n => n < 1e6 ? `${Math.round(n / 1e3)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${(n / 1e9).toFixed(1)} GB`;
