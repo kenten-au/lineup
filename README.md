@@ -11,7 +11,7 @@ A web app that helps beginners take better photos. It opens on the camera, draws
 
 ## How Auto decides
 
-Auto is on by default. The photo is taken when all of this has been true for about a second (longer for scenery):
+Auto is off until you tap the Auto button. Then the photo is taken when all of this has been true for about a second (longer for scenery):
 
 - the coach has nothing left to correct, and the subject it needs is in the picture
 - the phone is steady, by its motion sensor and by the picture itself

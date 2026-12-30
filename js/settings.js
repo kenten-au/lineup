@@ -3,7 +3,7 @@ const KEY = 'lineup.settings';
 export const DEFAULTS = {
   welcomed: false,
   goal: 'mine',            // where Lineup opens on a phone: 'posts' = Create, anything else = the camera
-  auto: true,              // take the photo when it is lined up and still
+  auto: false,             // take the photo when it is lined up and still
   coachLive: true,         // arrows and signs on the picture while framing
   coachWords: false,       // the same instructions as sentences too
   coachAfter: true,        // feedback after the shot
@@ -16,8 +16,8 @@ export const DEFAULTS = {
   exportFormat: 'jpeg',
 };
 let cache;
-/** Settings are saved all together, so an old "off" may never have been a choice. Auto became the default on 30 December 2026: switch it on once. */
-export const upgrade = saved => saved.autoIsDefault ? saved : { ...saved, auto: true, autoIsDefault: true };
+/** For one day Auto was on by default and got saved as if it were a choice. Switch it off once; after that the person's own choice counts. */
+export const upgrade = ({ autoIsDefault, ...saved }) => saved.autoByChoice ? saved : { ...saved, auto: false, autoByChoice: true };
 export function settings() {
   if (!cache) { try { cache = { ...DEFAULTS, ...upgrade(JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch { cache = { ...DEFAULTS }; } }
   return cache;

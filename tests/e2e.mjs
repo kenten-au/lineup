@@ -36,7 +36,7 @@ const live = page => page.waitForFunction(() => document.querySelector('video')?
 
 /** A pretend place: an example photo is the world, and the phone sees a window of it that moves when the phone does. */
 const place = () => {
-  localStorage.getItem('stay') || localStorage.setItem('lineup.settings', '{"welcomed":true,"auto":false,"autoIsDefault":true}'); localStorage.setItem('stay', 1);
+  localStorage.getItem('stay') || localStorage.setItem('lineup.settings', '{"welcomed":true,"auto":false,"autoByChoice":true}'); localStorage.setItem('stay', 1);
   const W = window.W = { x: .1, y: .45, away: 3.2, zoom: 1 }, im = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'); im.src = 'assets/ref/portrait.jpg'; c.width = 810; c.height = 1080;
   setInterval(() => { if (!im.width) return; const k = W.zoom / W.away * Math.max(810 / im.width, 1080 / im.height); g.fillStyle = '#8a8f92'; g.fillRect(0, 0, 810, 1080); g.drawImage(im, 405 - W.x * im.width * k, 540 - W.y * im.height * k, im.width * k, im.height * k); }, 60);
   MediaDevices.prototype.getUserMedia = async () => { const s = c.captureStream(15), t = s.getVideoTracks()[0]; t.getCapabilities = () => ({ zoom: { min: .5, max: 5 } }); t.getSettings = () => ({ facingMode: 'environment', zoom: W.zoom }); t.applyConstraints = async q => { W.zoom = q?.advanced?.[0]?.zoom || W.zoom; }; return s; };
@@ -49,6 +49,7 @@ await Promise.all([
     ['the app opens on the camera, with nothing to read first', async () => {
       await a.goto(base); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
       for (const name of ['Menu', 'How to take this photo', 'Take photo', 'Take the photo automatically', 'Switch between back and front camera']) await a.getByRole('button', { name, exact: true }).waitFor();
+      assert.equal(await a.getByRole('button', { name: 'Take the photo automatically' }).getAttribute('aria-pressed'), 'false', 'Auto is off at first');
     }],
     ['how to is one tap away', async () => {
       await a.getByRole('button', { name: 'How to take this photo' }).click(); await a.getByText('What the signs mean').waitFor(); await a.keyboard.press('Escape'); await a.locator('dialog[open]').waitFor({ state: 'detached' });

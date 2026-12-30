@@ -71,8 +71,8 @@ test('a selfie may turn the face; a portrait gets space to look into', () => {
 test('it stops asking for a subject after a while', () => {
   const c = createCoach(styleById('food')); let m; for (let t = 0; t < 900; t += 150) m = c.update(see([]), t); assert.equal(m.id, 'find'); for (let t = 900; t < 12000; t += 150) m = c.update(see([]), t); assert.ok(m.ok);
 });
-test('auto is on by default, also for someone whose saved settings are older, and stays off once chosen', () => {
-  assert.equal(DEFAULTS.auto, true); assert.equal(upgrade({ auto: false, voice: true }).auto, true); assert.equal(upgrade({ auto: false, voice: true }).voice, true);
-  assert.equal(upgrade({ ...upgrade({}), auto: false }).auto, false);
+test('auto is off until someone turns it on, and then stays on', () => {
+  assert.equal(DEFAULTS.auto, false); assert.deepEqual(upgrade({ auto: true, autoIsDefault: true, voice: true }), { auto: false, voice: true, autoByChoice: true });
+  assert.equal(upgrade({ ...upgrade({}), auto: true }).auto, true);
 });
 test('any photo is not a lesson, so it is not in the list', () => { assert.ok(!STYLES.includes(ANY)); assert.equal(styleById('any'), ANY); });
