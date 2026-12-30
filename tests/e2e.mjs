@@ -60,6 +60,15 @@ await Promise.all([
       const look = b.locator('dialog.dv').getByRole('button', { name: 'Soft' }); await look.click(); await b.getByRole('button', { name: 'Done' }).click(); await b.locator('dialog.dv').waitFor({ state: 'detached', timeout: 60000 });   // finding the subject is slow without a graphics chip
       const p = await until(async () => (await library(b)).find(q => q.id === first.id && q.look), 'the edited version'); assert.equal(p.look, 'soft'); assert.equal(p.size, first.size); assert.deepEqual(p.edited, [first.w, first.h]);
     }],
+    ['the chosen look is outlined when the editor opens again', async () => {
+      const [first] = await library(b), d = b.locator('dialog.dv'), on = d.locator('.dv-looks [aria-pressed=true]');
+      for (const [n, strength] of [['g', null], ['h', '70'], ['i', null]]) {
+        await b.goto(base + `?${n}#/photo/` + first.id); await b.getByRole('button', { name: 'Light and color' }).click(); await on.waitFor();
+        assert.deepEqual(await on.allInnerTexts(), ['Soft portrait']); assert.equal(await d.getByRole('button', { name: 'Last used' }).count(), 0);
+        assert.ok(await on.evaluate(e => { const a = e.getBoundingClientRect(), r = e.parentElement.getBoundingClientRect(); return a.left >= r.left - 1 && a.right <= r.right + 1; }), 'the chosen look is in view');
+        if (strength) { await d.getByRole('slider', { name: 'Strength' }).fill(strength); await d.getByRole('button', { name: 'Done' }).click(); await d.waitFor({ state: 'detached', timeout: 60000 }); }
+      }
+    }],
     ['a layout exports at Instagram size', async () => {
       const ids = (await library(b)).map(p => p.id);
       await b.goto(base + '?c#/create/new?photos=' + ids.join(',')); await b.getByRole('button', { name: 'Use this layout' }).click(); await b.waitForURL(/#\/create\/(?!new)/);

@@ -13,7 +13,9 @@ const SCENERY = new Set(['dining table', 'chair', 'couch', 'bed', 'bench']);
 /** Opens the screen. Resolves to { blob, light, reduced }, { unchanged: true } or null when cancelled. */
 export async function openDevelop(blob, { crop = null, light = null } = {}) {
   let edit = { ...NEW_EDIT, ...light, delta: { ...light?.delta } }, s = null, gl = null, guide = null, result = null, gone = false, tab = 'looks', active = { light: 'exposure', subject: 'light', color: 'warmth', finish: 'clarity' };
-  const start = JSON.stringify(edit), past = [], last = readLast();
+  const start = JSON.stringify(edit), past = [], fresh = id => ({ look: id, strength: 100, delta: {}, pair: null });
+  // "Last used" is only worth offering when it differs from the looks in the row and from this photo's own edit.
+  const was = readLast(), last = was && ![fresh(was.look), portable(edit)].some(e => JSON.stringify(e) === JSON.stringify(was)) ? was : null;
   const stage = h('div', { class: 'dv-stage' }, h('span', { class: 'busy' })), panel = h('div', { class: 'dv-body' }), status = h('p', { class: 'dv-status', role: 'status', hidden: true });
   const ring = h('i', { class: 'dv-ring', hidden: true }), sun = h('button', { type: 'button', class: 'dv-sun', hidden: true, 'aria-label': 'Where the light comes from. Drag it, or use the arrow keys.' }, icon('sun')), tag = h('span', { class: 'ph-tag', hidden: true }, 'Original');
   const undo = iconBtn('undo-2', 'Undo', () => { if (past.length) { edit = JSON.parse(past.pop()); refresh(true); } }, { disabled: true }), hold = iconBtn('eye', 'Hold to see the original', null);
@@ -88,11 +90,13 @@ export async function openDevelop(blob, { crop = null, light = null } = {}) {
   function drawPanel() {
     for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.t === tab)); if (!s) return; thumbEls = new Map(); const v = now();
     if (tab === 'looks') {
-      const keep = panel.querySelector('.dv-looks')?.scrollLeft || 0, same = last && JSON.stringify(last) === JSON.stringify(portable(edit));
-      const list = [...LOOKS.map(l => ({ e: { look: l.id, strength: 100, delta: {}, pair: null }, name: l.name, on: edit.look === l.id && !same })), ...(last ? [{ e: last, name: 'Last used', on: same }] : [])];
+      const keep = panel.querySelector('.dv-looks')?.scrollLeft, same = last && JSON.stringify(last) === JSON.stringify(portable(edit));
+      const list = [...LOOKS.map(l => ({ e: fresh(l.id), name: l.name, on: edit.look === l.id && !same })), ...(last ? [{ e: last, name: 'Last used', on: same }] : [])];
       const chips = h('div', { class: 'dv-looks', role: 'group', 'aria-label': 'Looks' }, list.map(({ e, name, on }) => { const c = makeCanvas(132, 132); thumbEls.set(c, e); return h('button', { type: 'button', 'aria-pressed': String(!!on), onclick: () => { remember(); edit = { ...edit, ...e, delta: { ...e.delta } }; drawPanel(); marks(); draw(); panel.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); } }, c, h('span', {}, name)); }));
       const look = lookById(edit.look);
-      panel.replaceChildren(chips, h('p', { class: 'dv-why' }, look.why), ...(look.id === 'none' ? [h('p', { class: 'dv-why quiet' }, 'Tap your subject on the photo first. Then pick a look.')] : [slider('strength', 'Strength', 0, 100, edit.strength, n => change({ ...edit, strength: n }))])); chips.scrollLeft = keep; thumbs(); return;
+      panel.replaceChildren(chips, h('p', { class: 'dv-why' }, look.why), ...(look.id === 'none' ? [h('p', { class: 'dv-why quiet' }, 'Tap your subject on the photo first. Then pick a look.')] : [slider('strength', 'Strength', 0, 100, edit.strength, n => change({ ...edit, strength: n }))])); 
+      const at = keep === undefined && chips.querySelector('[aria-pressed=true]')?.getBoundingClientRect(), row = chips.getBoundingClientRect();   // opening the tab brings the chosen look into view
+      chips.scrollLeft = at ? at.left - row.left - (row.width - at.width) / 2 : keep || 0; thumbs(); return;
     }
     const mine = CONTROLS.filter(c => c.tab === tab), text = h('p', { class: 'dv-why dv-one' });
     const changed = c => Math.round(now()[c.id]) !== 0;
