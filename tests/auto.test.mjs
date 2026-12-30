@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuto, difference, shift } from '../js/camera/auto.js';
 import { createCoach } from '../js/camera/coach.js';
+import { DEFAULTS, upgrade } from '../js/settings.js';
 import { ANY, STYLES, styleById } from '../js/data/styles.js';
 
 const good = { ok: true, shake: 1, moved: .03, changed: 1, sharp: .2 };
@@ -67,8 +68,11 @@ test('a selfie may turn the face; a portrait gets space to look into', () => {
   const turned = { ...face(.55), turn: .8 }, says = id => { const c = createCoach(styleById(id)); return watch(c, [turned])[0].id; };
   assert.notEqual(says('selfie'), 'look'); assert.equal(says('portrait'), 'look');
 });
-test('auto keeps asking for the subject; by hand it stops after a while', () => {
-  const ask = insist => { const c = createCoach(styleById('food')); let m; for (let t = 0; t < 12000; t += 150) m = c.update({ ...see([]), insist }, t); return m; };
-  assert.equal(ask(true).id, 'find'); assert.ok(ask(false).ok);
+test('it stops asking for a subject after a while', () => {
+  const c = createCoach(styleById('food')); let m; for (let t = 0; t < 900; t += 150) m = c.update(see([]), t); assert.equal(m.id, 'find'); for (let t = 900; t < 12000; t += 150) m = c.update(see([]), t); assert.ok(m.ok);
+});
+test('auto is on by default, also for someone whose saved settings are older, and stays off once chosen', () => {
+  assert.equal(DEFAULTS.auto, true); assert.equal(upgrade({ auto: false, voice: true }).auto, true); assert.equal(upgrade({ auto: false, voice: true }).voice, true);
+  assert.equal(upgrade({ ...upgrade({}), auto: false }).auto, false);
 });
 test('any photo is not a lesson, so it is not in the list', () => { assert.ok(!STYLES.includes(ANY)); assert.equal(styleById('any'), ANY); });

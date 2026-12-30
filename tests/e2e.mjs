@@ -36,7 +36,7 @@ const live = page => page.waitForFunction(() => document.querySelector('video')?
 
 /** A pretend place: an example photo is the world, and the phone sees a window of it that moves when the phone does. */
 const place = () => {
-  localStorage.setItem('lineup.settings', '{"welcomed":true}');
+  localStorage.getItem('stay') || localStorage.setItem('lineup.settings', '{"welcomed":true,"auto":false,"autoIsDefault":true}'); localStorage.setItem('stay', 1);
   const W = window.W = { x: .1, y: .45, away: 3.2, zoom: 1 }, im = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'); im.src = 'assets/ref/portrait.jpg'; c.width = 810; c.height = 1080;
   setInterval(() => { if (!im.width) return; const k = W.zoom / W.away * Math.max(810 / im.width, 1080 / im.height); g.fillStyle = '#8a8f92'; g.fillRect(0, 0, 810, 1080); g.drawImage(im, 405 - W.x * im.width * k, 540 - W.y * im.height * k, im.width * k, im.height * k); }, 60);
   MediaDevices.prototype.getUserMedia = async () => { const s = c.captureStream(15), t = s.getVideoTracks()[0]; t.getCapabilities = () => ({ zoom: { min: .5, max: 5 } }); t.getSettings = () => ({ facingMode: 'environment', zoom: W.zoom }); t.applyConstraints = async q => { W.zoom = q?.advanced?.[0]?.zoom || W.zoom; }; return s; };
@@ -132,6 +132,7 @@ await Promise.all([
       assert.ok(Date.now() < end, 'never got to a good photo');
       if (await sign(d) === 'arrow') { moves++; await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; }); }
     }
+    assert.equal(await d.locator('.cam-word').innerText(), 'Ready');
     assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
   }], ['auto waits while the picture is wrong, then takes one photo by itself', async () => {
     const wrong = () => d.evaluate(() => { W.x = .1; W.y = .45; }); await wrong(); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow');
@@ -143,6 +144,14 @@ await Promise.all([
     assert.match(d.url(), /#\/camera\/portrait/, 'it stays in the camera'); await d.waitForTimeout(4000); assert.equal((await library(d)).length, 1, 'the same picture is taken once');
   }], ['with auto on, the button still works', async () => {
     await d.evaluate(() => { W.x = .1; W.y = .45; }); await d.getByRole('button', { name: 'Take photo' }).click(); await until(async () => (await library(d)).length === 2, 'the photo');
+  }], ['no way of holding the phone brings up a prompt about it', async () => {
+    await d.goto(base + '?h#/camera/portrait'); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow', null, { timeout: 40000 * SLOW });
+    await d.evaluate(() => { window.said = new Set(); setInterval(() => { window.said.add(document.querySelector('.cam-word')?.textContent + '|' + document.querySelector('.cam-say')?.textContent); }, 40); window.hold = (beta, gamma) => { clearInterval(window.held); window.held = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta, gamma })), 50); }; });
+    for (const [b, g] of [[90, 0], [60, 25], [45, -40], [130, 10], [30, 0]]) { await d.evaluate(([b, g]) => hold(b, g), [b, g]); await d.waitForTimeout(1300); }
+    const said = (await d.evaluate(() => [...window.said])).join('\n'); assert.match(said, /Move the phone right/, 'the coach is awake'); assert.doesNotMatch(said, /turn the phone|tilt|upright|rotate|flat|side of the phone/i);
+  }], ['held sideways with rotation lock on, the photo is saved the right way up', async () => {
+    const had = (await library(d)).length; await d.evaluate(() => hold(0, -89)); await d.waitForTimeout(2600 * Math.min(SLOW, 2)); assert.equal(await sign(d), '', 'no arrows');
+    const from = (await library(d)).length; assert.ok(from <= had + 1); await d.getByRole('button', { name: 'Take photo' }).click(); const p = await until(async () => { const l = await library(d); return l.length > from && l.find(p => p.w > p.h); }, 'a wide photo'); assert.deepEqual([p.w, p.h], [1080, 810]);
   }]]),
   journey('screens', [['each guide shows its own photo', async () => {
     await c.goto(base + '?g#/shot/portrait'); const src = () => c.locator('.gd-hero img').getAttribute('src'), seen = new Set([await src()]);

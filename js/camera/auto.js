@@ -4,6 +4,8 @@ export function createAuto({ hold = 900, rest = 1500 } = {}) {
   let since = null, last = -Infinity, armed = true, steady = false, shaky = null, off = null, sharps = [];
   const clear = () => { since = null; shaky = null; };
   return {
+    /** False right after a photo, until there is something new to take. */
+    get armed() { return armed; },
     reset() { clear(); armed = true; last = -Infinity; steady = false; sharps = []; },
     /** One photo per picture: the next one needs a new view, a new pose or a new start. */
     taken(now) { clear(); armed = false; last = now; sharps = []; },
@@ -23,7 +25,7 @@ export function createAuto({ hold = 900, rest = 1500 } = {}) {
       if (!armed && now - last > rest && (changed > .035 || (off !== null && now - off > 800))) armed = true;
       if (busy || !ok || !armed || now - last < rest) { clear(); return { p: 0, fire: false, why: null }; }
       if (!steady || !focused) { since = null; shaky ??= now; return { p: 0, fire: false, why: !steady && now - shaky > 700 ? 'still' : null }; }
-      shaky = null; since ??= now; const p = Math.min(1, (now - since) / (slow ? hold * 1.8 : hold));
+      shaky = null; since ??= now; const p = Math.min(1, (now - since) / (slow ? hold * 2.8 : hold));
       return { p, fire: p >= 1, why: null };
     },
   };

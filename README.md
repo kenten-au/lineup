@@ -11,13 +11,13 @@ A web app that helps beginners take better photos. It opens on the camera, draws
 
 ## How Auto decides
 
-With Auto on, the photo is taken when all of this has been true for about a second (a little longer for scenery):
+Auto is on by default. The photo is taken when all of this has been true for about a second (longer for scenery):
 
 - the coach has nothing left to correct, and the subject it needs is in the picture
 - the phone is steady, by its motion sensor and by the picture itself
 - the picture is as sharp as it can get
 
-A green line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works. The rules are in `js/camera/auto.js`.
+A green line fills up around the picture meanwhile. Afterwards Lineup checks the photo, and if it is blurred it takes another and keeps the sharper one. The next photo waits for a new view or pose. The normal button always works, and "Any photo" waits until it sees a person or you tap something. How you hold the phone is up to you: upright, sideways and tilted are all fine. With rotation lock on, a photo taken sideways is saved the right way up by changing only its orientation note, not the picture. The rules are in `js/camera/auto.js`.
 
 ## Run it on your computer
 
