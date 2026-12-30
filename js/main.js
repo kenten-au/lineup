@@ -53,11 +53,17 @@ route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
-    const offer = w => hadWorker && toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 60000 });
+    // Nobody should have to notice a message to get the new version. It switches by itself while nothing can be lost:
+    // right after opening, or on coming back. In the middle of something it asks.
+    const idle = () => !document.querySelector('dialog[open], .cam-thanks') && !/^#\/(create\/|moment\/|photo\/)/.test(location.hash) && !/[?&]mode=handoff/.test(location.hash);
+    let touched = false, ready = null, left = 0; addEventListener('pointerdown', () => { touched = true; }, { once: true, capture: true });
+    const offer = w => { if (!hadWorker) return; ready = w; if (!touched && idle()) return w.postMessage('activate'); toast('A new version is ready', { action: 'Update', onAction: () => w.postMessage('activate'), ms: 60000 }); };
+    // A photo taken just before leaving may still be saving, so only after a longer break.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (ready && Date.now() - left > 8000 && idle()) ready.postMessage('activate'); });
     if (reg.waiting) offer(reg.waiting);
     // A Home Screen app can stay open for days, so look for a new version when it comes back.
     let checked = Date.now();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checked > 36e5) { checked = Date.now(); reg.update().catch(() => {}); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checked > 6e5) { checked = Date.now(); reg.update().catch(() => {}); } });
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
