@@ -48,8 +48,13 @@ const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), ope
 await d.addInitScript(place);
 await Promise.all([
   journey('shoot', [
-    ['the app opens on the camera, with nothing to read first', async () => {
-      await a.goto(base); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
+    ['the first time, the app asks what you are taking before it opens the camera', async () => {
+      await a.addInitScript(() => { const real = MediaDevices.prototype.getUserMedia; window.opened = 0; MediaDevices.prototype.getUserMedia = function (q) { window.opened++; return real.call(this, q); }; });
+      await a.goto(base); await a.waitForURL(/#\/camera$/); const ask = a.getByRole('dialog', { name: 'What are you taking?' }); await ask.waitFor(); await a.waitForTimeout(500);
+      assert.equal(await a.evaluate(() => window.opened), 0, 'the camera waits for the answer'); await ask.getByRole('button', { name: 'Food', exact: true }).click(); await a.waitForURL(/#\/camera\/food/); await live(a);
+    }],
+    ['after that it opens straight on the camera', async () => {
+      await a.evaluate(() => localStorage.removeItem('lineup.last')); await a.goto(base + '?again'); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
       for (const name of ['Menu', 'How to take this photo', 'Take photo', 'Auto shoot. Takes the photo when it is lined up', 'Switch between back and front camera']) await a.getByRole('button', { name, exact: true }).waitFor();
       assert.equal(await a.getByRole('button', { name: /^Auto shoot/ }).getAttribute('aria-pressed'), 'false', 'Auto is off at first');
     }],

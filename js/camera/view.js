@@ -500,9 +500,17 @@ export async function render(root, { id, query }) {
   on(window, 'pageshow', e => { if (e.persisted) resume(); });
   on(window, 'keydown', e => { if (e.key === ' ' && ui && !e.target.closest('button,a,input,dialog')) { e.preventDefault(); press(); } });
 
+  /** First use: one question before the camera, and before the phone asks for permission. Closing it means "any photo". */
+  function firstChoice() {
+    let picked = false; const done = k => { picked = true; setSetting('kindAsked', true); if (k === style.id) begin(); else swap(k); };
+    kindSheet(null, done, true).closed.then(() => { if (!picked && !S.gone) done('any'); });
+  }
+  const begin = () => { if (!moment) rememberShot({ id: style.id, overlay: S.overlay, flip: S.flip }); start(false); };
+  if (styleById(id) && !settings().kindAsked) setSetting('kindAsked', true);
   if (handoff) handoffSetup();
   else if (isDesktop()) desktopFirst();
-  else { if (!moment) rememberShot({ id: style.id, overlay: S.overlay, flip: S.flip }); start(false); }
+  else if (!moment && !settings().kindAsked) firstChoice();
+  else begin();
 
   return () => {
     S.gone = true; S.stopTimer?.(); stopLoop(); session.close(); motion?.stop(); tracker.stop(); wake?.release?.().catch?.(() => {});

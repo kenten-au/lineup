@@ -12,14 +12,14 @@ const dark = s => { s.el.classList.add('cam-sheet'); return s; };
 const tile = (name, pic, props) => h('li', {}, h(props.href ? 'a' : 'button', { class: 'cam-kind-tile', ...(props.href ? {} : { type: 'button' }), ...props }, pic, h('span', {}, name)));
 const pic = id => h('img', { src: photo(id), alt: '', loading: 'lazy', decoding: 'async' });
 
-/** pick(id): called from the tap itself, so the phone may ask for its sensors. */
-export function kindSheet(now, pick) {
+/** pick(id): called from the tap itself, so the phone may ask for its sensors. first: the very first time, so only this one question. */
+export function kindSheet(now, pick, first = false) {
   const one = s => tile(NAMES[s.id] || s.name, s.any ? h('i', { class: 'cam-any' }, icon('camera')) : pic(s.ref), { 'aria-pressed': String(s.id === now), onclick: () => { d.close(); pick(s.id); } });
   const rest = h('ul', { class: 'cam-kinds' }), more = h('details', { class: 'gd-fold' }, h('summary', {}, h('span', {}, 'More kinds'), icon('chevron-down')), rest);
   more.addEventListener('toggle', () => { if (more.open && !rest.firstChild) rest.append(...STYLES.filter(s => !FIRST.includes(s.id)).map(one)); });
-  const d = dark(sheet('What are you taking?', h('ul', { class: 'cam-kinds' }, [ANY, ...FIRST.map(styleById)].map(one)), more,
-    h('h3', {}, 'A few photos for one post'), h('ul', { class: 'cam-sets' }, MOMENTS.map(m => tile(m.name, pic(m.cover), { href: '#/moment/' + m.id }))),
-    h('a', { class: 'cam-row', href: '#/camera/portrait?mode=handoff' }, icon('users'), h('span', {}, 'Someone else takes it of me'), icon('chevron-right'))));
+  const d = dark(sheet('What are you taking?', first ? h('p', {}, 'Choose one, so Lineup knows how to help. You can change it at the top of the camera.') : null, h('ul', { class: 'cam-kinds' }, [ANY, ...FIRST.map(styleById)].map(one)), more,
+    ...first ? [] : [h('h3', {}, 'A few photos for one post'), h('ul', { class: 'cam-sets' }, MOMENTS.map(m => tile(m.name, pic(m.cover), { href: '#/moment/' + m.id }))),
+    h('a', { class: 'cam-row', href: '#/camera/portrait?mode=handoff' }, icon('users'), h('span', {}, 'Someone else takes it of me'), icon('chevron-right'))]));
   return d;
 }
 export function howSheet(style) {

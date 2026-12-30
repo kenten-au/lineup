@@ -2,6 +2,7 @@
 const KEY = 'lineup.settings';
 export const DEFAULTS = {
   welcomed: false,
+  kindAsked: false,        // the camera has asked once what kind of picture it is for
   goal: 'mine',            // where Lineup opens on a phone: 'posts' = Create, anything else = the camera
   auto: false,             // take the photo when it is lined up and still
   coachLive: true,         // arrows and signs on the picture while framing
