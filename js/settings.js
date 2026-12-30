@@ -4,7 +4,8 @@ export const DEFAULTS = {
   welcomed: false,
   goal: 'mine',            // 'mine' = photos I take, 'ofme' = photos of me, 'posts' = Instagram posts
   coachBefore: true,       // short briefing before the camera opens
-  coachLive: true,         // instructions while framing
+  coachLive: true,         // arrows and signs on the picture while framing
+  coachWords: false,       // the same instructions as sentences too
   coachAfter: true,        // feedback after the shot
   voice: false,            // speak live instructions
   guides: true,            // composition lines on the viewfinder

@@ -8,6 +8,8 @@ import { addPhoto, setEdited, isQuotaError } from '../store.js';
 import { asFile, saveFiles } from '../images.js';
 import { loadVision, detect, measure } from '../vision.js';
 import { createCoach, flashAdvice, isLevel } from './coach.js';
+import { signFor, autoLight, zoomStops } from './signs.js';
+import { createSigns, legend } from './signs-view.js';
 import { createTracker } from './track.js';
 import { createSession } from './session.js';
 import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
@@ -24,7 +26,7 @@ export async function render(root, { id, query }) {
     gone: false, overlay: OVERLAYS[query.get('overlay')] ? query.get('overlay') : style.overlays[0], flip: Number(query.get('flip')) & 3,
     guides: handoff || settings().guides, flash: 'off', timer: settings().timer || (style.coach.steady ? 3 : 0),
     tray: 'zoom', ghost: false, ghostAlpha: .4, tap: null, burst: false, shooting: false, vision: null, stopTimer: null, target: null, light: null, lastPhoto: null, opened: false,
-    ev: style.ev || 0, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
+    ev: style.ev || 0, evAuto: !style.ev, lens: null, evHard: false, evTold: false, focusHard: false, sharp: null, softSince: 0,   // brightness in stops, and whether the camera does it itself
   };
   // The example shown is the one that was framed with the chosen guide.
   const refSrc = () => new URL(`../../assets/ref/${photoFor(style, S.overlay)}.jpg`, import.meta.url).href;
@@ -52,6 +54,7 @@ export async function render(root, { id, query }) {
       h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close the camera', leave)),
       h('h1', {}, style.name),
       h('ol', { class: 'cam-ol' }, style.steps.slice(0, 3).map(s => h('li', {}, s))),
+      helping() ? legend() : null,
       h('p', { class: 'cam-tip' }, icon('zap'), h('span', {}, style.flashTip)),
       h('button', { type: 'button', class: 'btn primary wide', onclick: () => { if (skip.checked) setSetting('coachBefore', false); start(true); } }, icon('camera'), 'Open camera'),
       h('label', { class: 'cam-check' }, skip, h('span', {}, 'Don\'t show this again'))));
@@ -88,14 +91,14 @@ export async function render(root, { id, query }) {
     await openCamera(style.zoom);
   }
   async function openCamera(zoom) {
-    ui.say.textContent = 'Opening the camera'; ui.shutter.disabled = true; opening = true;
+    ui.say.textContent = 'Opening the camera'; ui.say.classList.remove('cam-unseen'); ui.signs.draw(null); ui.shutter.disabled = true; opening = true;
     try {
       const ok = await session.open(session.facing, zoom);
       if (S.gone || document.hidden) return session.close();
       if (!ok) return;
     } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, style.id, () => start(true))); } return; }
     finally { opening = false; }
-    S.opened = true; ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() ? style.steps[0] : ''; setLight(S.ev, true);
+    S.opened = true; ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
   }
   async function reopen() {
@@ -109,14 +112,14 @@ export async function render(root, { id, query }) {
 
   // ---------- Camera screen ----------
   function drawCamera() {
-    const guide = h('div', { class: 'cam-guide' }), ghost = h('div', { class: 'cam-ghost', hidden: true }), level = h('div', { class: 'cam-level', hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-level-fix' }), h('i', { class: 'cam-level-line' }), h('span', {}));
-    const sunMark = h('i', { class: 'cam-sun' }, icon('sun')), focusWord = h('span', { class: 'cam-focus-word' }), dot = h('div', { class: 'cam-dot', hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-box' }), h('i', { class: 'cam-track' }, sunMark), focusWord), count = h('div', { class: 'cam-count', hidden: true, role: 'timer' }), blink = h('i', { class: 'cam-blink' });
-    const finder = h('div', { class: 'cam-finder' }, video, ghost, guide, level, dot, count, blink);
+    const guide = h('div', { class: 'cam-guide' }), ghost = h('div', { class: 'cam-ghost', hidden: true }), level = h('div', { class: 'cam-level' + (style.coach.target === 'none' ? ' cam-keep' : ''), hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-level-fix' }), h('i', { class: 'cam-level-line' }), h('span', {}));
+    const sunMark = h('i', { class: 'cam-sun' }, icon('sun')), focusWord = h('span', { class: 'cam-focus-word' }), dot = h('div', { class: 'cam-dot', hidden: true, 'aria-hidden': 'true' }, h('i', { class: 'cam-box' }), h('i', { class: 'cam-track' }, sunMark), focusWord), count = h('div', { class: 'cam-count', hidden: true, role: 'timer' }), blink = h('i', { class: 'cam-blink' }), signs = createSigns();
+    const finder = h('div', { class: 'cam-finder' }, video, ghost, guide, level, signs.el, dot, count, blink);
     const say = h('p', { class: 'cam-say', role: 'status', 'aria-live': 'polite' });
     const shutter = h('button', { type: 'button', class: 'cam-shutter', 'aria-label': 'Take photo', onclick: press }, h('i'));
     const tray = h('div', { class: 'cam-tray' }), thumb = h('a', { class: 'cam-thumb', hidden: true });
     const levelAsk = h('button', { type: 'button', class: 'chip cam-ask', hidden: true, onclick: async () => { levelAsk.hidden = true; needsAsk = false; if (await askMotion()) startMotion(); else toast('The level stays off. You can allow motion next time you open the camera.'); drawTools(); } }, icon('ruler'), 'Turn on level');
-    ui = { guide, ghost, level, dot, sunMark, focusWord, count, blink, finder, say, shutter, tray, thumb, levelAsk, tools: h('div', { class: 'cam-tools' }), side: h('div', { class: 'cam-side' }) };
+    ui = { signs, guide, ghost, level, dot, sunMark, focusWord, count, blink, finder, say, shutter, tray, thumb, levelAsk, tools: h('div', { class: 'cam-tools' }), side: h('div', { class: 'cam-side' }) };
     ui.stage = h('div', { class: 'cam-stage' }, finder);
     if (handoff) {
       ui.burst = h('button', { type: 'button', class: 'cam-burst', 'aria-pressed': 'false', onclick: e => { S.burst = !S.burst; e.currentTarget.setAttribute('aria-pressed', String(S.burst)); } }, 'Take 3');
@@ -145,7 +148,7 @@ export async function render(root, { id, query }) {
     if (!ui?.flashBtn) return;
     ui.flashBtn.hidden = !session.canFlash() || session.facing === 'user';
     tool(ui.flashBtn, FLASH[S.flash][0], FLASH[S.flash][1], `Flash: ${FLASH[S.flash][1].toLowerCase()}`, S.flash !== 'off');
-    const lit = S.ev ? evText(S.ev) : 'Brightness'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.ev ? evText(S.ev) : 'normal'}`, !!S.ev);
+    const lit = S.evAuto ? 'Auto' : S.ev ? evText(S.ev) : 'Normal'; tool(ui.lightBtn, 'sun', lit, `Brightness: ${S.evAuto ? 'automatic' : S.ev ? evText(S.ev) : 'normal'}`, !S.evAuto);
     tool(ui.timerBtn, 'timer', S.timer ? `${S.timer} s` : 'Off', S.timer ? `Timer: ${S.timer} seconds` : 'Timer: off', !!S.timer);
     if (needsAsk) tool(ui.levelBtn, 'ruler', 'Turn on', 'Turn on level', false);
     else tool(ui.levelBtn, 'ruler', settings().level ? 'Level' : 'Off', `Level: ${settings().level ? 'on' : 'off'}`, settings().level);
@@ -156,7 +159,7 @@ export async function render(root, { id, query }) {
   async function switchCamera() {
     if (session.busy || S.shooting || S.stopTimer || opening) return;
     ui.flipBtn.disabled = ui.shutter.disabled = true; const next = session.facing === 'user' ? 'environment' : 'user';
-    dropTap(); coach.reset(); S.light = S.target = null; S.ev = 0;
+    dropTap(); coach.reset(); S.light = S.target = null; S.ev = 0; S.evAuto = true;
     try { await session.open(next, next === 'user' ? 1 : style.zoom); if (S.gone || document.hidden) session.close(); else setLight(0, true); }
     catch (e) { console.warn(e); await session.open(next === 'user' ? 'environment' : 'user', style.zoom).catch(() => {}); toast('That camera didn\'t open'); }
     if (ui) ui.flipBtn.disabled = ui.shutter.disabled = false;
@@ -181,15 +184,15 @@ export async function render(root, { id, query }) {
       ui.tray.replaceChildren(S.guides && flips ? iconBtn('flip-horizontal', 'Flip the guide', () => { S.flip = (S.flip + 1) % flips; drawGuide(); }) : '', h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' },
         chip('Off', !S.guides, () => { S.guides = false; }), guideOrder.map(k => chip(OVERLAYS[k].short, S.guides && k === S.overlay, () => { if (k !== S.overlay) S.flip = 0; S.overlay = k; S.guides = true; newRef(); }))));
     } else if (S.tray === 'light') {
-      const slide = ui.lightSlide = h('input', { type: 'range', min: '-2', max: '2', step: '.1', value: String(S.ev), 'aria-label': 'Brightness', oninput: e => { const v = +e.target.value; setLight(Math.abs(v) < .15 ? 0 : v); } });
-      ui.tray.replaceChildren(iconBtn('minus', 'Darker', () => setLight(S.ev - .3)), slide, iconBtn('plus', 'Brighter', () => setLight(S.ev + .3)), h('button', { type: 'button', class: 'cam-reset', onclick: () => setLight(0) }, 'Reset'));
+      const slide = ui.lightSlide = h('input', { type: 'range', min: '-2', max: '2', step: '.1', value: String(S.ev), 'aria-label': 'Brightness', oninput: e => { const v = +e.target.value; byHand(Math.abs(v) < .15 ? 0 : v); } });
+      ui.tray.replaceChildren(iconBtn('minus', 'Darker', () => byHand(S.ev - .3)), slide, iconBtn('plus', 'Brighter', () => byHand(S.ev + .3)), h('button', { type: 'button', class: 'cam-reset', 'aria-pressed': String(S.evAuto), onclick: () => { S.evAuto = true; setLight(0, true); drawTray(); } }, 'Auto'));
     } else if (S.tray === 'ref') {
       const slide = h('input', { type: 'range', min: '10', max: '80', value: String(S.ghostAlpha * 100), 'aria-label': 'How strongly the example shows', disabled: !S.ghost, oninput: e => { S.ghostAlpha = e.target.value / 100; ui.ghost.style.opacity = S.ghostAlpha; } });
       ui.tray.replaceChildren(h('button', { type: 'button', class: 'cam-ref', 'aria-pressed': String(S.ghost), 'aria-label': 'Lay the example over the view', onclick: () => { S.ghost = !S.ghost; if (S.ghost && !ui.ghost.firstChild) ui.ghost.append(refImg('')); ui.ghost.hidden = !S.ghost; ui.ghost.style.opacity = S.ghostAlpha; drawTray(); } }, refImg(''), h('span', {}, S.ghost ? 'Hide' : 'Lay over')), slide);
     } else {
-      const z = session.zoomRange, now = session.zoom || 1, stops = z ? [.5, 1, 2, 5].filter(v => v >= z.min - .01 && v <= z.max + .01) : [];
+      const z = session.zoomRange, now = session.zoom || 1, stops = zoomStops(z);
       const best = stops.reduce((a, v) => Math.abs(Math.log(v / now)) < Math.abs(Math.log(a / now)) ? v : a, stops[0]);
-      ui.tray.replaceChildren(stops.length > 1 ? '' : ui.levelAsk, stops.length > 1 ? h('div', { class: 'cam-zoom', role: 'group', 'aria-label': 'Zoom' }, stops.map(v => h('button', { type: 'button', 'aria-pressed': String(v === best), 'aria-label': `Zoom ${v} times`, onclick: () => zoomTo(v) }, (v === best ? Math.round(now * 10) / 10 : v) + 'x'))) : '');
+      ui.tray.replaceChildren(stops.length > 1 ? '' : ui.levelAsk, stops.length > 1 ? h('div', { class: 'cam-zoom', role: 'group', 'aria-label': 'Zoom' }, stops.map(v => h('button', { type: 'button', 'aria-pressed': String(v === best), class: v === S.lens ? 'cam-tap' : null, 'aria-label': `Zoom ${v} times`, onclick: () => zoomTo(v) }, (v === best ? Math.round(now * 10) / 10 : v) + 'x'))) : '');
     }
   }
   function zoomTo(v) { session.setZoom(v).catch(() => {}).then(() => { if (S.tray === 'zoom') drawTray(); }); if (S.tray === 'zoom') drawTray(); dropTap(); }
@@ -201,6 +204,7 @@ export async function render(root, { id, query }) {
   // ---------- Brightness ----------
   const evText = v => `${v > 0 ? '+' : '\u2212'}${Math.abs(v).toFixed(1)}`;
   let evNext = null;
+  function byHand(v) { if (S.evAuto) { S.evAuto = false; ui.tray.querySelector('.cam-reset')?.setAttribute('aria-pressed', 'false'); } return setLight(v); }
   /** In stops: +1 is twice as much light. Where the camera can't be told, the picture on screen shows the result and the photo gets it after the shot. */
   async function setLight(v, quiet = false) {
     S.ev = Math.round(Math.min(2, Math.max(-2, v)) * 10) / 10; if (Math.abs(S.ev) < .05) S.ev = 0;
@@ -217,7 +221,7 @@ export async function render(root, { id, query }) {
     const pts = new Map(); let from = null, moved = false, z0 = 1, many = false;
     const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     el.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (pts.size === 1) { moved = many = false; ev0 = S.ev; } if (pts.size === 2) { many = true; from = gap(); z0 = session.zoom || 1; } });
-    el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) moved = true; if (moved && pts.size === 1 && !many && S.tap && !handoff && !S.shooting) setLight(ev0 - (e.clientY - p.y) / (el.clientHeight * .2)); if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; if (session.zoomRange && !handoff) zoomTo(z0 * gap() / from); } });
+    el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) moved = true; if (moved && pts.size === 1 && !many && S.tap && !handoff && !S.shooting) byHand(ev0 - (e.clientY - p.y) / (el.clientHeight * .2)); if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; if (session.zoomRange && !handoff) zoomTo(z0 * gap() / from); } });
     const up = e => { if (pts.delete(e.pointerId) && !pts.size && !moved && !many && e.type === 'pointerup') pick(e); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
@@ -250,6 +254,8 @@ export async function render(root, { id, query }) {
   // ---------- Coaching loop ----------
   /** Someone else is holding the phone: they always get instructions. */
   const helping = () => handoff || settings().coachLive;
+  /** Sentences are optional, except for someone who was just handed the phone. */
+  const written = () => handoff || settings().coachWords;
   const wantsObjects = ['person', 'pet', 'object'].includes(style.coach.target);
   function startLoop() {
     stopLoop(); looping = true; const mine = loop; let looks = 0, gap = 140, tip = 0, tipAt = -Infinity, seen = true;
@@ -266,18 +272,32 @@ export async function render(root, { id, query }) {
           const face = [...found.faces].sort((a, b) => b.w * b.h - a.w * a.h)[0], chosen = coach.target?.face;
           S.light = measure(video, chosen && found.faces.length ? found.faces.reduce((a, f) => Math.hypot(f.x - chosen.x, f.y - chosen.y) < Math.hypot(a.x - chosen.x, a.y - chosen.y) ? f : a) : face);
           if (S.ev && !S.evHard) for (const k of ['brightness', 'subject']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
-          const see = { ...found, light: S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
+          let settling = false;
+          if (S.evAuto) { const v = autoLight(S.ev, S.light, style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
+          const see = { ...found, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
           if (live) {
             const m = coach.update(see, performance.now()); S.target = coach.target;
             if (m?.kind === 'tip' && !handoffDone()) { if (performance.now() - tipAt > 7000) { show({ text: S.vision === 'loading' ? style.steps[0] : style.steps[tip++ % style.steps.length], ok: false, id: 'tip' }); tipAt = performance.now(); } }
             else if (m) { show(m); tipAt = -Infinity; }
-          } else show({ text: '', ok: false, id: 'none' });
+            drawSign(m, see);
+          } else { show({ text: '', ok: false, id: 'none' }); drawSign(null); }
         } catch (e) { console.warn(e); if (++S.errors > 5) S.vision = 'failed'; }
       }
       const took = performance.now() - t0; gap = Math.min(700, gap * .7 + Math.max(140, took * 2.2) * .3);   // slow phone: look less often
       setTimeout(tick, Math.max(30, gap - took));
     };
     S.errors = 0; tick();
+  }
+  let arrowsTold = false;
+  function drawSign(m, see) {
+    if (handoffDone()) return;
+    const range = handoff ? null : session.zoomRange;
+    let sign = m && signFor(m, { target: S.target, tilt: see.tilt, selfie: see.selfie, zoom: session.zoom, stops: zoomStops(range), base: style.zoom, stuck: performance.now() - coach.since }, style);
+    if (!sign && S.vision === 'loading' && m?.kind === 'tip') sign = { type: 'badge', icon: 'focus', word: 'Getting the arrows ready' };
+    if (S.vision === 'failed' && m?.kind === 'tip' && !written() && !arrowsTold) { arrowsTold = true; note('Arrows can\'t run on this phone. Use the yellow lines.'); }
+    ui.signs.draw(sign, { mirrored: video.classList.contains('cam-mirror'), words: !written() || !!sign?.lens });
+    ui.finder.classList.toggle('cam-signing', !!sign && !['ok', 'turn'].includes(sign.type));
+    const lens = sign?.lens ?? null; if (lens !== S.lens) { S.lens = lens; if (S.tray === 'zoom') drawTray(); }
   }
   /** Is the tapped spot sharp? The phone focuses by itself, so this says when it has. */
   function checkFocus() {
@@ -289,11 +309,11 @@ export async function render(root, { id, query }) {
   const handoffDone = () => !!app.querySelector('.cam-thanks');
   let shown = '', noteUntil = 0;
   /** A short explanation in the instruction line, so nothing covers the picture. */
-  function note(text) { noteUntil = performance.now() + 3800; shown = text; ui.say.classList.remove('cam-good'); ui.say.replaceChildren(h('span', {}, text)); }
+  function note(text) { noteUntil = performance.now() + 3800; shown = text; ui.say.classList.remove('cam-good', 'cam-unseen'); ui.say.replaceChildren(h('span', {}, text)); }
   function show(m) {
     if (performance.now() < noteUntil) return;
     if (isDesktop()) m = { ...m, text: m.text.replace('the phone', 'the camera') };
-    ui.say.classList.toggle('cam-good', !!m.ok); ui.shutter.classList.toggle('cam-ready', !!m.ok);
+    ui.say.classList.toggle('cam-unseen', !written()); ui.say.classList.toggle('cam-good', !!m.ok); ui.shutter.classList.toggle('cam-ready', !!m.ok);
     if (m.text === shown && ui.say.textContent) return;
     shown = m.text; ui.say.replaceChildren(m.ok ? icon('check') : '', h('span', {}, m.text)); speak(m.text);
   }
@@ -345,7 +365,7 @@ export async function render(root, { id, query }) {
   async function keep(shot) {
     try {
       const rec = await addPhoto(shot.blob, { source: 'camera', styleId: style.id, capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
-      if (S.ev && !S.evHard) await applyLight(rec, S.ev);
+      if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .25)) await applyLight(rec, S.ev);
       const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
       if (shot.method === 'photo' && !S.gone && Math.abs(shape(rec.w, rec.h) - shape(...shot.stream)) > .04) toast('The photo shows a little more around the edges than the screen did.', { ms: 5000 });
       if (shot.method === 'frame' && !S.gone) toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 });

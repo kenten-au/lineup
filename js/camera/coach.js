@@ -52,7 +52,9 @@ export function findTarget({ faces = [], objects = [], tap = null }, coach, last
   return tap ? { box: null, face: null, faces, size: null, x: tap.x, y: tap.y, point: true } : null;
 }
 
-const say = (id, kind, text) => ({ id, kind, text, ok: false });
+/** go: what the person does, for the signs on the picture: left, right, up, down, back, closer, light, still, tilt-up, tilt-down, flat, turn-cw, turn-ccw, find.
+ *  want: where the subject should end up, in the camera's own picture, so an arrow can shrink on the way there. */
+const say = (id, kind, text, go = null, want = null) => ({ id, kind, text: text.text || text, go: text.go || go, want, ok: false });
 const good = (text = 'Looks good. Shoot now.') => ({ id: 'ok', kind: 'ok', text, ok: true });
 
 /**
@@ -71,18 +73,18 @@ export function evaluate(see, style, prev = null, target = undefined) {
     const more = (id, v, extra) => prev === id ? v + extra : v;
     if (c.light === 'face' && face !== null) {
       const behind = light.brightness - face;
-      if (face < more('backlit', .34, .05) && behind > more('backlit', .16, -.05)) return say('backlit', 'light', selfie ? 'Turn so the bright light is in front of you' : 'Turn them so the light falls on their face');
-      if (face < more('dark-face', .2, .04)) return say('dark-face', 'light', selfie ? 'Turn toward a window or lamp' : 'Move them closer to a window or lamp');
-      if (face > more('harsh', .9, -.04)) return say('harsh', 'light', 'Move into the shade for softer light');
+      if (face < more('backlit', .34, .05) && behind > more('backlit', .16, -.05)) return say('backlit', 'light', selfie ? 'Turn so the bright light is in front of you' : 'Turn them so the light falls on their face', 'light');
+      if (face < more('dark-face', .2, .04)) return say('dark-face', 'light', selfie ? 'Turn toward a window or lamp' : 'Move them closer to a window or lamp', 'light');
+      if (face > more('harsh', .9, -.04)) return say('harsh', 'light', 'Move into the shade for softer light', 'light');
     } else if (c.light === 'drama') {   // dark is the point here, but the lit part has to keep its detail
-      if (light.clippedLight > more('bright', .06, -.02)) return say('bright', 'light', 'Slide the brightness down until the bright part shows detail');
-      if (light.brightness < more('dark', .035, .01)) return say('dark', 'light', 'Find one light, like a window or a lamp');
+      if (light.clippedLight > more('bright', .06, -.02)) return say('bright', 'light', 'Slide the brightness down until the bright part shows detail', 'light');
+      if (light.brightness < more('dark', .035, .01)) return say('dark', 'light', 'Find one light, like a window or a lamp', 'light');
     } else if (c.light !== 'night') {
-      if (light.brightness < more('dark', .13, .03)) return say('dark', 'light', c.target === 'none' ? 'It\'s dark here. Rest the phone on something still' : 'Find more light, like a window or lamp');
-      if (light.clippedLight > more('bright', .35, -.07)) return say('bright', 'light', 'Point a little away from the brightest light');
+      if (light.brightness < more('dark', .13, .03)) return say('dark', 'light', c.target === 'none' ? 'It\'s dark here. Rest the phone on something still' : 'Find more light, like a window or lamp', 'light');
+      if (light.clippedLight > more('bright', .35, -.07)) return say('bright', 'light', 'Point a little away from the brightest light', 'light');
     }
   }
-  if (c.steady && shake !== null && shake > (prev === 'still' ? 2.5 : 4)) return say('still', 'steady', 'Hold still. Lean on a wall or rest the phone');
+  if (c.steady && shake !== null && shake > (prev === 'still' ? 2.5 : 4)) return say('still', 'steady', 'Hold still. Lean on a wall or rest the phone', 'still');
 
   // 2. Distance
   const b = t?.box, closer = selfie ? 'Bring the phone closer' : 'Move closer', back = selfie ? 'Hold the phone further away' : 'Step back';
@@ -90,27 +92,27 @@ export function evaluate(see, style, prev = null, target = undefined) {
   if (looking && t && b && c.size) {
     const [lo, hi] = c.size, isThing = ['pet', 'object'].includes(c.target), up = b.y < .015, down = b.y + b.h > .985, left = b.x < .01, right = b.x + b.w > .99;
     if (c.target === 'people') {
-      if (t.faces.some(f => f.x < lim('edge', .05) || f.x + f.w > 1 - lim('edge', .05))) return say('edge', 'distance', t.size > lo * 1.2 || b.w > .8 ? `${back} so nobody is at the edge` : t.x < .5 ? turn('left', selfie, 'to bring everyone in') : turn('right', selfie, 'to bring everyone in'));
+      if (t.faces.some(f => f.x < lim('edge', .05) || f.x + f.w > 1 - lim('edge', .05))) return say('edge', 'distance', t.size > lo * 1.2 || b.w > .8 ? { text: `${back} so nobody is at the edge`, go: 'back' } : t.x < .5 ? turn('left', selfie, 'to bring everyone in') : turn('right', selfie, 'to bring everyone in'));
     } else if (c.target === 'face' && (left || right || up || down)) {
-      if (t.size > lo * 1.4 || (left && right)) return say('cut', 'distance', `${back} to fit the whole face`);
-      return say('cut', 'distance', left || right ? turn(left ? 'left' : 'right', selfie, 'to fit the whole face') : up ? 'Raise the phone to fit the whole face' : 'Lower the phone to fit the whole face');
-    } else if (c.inside && !t.guessed && ((up && down) || (left && right))) return say('cut', 'distance', `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}`);
-    if (t.size > hi * (prev === 'back' ? 1 : 1.1)) return say('back', 'distance', selfie ? back : 'Step back a little');
-    if (c.inside && !t.guessed && c.target !== 'people' && (up || down)) return say('cut', 'distance', t.size > (lo + hi) / 2 ? `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}` : up ? 'Raise the phone to fit the top' : `Lower the phone to fit ${c.target === 'person' ? 'the feet' : 'the bottom'}`);
+      if (t.size > lo * 1.4 || (left && right)) return say('cut', 'distance', `${back} to fit the whole face`, 'back');
+      return say('cut', 'distance', left || right ? turn(left ? 'left' : 'right', selfie, 'to fit the whole face') : up ? { text: 'Raise the phone to fit the whole face', go: 'up' } : { text: 'Lower the phone to fit the whole face', go: 'down' });
+    } else if (c.inside && !t.guessed && ((up && down) || (left && right))) return say('cut', 'distance', `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}`, 'back');
+    if (t.size > hi * (prev === 'back' ? 1 : 1.1)) return say('back', 'distance', selfie ? back : 'Step back a little', 'back');
+    if (c.inside && !t.guessed && c.target !== 'people' && (up || down)) return say('cut', 'distance', t.size > (lo + hi) / 2 ? { text: `${back} to fit ${c.target === 'person' ? 'head and feet' : 'all of it'}`, go: 'back' } : up ? { text: 'Raise the phone to fit the top', go: 'up' } : { text: `Lower the phone to fit ${c.target === 'person' ? 'the feet' : 'the bottom'}`, go: 'down' });
     // A wide thing fills the picture sideways, and detection often finds only part of a thing.
-    if ((isThing ? Math.max(b.w, b.h) : t.size) < lo * (isThing ? (prev === 'closer' ? .8 : .65) : prev === 'closer' ? 1.02 : .9)) return say('closer', 'distance', closer);
+    if ((isThing ? Math.max(b.w, b.h) : t.size) < lo * (isThing ? (prev === 'closer' ? .8 : .65) : prev === 'closer' ? 1.02 : .9)) return say('closer', 'distance', closer, 'closer');
   }
 
   // 3. Level
   if (tilt) {
     const strict = !!c.strictLevel, overhead = tilt.flat && tilt.pitch < 0;
     if (tilt.flat) {
-      if (c.pitch === 'level') return say('upright', 'level', 'Hold the phone upright');
-      if (overhead && (c.overheadHelp || c.pitch === 'down') && Math.hypot(tilt.flatX, tilt.flatY) > lim('flat', 6)) return say('flat', 'level', 'Hold the phone flat above it');
+      if (c.pitch === 'level') return say('upright', 'level', 'Hold the phone upright', tilt.pitch < 0 ? 'tilt-up' : 'tilt-down');
+      if (overhead && (c.overheadHelp || c.pitch === 'down') && Math.hypot(tilt.flatX, tilt.flatY) > lim('flat', 6)) return say('flat', 'level', 'Hold the phone flat above it', 'flat');
     } else {
-      if (c.pitch === 'down') return say('flat', 'level', 'Hold the phone flat above it');
-      if (Math.abs(tilt.roll) > lim('level', strict ? 1.5 : 3)) return say('level', 'level', `Lower the ${tilt.roll > 0 ? 'right' : 'left'} side of the phone`);
-      if (c.pitch === 'level' && Math.abs(tilt.pitch) > lim('upright', strict ? 9 : 20)) return say('upright', 'level', tilt.pitch < 0 ? 'Tilt the phone up until it stands upright' : strict ? 'Hold the phone upright. Step back to fit the top' : 'Tilt the phone down until it stands upright');
+      if (c.pitch === 'down') return say('flat', 'level', 'Hold the phone flat above it', 'flat');
+      if (Math.abs(tilt.roll) > lim('level', strict ? 1.5 : 3)) return say('level', 'level', `Lower the ${tilt.roll > 0 ? 'right' : 'left'} side of the phone`, tilt.roll > 0 ? 'turn-cw' : 'turn-ccw');
+      if (c.pitch === 'level' && Math.abs(tilt.pitch) > lim('upright', strict ? 9 : 20)) return say('upright', 'level', tilt.pitch < 0 ? 'Tilt the phone up until it stands upright' : strict ? 'Hold the phone upright. Step back to fit the top' : 'Tilt the phone down until it stands upright', tilt.pitch < 0 ? 'tilt-up' : 'tilt-down');
     }
   }
 
@@ -118,34 +120,36 @@ export function evaluate(see, style, prev = null, target = undefined) {
   if (looking && !t && skip.has('nobody')) return good('Shoot when you like the picture.');
   if (looking && !t) {
     const text = { face: selfie ? 'Bring your face into the frame' : 'Point the phone at their face', people: 'Point the phone at everyone\'s faces', person: selfie ? 'Step into the frame' : 'Point the phone at the person', pet: 'Tap your pet on the screen', object: 'Fill the frame, then tap your subject' }[c.target];
-    return say('find', 'find', text);
+    return say('find', 'find', text, 'find');
   }
   if (looking && t) {
-    if (c.target === 'people' && t.faces.length < 2 && !skip.has('find')) return say('everyone', 'find', 'Get everyone in, facing the phone');
+    if (c.target === 'people' && t.faces.length < 2 && !skip.has('find')) return say('everyone', 'find', 'Get everyone in, facing the phone', 'find');
     const x = t.x, place = c.place, face = c.target === 'face' ? t.face : null;
-    const move = (want, why) => turn(x > want ? 'right' : 'left', selfie, why);
+    const move = (id, want, why) => say(id, 'place', turn(x > want ? 'right' : 'left', selfie, why), null, { x: want });
     // In a group, someone facing away is easily missed, so the middle is only a rough guess.
     const off = c.target === 'people' ? .22 : { centre: .13, thirds: .24, either: .28 }[place];
-    if (off && Math.abs(x - .5) > off - (prev === 'side' ? .04 : 0)) return say('side', 'place', move(.5));
-    if (face && Math.abs(face.turn || 0) > (prev === 'look' ? .35 : .5) && (x - .5) * face.turn > 0 && Math.abs(x - .5) > (prev === 'look' ? .03 : .07)) return say('look', 'place', move(.5, `to leave space where ${selfie ? 'you' : 'they'} look`));
-    if (place === 'side' && Math.abs(x - .5) < (prev === 'line' ? .13 : .1)) return say('line', 'place', move(x <= .5 ? .33 : .67, `to put ${selfie ? 'yourself' : c.target === 'person' ? 'them' : 'it'} on a side line`));
-    if (place === 'side' && Math.abs(x - .5) > .32 - (prev === 'side' ? .04 : 0)) return say('side', 'place', move(x < .5 ? .33 : .67));
+    if (off && Math.abs(x - .5) > off - (prev === 'side' ? .04 : 0)) return move('side', .5);
+    if (face && Math.abs(face.turn || 0) > (prev === 'look' ? .35 : .5) && (x - .5) * face.turn > 0 && Math.abs(x - .5) > (prev === 'look' ? .03 : .07)) return move('look', .5, `to leave space where ${selfie ? 'you' : 'they'} look`);
+    if (place === 'side' && Math.abs(x - .5) < (prev === 'line' ? .13 : .1)) return move('line', x <= .5 ? .33 : .67, `to put ${selfie ? 'yourself' : c.target === 'person' ? 'them' : 'it'} on a side line`);
+    if (place === 'side' && Math.abs(x - .5) > .32 - (prev === 'side' ? .04 : 0)) return move('side', x < .5 ? .33 : .67);
     const eyes = face?.eyes?.[1];
-    if (c.eyeLine && eyes !== undefined && Math.abs(eyes - c.eyeLine) > lim('eyes', .11)) return say('eyes', 'place', eyes > c.eyeLine ? `Lower the phone, so ${them} eyes reach the upper line` : 'Raise the phone, to leave space above the head');
-    if (!face && !people && place !== 'side' && Math.abs(t.y - .5) > (prev === 'height' ? .2 : .26)) return say('height', 'place', t.y > .5 ? 'Lower the phone a little' : 'Raise the phone a little');
+    if (c.eyeLine && eyes !== undefined && Math.abs(eyes - c.eyeLine) > lim('eyes', .11)) return say('eyes', 'place', eyes > c.eyeLine ? `Lower the phone, so ${them} eyes reach the upper line` : 'Raise the phone, to leave space above the head', eyes > c.eyeLine ? 'down' : 'up', { y: c.eyeLine });
+    if (!face && !people && place !== 'side' && Math.abs(t.y - .5) > (prev === 'height' ? .2 : .26)) return say('height', 'place', t.y > .5 ? 'Lower the phone a little' : 'Raise the phone a little', t.y > .5 ? 'down' : 'up', { y: .5 });
   }
   if (c.steady) return good('Steady. Shoot now and stay still.');
   if (!vision && c.target !== 'none') return { id: 'manual', kind: 'tip', text: '', ok: false };
   return good(c.target === 'none' && !tilt ? 'Shoot when the scene looks right.' : undefined);
 }
 /** side = the side of the camera's picture the subject is on. The phone moves toward it. */
-function turn(side, selfie, why) { const hand = selfie ? (side === 'left' ? 'right' : 'left') : side; return `Move the phone ${hand}${why ? ' ' + why : ' a little'}`; }
+function turn(side, selfie, why) { const hand = selfie ? (side === 'left' ? 'right' : 'left') : side; return { text: `Move the phone ${hand}${why ? ' ' + why : ' a little'}`, go: hand }; }
 
 /** Keeps the message calm: 3 of the last 5 looks must agree, and each message stays at least `hold` ms. */
 export function createCoach(style, { hold = 1200, need = 3, patience = 7000, snooze = 20000 } = {}) {
   let shown = null, since = 0, recent = [], last = null, lastSeen = 0; const quiet = new Map();
   return {
     get current() { return shown; },
+    /** When the message on screen appeared. */
+    get since() { return since; },
     get target() { return last; },
     reset() { shown = null; recent = []; last = null; quiet.clear(); },
     update(see, now) {

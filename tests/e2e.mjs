@@ -1,5 +1,5 @@
-// Walks the real app in a browser with a simulated camera: first run, coaching, capture, feedback, layout, export, offline.
-// The three journeys don't depend on each other, so they run at the same time in separate browser profiles.
+// Walks the real app in a browser with a simulated camera: first run, coaching, following the arrow, capture, feedback, layout, export, offline.
+// The journeys don't depend on each other, so they run at the same time in separate browser profiles.
 // Run: npm install && npx playwright install chromium && npm run e2e
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
@@ -27,7 +27,16 @@ async function journey(name, steps) {
 const library = page => page.evaluate(() => new Promise((res, rej) => { const q = indexedDB.open('lineup'); q.onerror = () => rej(q.error); q.onsuccess = () => { const a = q.result.transaction('photos').objectStore('photos').getAll(); a.onsuccess = () => { q.result.close(); res(a.result.map(p => ({ id: p.id, source: p.source, size: p.blob.size, w: p.w, h: p.h, styleId: p.styleId, exposure: p.edited?.light?.delta?.exposure, look: p.edited?.light?.look, edited: p.edited && [p.edited.w, p.edited.h] }))); }; }; }));
 async function until(fn, what) { const end = Date.now() + T; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out waiting for ' + what); await new Promise(r => setTimeout(r, 150)); } }
 
-const [a, b, c] = await Promise.all([open(false), open(true), open(true)]);
+/** A pretend place: an example photo is the world, and the phone sees a window of it that moves when the phone does. */
+const place = () => {
+  localStorage.setItem('lineup.settings', '{"welcomed":true,"coachBefore":false}');
+  const W = window.W = { x: .1, y: .45, away: 3.2, zoom: 1 }, im = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'); im.src = 'assets/ref/portrait.jpg'; c.width = 810; c.height = 1080;
+  setInterval(() => { if (!im.width) return; const k = W.zoom / W.away * Math.max(810 / im.width, 1080 / im.height); g.fillStyle = '#8a8f92'; g.fillRect(0, 0, 810, 1080); g.drawImage(im, 405 - W.x * im.width * k, 540 - W.y * im.height * k, im.width * k, im.height * k); }, 60);
+  MediaDevices.prototype.getUserMedia = async () => { const s = c.captureStream(15), t = s.getVideoTracks()[0]; t.getCapabilities = () => ({ zoom: { min: .5, max: 5 } }); t.getSettings = () => ({ facingMode: 'environment', zoom: W.zoom }); t.applyConstraints = async q => { W.zoom = q?.advanced?.[0]?.zoom || W.zoom; }; return s; };
+  delete window.ImageCapture;
+};
+const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), open(true)]);
+await d.addInitScript(place);
 await Promise.all([
   journey('shoot', [
     ['first run asks what you want to do', async () => {
@@ -87,6 +96,16 @@ await Promise.all([
       for (const [name, w, h] of await b.evaluate(() => window.shared)) { assert.match(name, /^lineup-\d+/); assert.deepEqual([w, h], [1080, 1350]); }
     }],
   ]),
+  journey('aim', [['following only the arrow leads to a good photo', async () => {
+    await d.goto(base + '#/camera/portrait'); const signs = d.locator('.cam-signs'), sign = () => signs.getAttribute('data-sign');
+    await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow', null, { timeout: 40000 });
+    assert.ok((await d.locator('.cam-say').boundingBox()).width <= 1, 'the sentence is hidden'); assert.match(await d.locator('.cam-say').textContent(), /^Move the phone right/);
+    let moves = 0; for (const end = Date.now() + 25000; await sign() !== 'ok'; await d.waitForTimeout(200)) {
+      assert.ok(Date.now() < end, 'never got to a good photo');
+      if (await sign() === 'arrow') { moves++; await d.evaluate(() => { const t = parseFloat(document.querySelector('.cam-arrow').style.getPropertyValue('--turn')) * Math.PI / 180; W.x += Math.cos(t) * .04; W.y += Math.sin(t) * .04; }); }
+    }
+    assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
+  }]]),
   journey('screens', [['each guide shows its own photo', async () => {
     await c.goto(base + '?g#/shot/portrait'); const src = () => c.locator('.gd-hero img').getAttribute('src'), seen = new Set([await src()]);
     for (const n of ['Thirds', 'Centre', 'Frame', 'Spiral']) { await c.getByRole('button', { name: n, exact: true }).click(); await until(async () => !seen.has(await src()), `a new photo for ${n}`); seen.add(await src()); }

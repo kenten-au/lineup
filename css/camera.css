@@ -22,6 +22,34 @@ body.cam-on main{min-height:0}
 .cam-track{position:absolute;left:50px;top:-66px;width:2px;height:132px;background:currentColor;opacity:.9;box-shadow:0 0 3px rgba(0,0,0,.8)}.cam-left .cam-track{left:-52px}.cam-handoff .cam-track{display:none}
 .cam-sun{position:absolute;left:-14px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.6)}.cam-sun svg{width:22px;height:22px}.cam-lit .cam-sun{background:var(--marker);color:var(--on-marker)}
 .cam-focus-word{position:absolute;top:44px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:.8125rem;font-weight:700;color:#fff;padding:1px 8px;border-radius:99px;background:rgba(0,0,0,.6)}.cam-focus-word:empty{display:none}
+/* Signs: the live help, drawn on the picture. One at a time, always yellow with a dark rim so it reads on snow and at night. */
+.cam-unseen{position:absolute!important;width:1px;height:1px;min-height:0;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cam-signs{position:absolute;inset:0;pointer-events:none;color:var(--marker)}.cam-signs>*{position:absolute;opacity:0;transition:opacity .18s;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
+.cam-finder:has(.cam-count:not([hidden])) .cam-signs{visibility:hidden}.cam-signing .cam-level{opacity:0}.cam-guide{transition:opacity .2s}.cam-signing .cam-guide{opacity:.3}
+/* Straight and staying straight: the line leaves the face alone. Views and buildings keep it. */
+.cam-level.cam-ok:not(.cam-keep){animation:cam-leave .4s 1.3s forwards}@keyframes cam-leave{to{opacity:0}}
+[data-sign=arrow] :is(.cam-arrow,.cam-ring),[data-sign=there] .cam-ring,[data-sign=size] .cam-size,[data-sign=turn] .cam-turn,[data-sign=tilt] .cam-phone,[data-sign=ok] .cam-edge{opacity:1}
+.cam-ring{left:50%;top:50%;width:52px;height:52px;margin:-26px;border:4px solid currentColor;border-radius:50%}
+.cam-signs .cam-ring{transition:opacity .18s,background .15s}[data-sign=there] .cam-ring{background:currentColor}
+.cam-arrow{left:50%;top:50%;width:0;height:0;transform:rotate(var(--turn,0deg));transition:opacity .18s,transform .2s linear}
+.cam-arrow i{position:absolute;left:36px;top:-26px;height:52px;width:calc(var(--len,60px) + 40px);background:currentColor;clip-path:polygon(0 18px,calc(100% - 40px) 18px,calc(100% - 40px) 0,100% 50%,calc(100% - 40px) 100%,calc(100% - 40px) 34px,0 34px);transition:width .2s linear;animation:cam-nudge .7s ease-in-out infinite alternate}@keyframes cam-nudge{to{transform:translateX(12px)}}
+.cam-jump,.cam-jump i{transition:opacity .18s}
+.cam-size{transition:opacity .18s,left .2s linear,top .2s linear,width .2s linear,height .2s linear}
+.cam-size i{position:absolute;width:min(34px,30%);height:min(34px,30%);--s:5px solid currentColor;animation:cam-corner 1.5s var(--ease) infinite}
+.cam-size{animation:cam-scale 1.5s var(--ease) infinite}@keyframes cam-scale{0%,15%{transform:none}70%,90%{transform:scale(var(--to,1))}100%{transform:scale(var(--to,1))}}
+.cam-size i:nth-child(1){left:0;top:0;border-left:var(--s);border-top:var(--s)}.cam-size i:nth-child(2){right:0;top:0;border-right:var(--s);border-top:var(--s)}
+.cam-size i:nth-child(3){left:0;bottom:0;border-left:var(--s);border-bottom:var(--s)}.cam-size i:nth-child(4){right:0;bottom:0;border-right:var(--s);border-bottom:var(--s)}@keyframes cam-corner{0%{opacity:.35}15%,85%{opacity:1}100%{opacity:0}}
+.cam-turn{left:50%;top:50%;width:240px;height:240px;margin:-120px}.cam-turn svg{width:100%;height:100%;overflow:visible;animation:cam-swing .8s ease-in-out infinite alternate}.cam-turn.cam-ccw{transform:scaleX(-1)}
+.cam-turn path{fill:none;stroke:currentColor;stroke-width:11}.cam-turn .cam-tip-head{fill:currentColor;stroke-width:5;stroke-linejoin:round}@keyframes cam-swing{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.cam-phone{left:50%;top:50%;width:104px;height:196px;margin:-98px -52px;perspective:420px}.cam-phone i{position:absolute;inset:0;border:7px solid currentColor;border-radius:20px;background:rgba(255,203,31,.18);animation:cam-upright 1.7s var(--ease) infinite}.cam-phone i::after{content:"";position:absolute;left:34%;right:34%;top:9px;height:6px;border-radius:9px;background:currentColor}
+@keyframes cam-upright{0%,15%{transform:rotateX(var(--from,40deg))}65%,100%{transform:rotateX(var(--upto,0deg))}}
+.cam-signs .cam-word{left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:1.375rem;line-height:1.15;font-weight:720;filter:none;opacity:1}.cam-word:empty{display:none!important}.cam-word svg{width:30px;height:30px;flex:none;color:var(--marker)}
+.cam-tick{left:50%;top:50%;width:92px;height:92px;margin:-46px;display:grid;place-items:center;border-radius:50%;background:var(--marker);color:var(--on-marker)}.cam-tick svg{width:56px;height:56px;stroke-width:3.4}
+[data-sign=ok] .cam-tick{animation:cam-done .9s var(--ease)}@keyframes cam-done{0%{opacity:0;transform:scale(.5)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.cam-edge{inset:0;border:5px solid currentColor}
+.cam-zoom .cam-tap{background:var(--marker);color:var(--on-marker);animation:cam-tap .7s ease-in-out infinite alternate}@keyframes cam-tap{to{box-shadow:0 0 0 7px rgba(255,203,31,.45)}}
+.cam-legend{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cam-legend li{display:flex;align-items:center;gap:12px;font-weight:600}.cam-legend svg{width:26px;height:26px;flex:none;color:var(--marker)}
+@media (prefers-reduced-motion:reduce){.cam-size{transform:scale(var(--to,1))}.cam-size i{opacity:1!important;animation:none}.cam-phone i{transform:rotateX(var(--from,40deg))}}
 /* Level: thin and broken while tilted; thick, whole and labelled when level */
 .cam-level{display:grid;place-items:center}
 .cam-level i{grid-area:1/1;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))}
@@ -35,7 +63,7 @@ body.cam-on main{min-height:0}
 .cam-blink{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}.cam-go{animation:cam-blink .22s ease-out}@keyframes cam-blink{0%,45%{opacity:.9}100%{opacity:0}}
 .cam-side{grid-area:side;min-width:0;position:sticky;bottom:0;background:#000}
 .cam-tray{grid-area:stage;align-self:end;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 12px;min-width:0;pointer-events:none}.cam-tray>*{pointer-events:auto}
-.cam-wide{background:rgba(0,0,0,.7)}.cam-reset{min-width:52px;height:44px;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
+.cam-wide{background:rgba(0,0,0,.7)}.cam-reset[aria-pressed=true]{color:var(--marker)}.cam-reset{min-width:52px;height:44px;border:0;background:none;color:#fff;font-weight:600;cursor:pointer}
 .cam-tray .chips{margin:0;padding:4px 0;flex:1;min-width:0}
 .cam-tray input[type=range]{flex:1;min-width:0;max-width:260px}
 .cam .chip{border-color:var(--line)}.cam .chip[aria-pressed=true]{border-color:var(--marker)}
@@ -60,7 +88,7 @@ body.cam-on main{min-height:0}
 .cam-thanks img{max-height:42dvh;max-width:80%;border-radius:var(--r-print)}.cam-thanks .stack{width:min(100%,360px)}.cam-big{font-size:1.375rem;font-weight:600}
 /* Briefing, setup and problems */
 .cam-panel{grid-area:1/1/-1/-1;grid-auto-rows:max-content;overflow:auto;width:min(100%,520px);margin:0 auto;padding:4px 20px 28px;display:grid;align-content:start;gap:18px}
-.cam-brief{min-height:100%;grid-template-rows:auto auto auto 1fr auto auto}.cam-brief .cam-tip{align-self:start}
+.cam-brief{min-height:100%;grid-template-rows:auto auto auto auto 1fr auto auto}.cam-brief:not(:has(.cam-legend)){grid-template-rows:auto auto auto 1fr auto auto}.cam-brief .cam-tip{align-self:start}
 .cam-panel-top{margin:0 -12px;min-height:44px}
 .cam-ol{display:grid;gap:12px;counter-reset:n}.cam-ol li{counter-increment:n;display:grid;grid-template-columns:1.6em 1fr;font-size:1.0625rem}.cam-ol li::before{content:counter(n);font-weight:740}
 .cam .cam-ol li::before{color:var(--marker)}

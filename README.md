@@ -1,11 +1,11 @@
 # Lineup
 
-A web app that helps beginners take better photos. It draws guides on the camera, says what to do next in plain words, and lets you arrange the results into Instagram posts. Plain HTML, CSS and JavaScript: no account, no server, no build step.
+A web app that helps beginners take better photos. It draws guides on the camera, shows with arrows where to move, and lets you arrange the results into Instagram posts. Plain HTML, CSS and JavaScript: no account, no server, no build step.
 
 ## Who it is for
 
 - **People who want to take better photos.** Pick a kind of photo, see a guide on a real example, then try it.
-- **People who want good photos of themselves.** Set up the shot, hand over the phone, and Lineup tells the other person what to do.
+- **People who want good photos of themselves.** Set up the shot, hand over the phone, and Lineup shows the other person what to do.
 - **People who want the professional look.** Light and color points the light at the subject, darkens the rest without crushing it, and explains what each look does.
 - **People making Instagram posts.** Arrange photos into posts and slides. This also works well on a desktop.
 
@@ -58,7 +58,7 @@ npm test
 npm run e2e
 ```
 
-`npm test` checks the coaching rules, after-shot feedback, layouts and offline list. `npm run e2e` walks the whole app in a browser with a simulated camera: first run, shooting, feedback, import, layout and export. Real camera quality, flash, lenses and permission prompts still need a check on a real phone.
+`npm test` checks the coaching rules, the arrows and signs, after-shot feedback, layouts and offline list. `npm run e2e` walks the whole app in a browser with a simulated camera: first run, shooting, feedback, import, layout and export. Real camera quality, flash, lenses and permission prompts still need a check on a real phone.
 
 ## Project map
 
