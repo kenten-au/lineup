@@ -1,4 +1,4 @@
-/* Camera: true black, yellow guides. The picture gets the full width. The instruction and the zoom sit in the space above and below it, and
+/* Camera: true black, white guides. The picture gets the full width. The instruction and the zoom sit in the space above and below it, and
    lie over its edge only on screens where that space runs out. */
 body.cam-on{background:#000;overflow:hidden}
 body.cam-on main{min-height:0}
@@ -20,7 +20,7 @@ body.cam-on main{min-height:0}
 /* Sheets over the camera stay dark, so nobody is blinded at dinner */
 dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#fff;--ink-2:#D0D0D0;--line:#525252;--print:#1C1C1C;--focus:#FFFFFF;color-scheme:dark}
 .cam-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.cam-sets{display:grid;grid-auto-flow:column;grid-auto-columns:112px;gap:10px;overflow-x:auto;margin-inline:calc(var(--s4)*-1);padding:4px var(--s4) 6px;scrollbar-width:none}.cam-sets::-webkit-scrollbar{display:none}
-.cam-kind-tile{display:grid;gap:5px;width:100%;padding:0;border:0;background:none;color:var(--ink);font-weight:640;font-size:.9375rem;line-height:1.2;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation}.cam-kind-tile :is(img,i){display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:var(--r-print)}.cam-kind-tile .cam-any{display:grid;place-items:center;background:#2C2C2C;color:var(--marker)}.cam-any svg{width:34px;height:34px}
+.cam-kind-tile{display:grid;gap:5px;width:100%;padding:0;border:0;background:none;color:var(--ink);font-weight:640;font-size:.9375rem;line-height:1.2;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation}.cam-kind-tile :is(img,i){display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:var(--r-print)}.cam-kind-tile .cam-any{display:grid;place-items:center;background:var(--code) 0 100%/72px 24px repeat-x,#2C2C2C;color:#fff}.cam-any svg{width:34px;height:34px;margin-bottom:16px}
 .cam-kind-tile[aria-pressed=true] :is(img,i){outline:3px solid var(--marker);outline-offset:2px}
 .cam-row{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:1.0625rem;font-weight:620;text-align:left;text-decoration:none;cursor:pointer}.cam-row span{flex:1}.cam-row svg{width:22px;height:22px;flex:none}
 .cam-sheet .cam-ol li::before{color:var(--marker)}.cam-sheet .gd-fold>div{display:grid;gap:12px}
@@ -40,7 +40,7 @@ dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#ff
 .cam-track{position:absolute;left:50px;top:-66px;width:2px;height:132px;background:currentColor;opacity:.9;box-shadow:0 0 3px rgba(0,0,0,.8)}.cam-left .cam-track{left:-52px}.cam-handoff .cam-track{display:none}
 .cam-sun{position:absolute;left:-14px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.6)}.cam-sun svg{width:22px;height:22px}.cam-lit .cam-sun{background:var(--marker);color:var(--on-marker)}
 .cam-focus-word{position:absolute;top:44px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:.8125rem;font-weight:700;color:#fff;padding:1px 8px;border-radius:99px;background:rgba(0,0,0,.6)}.cam-focus-word:empty{display:none}
-/* Signs: the live help, drawn on the picture. One at a time, always yellow with a dark rim so it reads on snow and at night. */
+/* Signs: the live help, drawn on the picture. One at a time: red says move, green says shoot. */
 .cam-unseen{position:absolute!important;width:1px;height:1px;min-height:0;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cam-signs{position:absolute;inset:0;pointer-events:none;color:var(--move)}.cam-signs[data-sign=ok]{color:var(--marker)}
 /* Red with a white rim and a dark one: it stands out on snow, on night and on a red dress */

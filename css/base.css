@@ -6,12 +6,16 @@
   --marker:#0A6B3B; --on-marker:#FFFFFF; --stop:#C4122F; --good:#0A6B3B; --focus:#10271C;
   --red:#C4122F; --move:#E3203F;            /* --move reads equally well on black and on white, so it works on any photo */
   --pick:#4FD98A; --on-pick:#06281A;        /* what is chosen, when it sits on a photo or on black */
+  /* Patterns from the film box: perforations, the code squares on a cartridge, box stripes. Edges and empty space only, never behind text. */
+  --film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath fill='%23C4122F' d='M0 0h22v22H0z'/%3E%3Crect x='6.5' y='5' width='9' height='12' rx='2.5' fill='%23F1F6F2'/%3E%3C/svg%3E");
+  --code:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%230A6B3B' d='M0 0h12v12h-12zM36 0h12v12h-12zM60 0h12v12h-12zM12 12h12v12h-12zM24 12h12v12h-12z'/%3E%3Cpath fill='%23C4122F' d='M24 0h12v12h-12zM48 12h12v12h-12z'/%3E%3C/svg%3E");
+  --blank:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='198' height='84'%3E%3Cpath fill='%23C4122F' d='M0 0h198v84H0z'/%3E%3Crect x='6' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='22' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='38' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='54' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='70' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='86' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='102' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='118' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='134' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='150' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='166' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='182' y='5' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='6' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='22' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='38' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='54' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='70' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='86' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='102' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='118' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='134' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='150' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='166' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='182' y='72' width='9' height='7' rx='2' fill='%23F1F6F2'/%3E%3Crect x='5' y='18' width='58' height='48' rx='2' fill='%23FFFFFF'/%3E%3Crect x='69' y='18' width='58' height='48' rx='2' fill='%23FFFFFF'/%3E%3Crect x='133' y='18' width='58' height='48' rx='2' fill='%23FFFFFF'/%3E%3C/svg%3E");
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
   --r-print:2px; --r-control:10px; --r-sheet:20px;
   --tabs-h:58px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --ease:cubic-bezier(.2,.8,.2,1);
 }
-@media (prefers-color-scheme:dark){:root{--table:#0E1C15;--print:#182C22;--sunk:#09130E;--ink:#F1F7F3;--ink-2:#A7BDB0;--line:#355043;--marker:#4FD98A;--on-marker:#06281A;--stop:#FF7A85;--good:#4FD98A;--focus:#F1F7F3;--red:#D3203D}}
+@media (prefers-color-scheme:dark){:root{--table:#0E1C15;--print:#182C22;--sunk:#09130E;--ink:#F1F7F3;--ink-2:#A7BDB0;--line:#355043;--marker:#4FD98A;--on-marker:#06281A;--stop:#FF7A85;--good:#4FD98A;--focus:#F1F7F3;--red:#D3203D;--film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath fill='%23D3203D' d='M0 0h22v22H0z'/%3E%3Crect x='6.5' y='5' width='9' height='12' rx='2.5' fill='%230E1C15'/%3E%3C/svg%3E");--blank:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='198' height='84'%3E%3Cpath fill='%23D3203D' d='M0 0h198v84H0z'/%3E%3Crect x='6' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='22' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='38' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='54' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='70' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='86' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='102' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='118' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='134' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='150' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='166' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='182' y='5' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='6' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='22' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='38' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='54' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='70' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='86' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='102' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='118' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='134' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='150' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='166' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='182' y='72' width='9' height='7' rx='2' fill='%230E1C15'/%3E%3Crect x='5' y='18' width='58' height='48' rx='2' fill='%23182C22'/%3E%3Crect x='69' y='18' width='58' height='48' rx='2' fill='%23182C22'/%3E%3Crect x='133' y='18' width='58' height='48' rx='2' fill='%23182C22'/%3E%3C/svg%3E");--code:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%234FD98A' d='M0 0h12v12h-12zM36 0h12v12h-12zM60 0h12v12h-12zM12 12h12v12h-12zM24 12h12v12h-12z'/%3E%3Cpath fill='%23E3203F' d='M24 0h12v12h-12zM48 12h12v12h-12z'/%3E%3C/svg%3E")}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--table);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;min-height:100dvh;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
@@ -33,7 +37,9 @@ main:focus{outline:none}
 .skip{position:absolute;left:-999px;top:0;background:var(--marker);color:var(--on-marker);padding:12px;z-index:99}.skip:focus{left:0}
 /* Page shell */
 main{min-height:100dvh;padding-bottom:calc(var(--tabs-h) + var(--safe-b))}
-.page{max-width:1080px;margin:0 auto;padding:calc(var(--safe-t) + var(--s5)) var(--s4) var(--s6)}
+/* The top edge of every page is a strip of film. It scrolls away with the page. */
+main:has(.page,.gd-welcome){--edge:22px;background:linear-gradient(var(--red),var(--red)) 0 0/100% var(--safe-t) no-repeat,var(--film) 0 var(--safe-t)/22px 22px repeat-x}
+.page{max-width:1080px;margin:0 auto;padding:calc(var(--safe-t) + var(--edge,0px) + 18px) var(--s4) var(--s6)}
 .page-head{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s4)}
 .page-head h1{flex:1;min-width:0}
 .tabs{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--print);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
@@ -51,7 +57,8 @@ body.immersive .tabs{display:none} body.immersive main{padding:0}
   .tabs .brand{display:block;font-size:1.5rem;font-weight:760;font-stretch:84%;padding:4px 12px 20px;height:auto;color:var(--ink)}
   .tabs a{height:46px;display:flex;place-content:normal;justify-content:flex-start;align-items:center;gap:12px;padding:0 12px;font-size:1rem;border-radius:var(--r-control)}
   .tabs a[aria-current=page]{box-shadow:none;background:var(--marker);color:var(--on-marker)}
-  .page{padding:var(--s6) var(--s6) var(--s7)}
+  .page{padding:calc(var(--s6) + var(--edge,0px)) var(--s6) var(--s7)}
+  .tabs .brand::after{content:"";display:block;height:24px;margin-top:10px;background:var(--code) 0 0/72px 24px repeat-x}
 }
 /* Controls: every target is at least 44px */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font-weight:640;text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation}
@@ -76,7 +83,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--marker)}
 .switch input::after{content:"";position:absolute;inset:4px auto 4px 4px;width:24px;border-radius:50%;background:#fff;transition:transform .18s var(--ease)}
 .switch input:checked{background:var(--good)}.switch input:checked::after{transform:translateX(20px)}
 /* A print on the table, with optional guide drawn on top */
-.print{position:relative;background:var(--sunk);border-radius:var(--r-print);overflow:hidden}
+.print{position:relative;background:var(--sunk);background:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--marker) 9%,transparent) 9px 18px),var(--sunk);border-radius:var(--r-print);overflow:hidden}
 .print img{width:100%;height:100%;object-fit:cover}
 .guide-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .guide-svg .g{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
@@ -85,16 +92,18 @@ input[type=range]{width:100%;height:44px;accent-color:var(--marker)}
 .guide-svg.draw .g{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s var(--ease) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 /* Sheet, toast, empty */
-dialog.sheet{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;background:var(--print);color:var(--ink);border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:auto;overscroll-behavior:contain}
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;background:linear-gradient(var(--marker) 0 6px,transparent 6px 9px,var(--move) 9px 11px,transparent 11px) no-repeat,var(--print);color:var(--ink);border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:auto;overscroll-behavior:contain}
 dialog.sheet:focus{outline:none}
 dialog.sheet::backdrop{background:rgba(6,18,12,.6)}
 dialog.sheet[open]{animation:rise .24s var(--ease)} @keyframes rise{from{transform:translateY(40px);opacity:0}}
-.sheet-in{padding:var(--s4) var(--s4) calc(var(--s5) + var(--safe-b));display:grid;gap:var(--s4)}
+.sheet-in{padding:calc(var(--s4) + 8px) var(--s4) calc(var(--s5) + var(--safe-b));display:grid;gap:var(--s4)}
 .sheet-head{display:flex;align-items:center;gap:var(--s3)}.sheet-head h2{flex:1}
 @media (min-width:700px){dialog.sheet{margin:auto;border-radius:var(--r-sheet)}}
 #toasts{position:fixed;left:0;right:0;bottom:calc(var(--tabs-h) + var(--safe-b) + 12px);z-index:60;display:grid;justify-items:center;gap:8px;pointer-events:none;padding:0 16px}
 .toast{pointer-events:auto;background:var(--ink);color:var(--table);padding:12px 18px;border-radius:14px;font-weight:560;max-width:440px;display:flex;gap:14px;align-items:center;animation:rise .2s var(--ease)}
 .toast button{border:0;background:none;color:inherit;font-weight:740;text-decoration:underline;min-height:32px;cursor:pointer}
 .empty{display:grid;justify-items:start;gap:var(--s4);padding:var(--s6) 0;max-width:46ch}
+/* Nothing here yet: three blank frames */
+.empty::before{content:"";width:198px;height:84px;background:var(--blank) no-repeat}
 .busy{display:inline-block;width:22px;height:22px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

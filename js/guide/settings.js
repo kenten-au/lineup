@@ -38,7 +38,7 @@ export async function render(root) {
       toggle('voice', 'Speak out loud', 'Reads the camera instructions aloud. Handy when someone else holds the phone.')),
     part('Camera',
       toggle('auto', 'Take photos automatically', 'Lineup presses the button when the picture is lined up and you hold still. Yours still works.'),
-      toggle('guides', 'Show guides', 'Yellow lines on the camera. They are never saved into your photo.'),
+      toggle('guides', 'Show guides', 'White lines on the camera. They are never saved into your photo.'),
       toggle('level', 'Show the level', 'Tells you when the phone is straight.'),
       toggle('mirrorSelfie', 'Mirror selfies', 'Shows the selfie camera like a mirror. The saved photo is not flipped.'),
       h('div', { class: 'gd-timer' }, h('strong', { 'aria-hidden': 'true' }, 'Timer'), segment('Timer', 'timer', [[0, 'Off'], [3, '3 seconds'], [10, '10 seconds']], settings().timer, v => setSetting('timer', v)))),
