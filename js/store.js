@@ -61,7 +61,7 @@ export const isQuotaError = e => e?.name === 'QuotaExceededError' || /quota/i.te
  *             Sort and group by it through takenTime(p), because records from older versions don't have it.
  *   createdAt ms, when it was added to Lineup.
  *   savedAt   ms, when the person saved or shared it out of Lineup, else null.
- *   edited    null or { blob, thumb, w, h, recipe?, source?, wasSaved? }. recipe is a crop made here. source is the imported
+ *   edited    null or { blob, thumb, w, h, recipe?, light?, source?, wasSaved? }. recipe is a crop made here, light is light and color (looks.js). source is the imported
  *             edited version that the recipe was applied to, when it wasn't the original.
  */
 export async function addPhoto(blob, meta = {}) {

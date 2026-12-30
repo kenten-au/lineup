@@ -3,8 +3,8 @@ import { h, icon, sheet, toast, plural, confirmSheet } from '../ui.js';
 import { asFile, saveFiles } from '../images.js';
 import { current, deletePhoto, putPhoto, updatePhoto, takenTime, isQuotaError } from '../store.js';
 
-/** Only on this device inside Lineup: a camera photo, or a crop made here, that was never saved out. Imports are on the phone already. */
-export const needsSaving = p => !p.savedAt && (p.source === 'camera' || !!p.edited?.recipe);
+/** Only on this device inside Lineup: a camera photo, or an edit made here, that was never saved out. Imports are on the phone already. */
+export const needsSaving = p => !p.savedAt && (p.source === 'camera' || !!p.edited?.recipe || !!p.edited?.light);
 const two = n => String(n).padStart(2, '0');
 const fileName = (p, n) => {
   const d = new Date(takenTime(p));

@@ -1,14 +1,17 @@
 // #/photo/:id: one print, large, with what to do next. ?fresh=1 leads with the feedback.
 import { h, icon, iconBtn, toast, sheet, go, pickImages, isDesktop } from '../ui.js';
 import { getPhoto, listPhotos, updatePhoto, setEdited, current, takenTime } from '../store.js';
-import { saveFiles } from '../images.js';
+import { saveFiles, imageSize } from '../images.js';
 import { overlaySVG, OVERLAYS } from '../overlays.js';
 import { settings } from '../settings.js';
 import { styleById } from '../data/styles.js';
 import { cameraURL, lastShot } from '../guide/common.js';
 import { fileFor, deleteWithUndo, needsSaving, markSaved, openError, explain } from './shared.js';
 import { critique } from './critique.js';
-import { openCrop, cropPreview, renderCrop } from './crop.js';
+import { openCrop, cropPreview } from './crop.js';
+import { openDevelop } from './develop.js';
+import { renderEdit } from './develop-render.js';
+import { moveToCrop, lookById } from './looks.js';
 let guide = null, flip = 0; // stays the same while moving between photos
 
 export async function render(root, { id, query }) {
@@ -55,8 +58,9 @@ export async function render(root, { id, query }) {
     const freshRow = h('div', { class: 'ph-fresh' },
       h('a', { class: 'btn', href: cameraURL(p.styleId || 'portrait', lastShot()?.id === p.styleId ? lastShot() : {}) }, icon('rotate-ccw'), 'Try again'),
       h('button', { type: 'button', class: 'btn primary', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
-    const actions = h('div', { class: 'stack tight' }, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);
-    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage, guides(inner, show, style)), h('div', { class: 'ph-right' }, fresh ? [talk, freshRow, actions] : [actions, talk], editing())));
+    const tools = h('div', { class: 'ph-actions' }, h('button', { type: 'button', class: 'btn', onclick: lightTool }, icon('sliders-horizontal'), 'Light and color'), h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop'));
+    const actions = h('div', { class: 'stack tight' }, fresh ? null : tools, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);
+    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage, guides(inner, show, style)), h('div', { class: 'ph-right' }, fresh ? [tools, talk, freshRow, actions] : [actions, talk], editing())));
 
     /* Feedback */
     async function getFeedback() {
@@ -72,14 +76,14 @@ export async function render(root, { id, query }) {
       const items = (list, ic, label) => list.map(t => h('li', {}, icon(ic), h('span', {}, h('span', { class: 'vh' }, label), t)));
       const cropBox = h('div');
       talk.replaceChildren(h('h2', {}, c.headline), h('ul', { class: 'ph-points' }, items(c.good, 'check', 'What worked: '), items(c.next, 'lightbulb', 'Next time: ')),
-        ...(c.note ? [h('p', { class: 'small quiet' }, c.note)] : []), ...(p.edited && c.of !== 'edited' ? [h('p', { class: 'small quiet' }, 'This is about the original. Look again to get feedback on the edited version.')] : []), cropBox, again('Look again'));
+        ...(c.note ? [h('p', { class: 'small quiet' }, c.note)] : []), ...(p.edited && c.of !== 'edited' ? [h('p', { class: 'small quiet' }, 'This is about the original. Look again to get feedback on your edited version.')] : []), cropBox, again('Look again'));
       if (c.crop && c.of === 'original' && !p.edited) offer(c.crop, cropBox);
     }
     async function offer(crop, box) {
       try {
         const view = await cropPreview(p.blob, crop, 480); if (mine !== token || dead) return;
         view.setAttribute('role', 'img'); view.setAttribute('aria-label', 'Preview of the suggested crop');
-        const use = h('button', { type: 'button', class: 'btn', onclick: async () => { use.disabled = true; try { const out = await renderCrop(p.blob, crop); if (out && mineStill()) await applyCrop({ ...out, recipe: crop }); } catch (e) { toast(explain(e)); } use.disabled = false; } }, 'Use this crop');
+        const use = h('button', { type: 'button', class: 'btn', onclick: async () => { use.disabled = true; try { const out = await renderEdit(p.blob, { crop }); if (out && mineStill()) await applyEdit(out, { crop }); } catch (e) { toast(explain(e)); } use.disabled = false; } }, 'Use this crop');
         box.replaceChildren(h('div', { class: 'ph-offer' }, view, h('div', { class: 'stack tight' }, h('p', {}, h('strong', {}, 'A crop to try. '), crop.reason), h('div', { class: 'row' }, use, h('button', { type: 'button', class: 'btn plain', onclick: () => cropTool(crop) }, 'Adjust')))));
       } catch (e) { console.warn(e); }
     }
@@ -87,18 +91,33 @@ export async function render(root, { id, query }) {
     if (p.critique) drawTalk(); else if (settings().coachAfter) { talk.replaceChildren(h('div', { class: 'row ph-wait' }, h('span', { class: 'busy' }), h('span', {}, 'Looking at your photo'))); later = setTimeout(getFeedback, fresh ? 60 : 600); } else drawTalk();
 
     /* Editing */
-    async function applyCrop(out) {
-      const was = p.edited, more = { recipe: out.recipe, wasSaved: was && 'wasSaved' in was ? was.wasSaved : p.savedAt }; if (base()) more.source = base();
+    // An edit is a crop and/or light and color. Both are always made again from the untouched photo, in one go.
+    const cropNow = () => p.edited?.recipe || null, lightNow = () => p.edited?.light || null, base = () => p.edited ? p.edited.source || (cropNow() || lightNow() ? null : p.edited.blob) : null;
+    async function applyEdit(out, { crop = null, light = null }) {
+      const was = p.edited, from = base(), more = { wasSaved: was && 'wasSaved' in was ? was.wasSaved : p.savedAt };
+      if (crop) more.recipe = crop; if (light) more.light = light; if (from) more.source = from;
       await setEdited(me, out.blob, more, { savedAt: null, ...staleTalk() });
-      toast(out.reduced ? 'Cropped, at 16 megapixels to fit this device\'s memory' : 'Cropped. The original is kept.'); if (mineStill()) { await open(me); scrollTo(0, 0); }
+      toast(out.reduced ? 'Done, at 16 megapixels to fit this device\'s memory' : 'Done. The original is kept.'); if (mineStill()) { await open(me); scrollTo(0, 0); }
     }
-    // An edited version from another app is what gets cropped, so that work isn't thrown away.
-    const base = () => p.edited ? p.edited.source || (p.edited.recipe ? null : p.edited.blob) : null;
     // Feedback about a version that is gone would only confuse.
     const staleTalk = () => p.critique?.of === 'edited' ? { critique: null } : {};
+    /** Nothing left of the edit: back to the photo it was made from. */
+    async function plain() { const from = base(); if (!p.edited || (!cropNow() && !lightNow())) return; if (!from) return revert(); await setEdited(me, from, {}, { savedAt: p.edited.wasSaved ?? null, ...staleTalk() }); if (mineStill()) await open(me); }
     async function cropTool(start) {
-      try { const from = base(), out = await openCrop(from || p.blob, start || p.edited?.recipe); if (!out || !mineStill()) return;
-        if (out.unchanged) { if (!p.edited?.recipe) return; if (!from) return await revert(); await setEdited(me, from, {}, { savedAt: p.edited.wasSaved ?? null, ...staleTalk() }); if (mineStill()) await open(me); return; } await applyCrop(out); } catch (e) { toast(explain(e)); }
+      try {
+        const from = base() || p.blob, light = lightNow(), old = cropNow(); let moved = null;
+        const shift = async crop => light && (moved = moveToCrop(light, old, crop, ...Object.values(await imageSize(from))));
+        const out = await openCrop(from, start || old, async (b, crop) => renderEdit(b, { crop, light: await shift(crop) })); if (!out || !mineStill()) return;
+        if (!out.unchanged) return await applyEdit(out, { crop: out.recipe, light: moved });
+        if (!old) return; if (!light) return await plain();
+        await shift(null); const again = await renderEdit(from, { light: moved }); if (again && mineStill()) await applyEdit(again, { light: moved });
+      } catch (e) { toast(explain(e)); }
+    }
+    async function lightTool() {
+      try {
+        const crop = cropNow(), out = await openDevelop(base() || p.blob, { crop, light: lightNow() }); if (!out || out.unchanged || !mineStill()) return;
+        if (!out.light && !crop) return await plain(); await applyEdit(out, { crop, light: out.light });
+      } catch (e) { console.error(e); toast(explain(e)); }
     }
     async function revert() {
       const { edited: was, savedAt, critique: said = null } = p, gone = me;
@@ -119,15 +138,15 @@ export async function render(root, { id, query }) {
         compare.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) swap(true); } }); compare.addEventListener('keyup', () => swap(false));
         compare.addEventListener('contextmenu', e => e.preventDefault());
       }
-      return h('section', { class: 'ph-edit' }, h('h2', {}, 'Edit'),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop and straighten'), p.edited ? compare : null),
-        h('p', {}, 'Save it, edit it in Photos or any app, then bring the edited version back.'),
+      return h('section', { class: 'ph-edit' }, h('h2', {}, 'Your versions'),
+        p.edited ? h('div', { class: 'row' }, compare) : null,
+        h('p', {}, 'Prefer another app? Save the photo, edit it there, then bring the edited version back.'),
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: replace }, icon('replace'), 'Replace with edited version'), p.edited ? h('button', { type: 'button', class: 'btn plain', onclick: revert }, icon('undo-2'), 'Go back to the original') : null));
     }
     function details() {
       const px = r => `${r.w} × ${r.h} (${(r.w * r.h / 1e6).toFixed(1)} megapixels)`, mb = b => b.size > 1e6 ? `${(b.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b.size / 1e3))} KB`;
       const rows = [['Date', when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })], ...(p.source === 'import' ? [['Imported', new Date(p.createdAt).toLocaleDateString([], { dateStyle: 'medium' })]] : []), ['Style', style?.name || 'None'], ['Size', px(p)], ['File', `${(p.blob.type || 'image').replace('image/', '').toUpperCase()}, ${mb(p.blob)}`],
-        ...(p.edited ? [['Edited version', `${px(p.edited)}, ${mb(p.edited.blob)}`]] : []), ['On your phone', p.savedAt ? 'Saved or shared ' + new Date(p.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : p.source === 'import' ? 'Imported from this device' : 'Not saved yet']];
+        ...(p.edited ? [['Edited version', `${px(p.edited)}, ${mb(p.edited.blob)}`]] : []), ...(p.edited?.light ? [['Look', p.edited.light.look === 'none' ? 'Your own settings' : lookById(p.edited.light.look).name]] : []), ['On your phone', p.savedAt ? 'Saved or shared ' + new Date(p.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : p.source === 'import' ? 'Imported from this device' : 'Not saved yet']];
       sheet('Details', h('dl', { class: 'ph-details' }, rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
     }
     return () => { clearTimeout(later); zoom.stop(); URL.revokeObjectURL(url); extra.forEach(u => URL.revokeObjectURL(u)); };

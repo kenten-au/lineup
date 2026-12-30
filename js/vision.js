@@ -2,6 +2,7 @@
 //
 //   await loadVision({ objects: false })     lazy, safe to call twice, rejects when the browser can't run it
 //   await detect(source, { objects, fine })  → { faces:[{x,y,w,h,score,eyes:[x,y]|null,turn}], objects:[{label,score,x,y,w,h}] }
+//   await outline(source, [x, y])           → { data: 0-1 for every pixel, w, h }: the thing at that point, for a tapped subject
 //   measure(source, box?)                    → { brightness, contrast, clippedLight, clippedDark, sharpness, subject }   (not async)
 //
 // All positions are fractions 0-1 of the picture as displayed. `turn` is -1 to 1: which side of the picture the face looks toward.
@@ -10,7 +11,7 @@
 import { makeCanvas } from './images.js';
 
 const at = p => new URL('../vendor/mediapipe/' + p, import.meta.url).href;
-const MODELS = { face: 'models/blaze_face_short_range.tflite', object: 'models/efficientdet_lite0.tflite' };
+const MODELS = { face: 'models/blaze_face_short_range.tflite', object: 'models/efficientdet_lite0.tflite', outline: 'models/interactive_segmentation.task' };
 const tasks = {};            // kind → promise of a detector
 let lib, queue = Promise.resolve();
 
@@ -21,6 +22,7 @@ async function create(kind, delegate) {
   lib ||= import(at('vision_bundle.mjs')).catch(e => { lib = null; throw e; });
   const m = await lib, files = await m.FilesetResolver.forVisionTasks(at('wasm'));
   const base = { baseOptions: { modelAssetPath: at(MODELS[kind]), delegate }, runningMode: 'IMAGE' };
+  if (kind === 'outline') return m.InteractiveSegmenter.createFromOptions(files, { baseOptions: base.baseOptions });
   return kind === 'face' ? m.FaceDetector.createFromOptions(files, { ...base, minDetectionConfidence: .55 })
     : m.ObjectDetector.createFromOptions(files, { ...base, scoreThreshold: .35, maxResults: 10 });
 }
@@ -31,7 +33,7 @@ function task(kind) {
     let last;
     for (const delegate of ['GPU', 'CPU']) {
       let t;
-      try { t = await create(kind, delegate); t.detect(blank); return t; }   // a trial run catches GPUs that load but can't work
+      try { t = await create(kind, delegate); if (kind === 'outline') { t.setImage(blank); t.segment(touch(.5, .5)).close(); } else t.detect(blank); return t; }   // a trial run catches GPUs that load but can't work
       catch (e) { last = e; try { t?.close(); } catch { /* already gone */ } }
     }
     throw last;
@@ -88,6 +90,17 @@ export async function detect(source, { objects = false, fine = !isVideo(source) 
     for (const t of tiles) for (const f of facesIn(face, c, t)) if (f.w && f.h && !faces.some(o => overlap(o, f) > .35)) faces.push(f);
     const found = object ? object.detect(c).detections.map(d => ({ label: d.categories[0]?.categoryName || '', score: d.categories[0]?.score || 0, ...toBox(d.boundingBox, w, h, tiles[0]) })) : [];
     return { faces: faces.sort((a, b) => b.w * b.h - a.w * a.h), objects: found };
+  });
+}
+
+// A short stroke, not a dot: on the graphics chip a single point draws nothing.
+const touch = (x, y) => [{ brushMode: 1, point: [[-.012, -.008], [0, 0], [.012, .008]].map(([a, b]) => ({ x: clamp(x + a, .01, .99), y: clamp(y + b, .01, .99) })), isCompleted: true }];
+let outlined = null;   // the picture the outline model has already looked at; the next tap on it is much quicker
+export async function outline(source, [x, y]) {
+  const t = await task('outline');
+  return inLine(() => {
+    if (outlined !== source) { const c = shrink(source, 768); if (!c) throw new Error('No picture'); t.setImage(c); outlined = source; }
+    const m = t.segment(touch(x, y)); try { return { data: Float32Array.from(m.getAsFloat32Array()), w: m.width, h: m.height }; } finally { m.close(); }
   });
 }
 

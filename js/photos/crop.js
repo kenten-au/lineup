@@ -3,10 +3,11 @@ import { h, icon, iconBtn, toast, confirmSheet } from '../ui.js';
 import { withImage, makeCanvas, context, toBlob, scaled } from '../images.js';
 import { FULL, inside, toward, shrink, fitRatio, quarter } from './geometry.js';
 const BIG = 16777216; // The most pixels iPhone reliably allows on one canvas
+const ASK = 5e7;      // Full size is always tried first. Only photos far above an iPhone's usual 24 megapixels ask before they start
 const RATIOS = [['Free', 0], ['1:1', 1], ['4:5', 4 / 5], ['3:4', 3 / 4], ['9:16', 9 / 16]];
 export const EMPTY = { ...FULL, angle: 0, rot: 0 };
 
-function paint(g, img, w0, h0, r, cw, ch) {
+export function paint(g, img, w0, h0, r, cw, ch) {
   // The crop sits still. The photo is turned about its own centre behind it.
   const turned = r.rot % 2, W = turned ? h0 : w0, H = turned ? w0 : h0, k = cw / (r.w * W);
   g.save(); g.imageSmoothingQuality = 'high';
@@ -19,18 +20,19 @@ export async function cropPreview(blob, recipe, side = 700) {
   const k = Math.min(1, side / Math.max(r.w * W, r.h * H)), out = makeCanvas(Math.max(1, r.w * W * k), Math.max(1, r.h * H * k));
   paint(context(out), c, c.width, c.height, r, out.width, out.height); return out;
 }
-/** Render from the original. Returns {blob, reduced} or null when the person backs out. */
-export async function renderCrop(blob, recipe) {
+/** Render from the original, once, with the crop and (when given) light and color. Returns {blob, reduced} or null when the person backs out. */
+export async function renderCrop(blob, recipe, develop = null) {
   const r = { ...EMPTY, ...recipe };
   return withImage(blob, async img => {
     const w0 = img.naturalWidth, h0 = img.naturalHeight, W = r.rot % 2 ? h0 : w0, H = r.rot % 2 ? w0 : h0;
     const w = Math.max(1, Math.round(r.w * W)), hh = Math.max(1, Math.round(r.h * H));
-    if (w * hh > BIG && !await confirmSheet({ title: 'This is a very large photo', body: `The result has ${Math.round(w * hh / 1e6)} megapixels. Lineup tries full size first. If this device runs out of memory, it makes a 16 megapixel version instead. The original stays as it is.`, yes: 'Continue' })) return null;
+    if (w * hh > ASK && !await confirmSheet({ title: 'This is a very large photo', body: `The result has ${Math.round(w * hh / 1e6)} megapixels. Lineup tries full size first. If this device runs out of memory, it makes a 16 megapixel version instead. The original stays as it is.`, yes: 'Continue' })) return null;
     const make = async k => {
       const c = makeCanvas(Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(hh * k))), g = context(c);
       try {
         g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // see-through pictures would turn black as a JPEG
-        paint(g, img, w0, h0, r, c.width, c.height);
+        if (develop) await develop(g, (part, ww, hh2) => paint(part, img, w0, h0, r, ww, hh2), c.width, c.height);
+        else paint(g, img, w0, h0, r, c.width, c.height);
         // Over its limit, Safari hands back an empty canvas without an error.
         if (g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0) throw new Error('Empty canvas');
         return await toBlob(c, 'image/jpeg', .95);
@@ -42,7 +44,7 @@ export async function renderCrop(blob, recipe) {
 }
 
 /** Opens the crop screen. Resolves to {blob, recipe, reduced}, or null when cancelled. */
-export async function openCrop(blob, start) {
+export async function openCrop(blob, start, make = renderCrop) {
   const src = await scaled(blob, 1600);
   return new Promise(resolve => {
     let r = { ...EMPTY, ...start }, ratio = 0, result = null, wanted = { x: r.x, y: r.y, w: r.w, h: r.h }, fit = { l: 0, t: 0, w: 1, h: 1 };
@@ -107,7 +109,7 @@ export async function openCrop(blob, start) {
       const recipe = { x: r.x, y: r.y, w: r.w, h: r.h, angle: r.angle, rot: r.rot };
       if (!recipe.rot && !recipe.angle && recipe.w > .9995 && recipe.h > .9995) { result = { unchanged: true }; return d.close(); }
       done.disabled = true; done.replaceChildren(h('span', { class: 'busy' }), 'Making it');
-      try { const out = await renderCrop(blob, recipe); if (out) { result = { ...out, recipe }; return d.close(); } }
+      try { const out = await make(blob, recipe); if (out) { result = { ...out, recipe }; return d.close(); } }
       catch (e) { toast(e.message); }
       done.disabled = false; done.replaceChildren('Use this crop');
     }
