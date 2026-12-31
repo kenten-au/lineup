@@ -1,6 +1,6 @@
 // Offline support. After changing any app file, run: node tests/content.test.mjs --write
 // That refreshes VERSION, VENDOR and FILES below, so people get the new version.
-const VERSION = '9d5499b32c';
+const VERSION = '3b0ac6d6c3';
 const VENDOR = 'f0d727d0b3';
 /* files:start */
 const FILES = [

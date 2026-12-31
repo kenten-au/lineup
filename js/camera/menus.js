@@ -7,14 +7,16 @@ import { legend } from './signs-view.js';
 
 const FIRST = ['selfie', 'portrait', 'group', 'food', 'drinks', 'landscape', 'landmark', 'pet'];
 const NAMES = { landscape: 'View', landmark: 'Me and a view' };
+/** The name on the tile is also the name on the button at the top. */
+export const kindName = s => NAMES[s.id] || s.name;
 const photo = id => new URL(`../../assets/ref/${id}.jpg`, import.meta.url).href;
 const dark = s => { s.el.classList.add('cam-sheet'); return s; };
 const tile = (name, pic, props) => h('li', {}, h(props.href ? 'a' : 'button', { class: 'cam-kind-tile', ...(props.href ? {} : { type: 'button' }), ...props }, pic, h('span', {}, name)));
-const pic = id => h('img', { src: photo(id), alt: '', loading: 'lazy', decoding: 'async' });
+export const pic = id => h('img', { src: photo(id), alt: '', loading: 'lazy', decoding: 'async' });
 
 /** pick(id): called from the tap itself, so the phone may ask for its sensors. first: the very first time, so only this one question. */
 export function kindSheet(now, pick, first = false) {
-  const one = s => tile(NAMES[s.id] || s.name, s.any ? h('i', { class: 'cam-any' }, icon('camera')) : pic(s.ref), { 'aria-pressed': String(s.id === now), onclick: () => { d.close(); pick(s.id); } });
+  const one = s => tile(kindName(s), s.any ? h('i', { class: 'cam-any' }, icon('camera')) : pic(s.ref), { 'aria-pressed': String(s.id === now), onclick: () => { d.close(); pick(s.id); } });
   const rest = h('ul', { class: 'cam-kinds' }), more = h('details', { class: 'gd-fold' }, h('summary', {}, h('span', {}, 'More kinds'), icon('chevron-down')), rest);
   more.addEventListener('toggle', () => { if (more.open && !rest.firstChild) rest.append(...STYLES.filter(s => !FIRST.includes(s.id)).map(one)); });
   const d = dark(sheet('What are you taking?', first ? h('p', {}, 'Choose one, so Lineup knows how to help. You can change it at the top of the camera.') : null, h('ul', { class: 'cam-kinds' }, [ANY, ...FIRST.map(styleById)].map(one)), more,

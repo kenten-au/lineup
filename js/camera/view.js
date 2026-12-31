@@ -11,7 +11,7 @@ import { createCoach, flashAdvice, isLevel } from './coach.js';
 import { signFor, autoLight, zoomStops, HOLD_STILL } from './signs.js';
 import { createSigns } from './signs-view.js';
 import { createAuto, createStillness } from './auto.js';
-import { kindSheet, howSheet, menuSheet } from './menus.js';
+import { kindSheet, howSheet, menuSheet, kindName, pic } from './menus.js';
 import { recentKind, rememberShot } from '../guide/common.js';
 import { createAutoZoom } from './zoom.js';
 import { createTracker } from './track.js';
@@ -144,7 +144,8 @@ export async function render(root, { id, query }) {
       ui.moreBtn = h('button', { type: 'button', class: 'cam-tool cam-more', 'aria-expanded': 'false', 'aria-label': 'More camera controls', onclick: () => { S.more = !S.more; if (!S.more && S.tray !== 'zoom') { S.tray = 'zoom'; drawTray(); } drawTools(); } });
       ui.moreBtn.addEventListener('click', senses);
       ui.title = moment ? h('p', { class: 'cam-title' }, h('strong', {}, moment.shots[step].name), h('span', {}, `${step + 1} of ${moment.shots.length}`))
-        : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind', 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${style.name}. Change it`, onclick: () => { senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } }, h('strong', {}, style.any ? 'What are you taking?' : style.name), icon('chevron-down')));
+        : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind' + (style.any ? ' cam-ask-kind' : ''), 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${kindName(style)}. Change it`, onclick: () => { senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } },
+          style.any ? null : pic(style.ref), h('strong', {}, style.any ? 'What are you taking?' : kindName(style)), style.any ? null : h('span', {}, 'Change'), icon('chevron-down')));
       ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto shoot'));
       ui.howBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-haspopup': 'dialog', onclick: () => howSheet(style) }); tool(ui.howBtn, 'circle-help', 'How to', 'How to take this photo', false);
       ui.tools.append(moment ? iconBtn('x', 'Close the camera', leave) : iconBtn('menu', 'Menu', () => menuSheet(), { 'aria-haspopup': 'dialog' }), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
