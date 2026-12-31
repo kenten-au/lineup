@@ -2,7 +2,7 @@
 //
 //   await loadVision({ objects: false })     lazy, safe to call twice, rejects when the browser can't run it
 //   await detect(source, { objects, fine })  → { faces:[{x,y,w,h,score,eyes:[x,y]|null,turn}], objects:[{label,score,x,y,w,h}] }
-//   await outline(source, [x, y])           → { data: 0-1 for every pixel, w, h }: the thing at that point, for a tapped subject
+//   await outline(source, [[x, y], ...])     → { data: 0-1 for every pixel, w, h }: the thing at that point, or the one thing a line of points runs through
 //   measure(source, box?)                    → { brightness, contrast, clippedLight, clippedDark, sharpness, subject }   (not async)
 //
 // All positions are fractions 0-1 of the picture as displayed. `turn` is -1 to 1: which side of the picture the face looks toward.
@@ -94,13 +94,14 @@ export async function detect(source, { objects = false, fine = !isVideo(source) 
 }
 
 // A short stroke, not a dot: on the graphics chip a single point draws nothing.
-const touch = (x, y) => [{ brushMode: 1, point: [[-.012, -.008], [0, 0], [.012, .008]].map(([a, b]) => ({ x: clamp(x + a, .01, .99), y: clamp(y + b, .01, .99) })), isCompleted: true }];
+const stroke = pts => [{ brushMode: 1, point: pts.map(([x, y]) => ({ x: clamp(x, .01, .99), y: clamp(y, .01, .99) })), isCompleted: true }];
+const touch = (x, y) => stroke([[-.012, -.008], [0, 0], [.012, .008]].map(([a, b]) => [x + a, y + b]));
 let outlined = null;   // the picture the outline model has already looked at; the next tap on it is much quicker
-export async function outline(source, [x, y]) {
+export async function outline(source, points) {
   const t = await task('outline');
   return inLine(() => {
     if (outlined !== source) { const c = shrink(source, 768); if (!c) throw new Error('No picture'); t.setImage(c); outlined = source; }
-    const m = t.segment(touch(x, y)); try { return { data: Float32Array.from(m.getAsFloat32Array()), w: m.width, h: m.height }; } finally { m.close(); }
+    const m = t.segment(points.length > 1 ? stroke(points) : touch(...points[0])); try { return { data: Float32Array.from(m.getAsFloat32Array()), w: m.width, h: m.height }; } finally { m.close(); }
   });
 }
 

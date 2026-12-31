@@ -41,7 +41,7 @@ void main(){
     vec3 n=(src(v+vec2(uPx.x,0))+src(v-vec2(uPx.x,0))+src(v+vec2(0,uPx.y))+src(v-vec2(0,uPx.y)))*.25;
     float d=dot(c-n,Y); c+=clamp(d*crisp*1.6,-.09,.09)*smoothstep(.004,.02,abs(d));
   }
-  if(blur>0.) c=mix(c,texture(uBlur,v).rgb,(1.-m)*smoothstep(0.,.12,blur));
+  if(blur>0.) c=mix(c,texture(uBlur,v).rgb,(1.-smoothstep(.06,.6,g.b*dot(src(v),Y)+g.a))*smoothstep(0.,.12,blur));   // when in doubt, sharp: a soft edge of hair looks worse than a sharp bit of background
   float L=dot(c,Y), base=clamp(g.r*L+g.g,0.,1.), detail=L-base;
   // Light, in photographic stops.
   float ev=exposure*2.;
@@ -150,7 +150,7 @@ function guided(I, p, w, h, r, eps) {
   for (let i = 0; i < a.length; i++) { a[i] = (Ip[i] - mI[i] * mp[i]) / (II[i] - mI[i] * mI[i] + eps); b[i] = mp[i] - a[i] * mI[i]; }
   return [box(a, w, h, r), box(b, w, h, r)];
 }
-const SIDE = 420;
+const SIDE = 640;
 /** Brightness of a small copy, and its broad light areas. Reused while the subject changes. */
 export function prepare(small) {
   const k = Math.min(1, SIDE / Math.max(small.width, small.height)), w = Math.max(2, Math.round(small.width * k)), h = Math.max(2, Math.round(small.height * k)), c = makeCanvas(w, h);
@@ -166,7 +166,10 @@ export function guideFor(prep, mask, { subject, reach }) {
     const u = Math.max(0, Math.min(mask.w - 1.001, (x + .5) / w * mask.w - .5)), v = Math.max(0, Math.min(mask.h - 1.001, (y + .5) / h * mask.h - .5)), i = u | 0, j = v | 0, f = u - i, g = v - j, at = (p, q) => mask.data[q * mask.w + p];
     M[y * w + x] = (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
   } else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot((x + .5 - subject[0] * w) / short, (y + .5 - subject[1] * h) / short * .8) / reach; M[y * w + x] = d < .55 ? 1 : d > 1.5 ? 0 : (t => 1 - t * t * (3 - 2 * t))((d - .55) / .95); }
-  const [ma, mb] = mask ? guided(I, M, w, h, Math.max(2, Math.round(Math.max(w, h) * .012)), .0012) : [new Float32Array(w * h), M];
+  const [ma, mb] = mask ? guided(I, M, w, h, Math.max(2, Math.round(Math.max(w, h) * .008)), .0012) : [new Float32Array(w * h), M];
+  // Brightness alone can't follow every edge: dark hair on a dark wall would fade into it. Where the two disagree over more than a few pixels, the outline wins,
+  // and single hairs keep the fine edge.
+  if (mask) { const miss = box(M.map((v, i) => v - Math.min(1, Math.max(0, ma[i] * I[i] + mb[i]))), w, h, 1); for (let i = 0; i < mb.length; i++) mb[i] += miss[i]; }
   for (let i = 0; i < M.length; i++) { out[i * 4] = a[i]; out[i * 4 + 1] = b[i]; out[i * 4 + 2] = ma[i]; out[i * 4 + 3] = mb[i]; }
   return { data: out, w, h };
 }

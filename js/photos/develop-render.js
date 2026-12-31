@@ -1,6 +1,7 @@
 // The full-size version of an edit: always from the untouched photo, in one pass, so nothing is compressed twice.
 import { makeCanvas, context } from '../images.js';
-import { outline } from '../vision.js';
+import { outline, loadVision, detect } from '../vision.js';
+import { peopleFrom, wholePerson } from './people.js';
 import { cropPreview, renderCrop, EMPTY } from './crop.js';
 import { createRenderer, prepare, guideFor } from './develop-gl.js';
 import { analyse, values, isPlain, usesSubject, sunFor } from './looks.js';
@@ -11,15 +12,33 @@ export async function study(blob, crop) {
   const small = await cropPreview(blob, crop || EMPTY, 1200), prep = prepare(small);
   return { small, prep, facts: analyse(prep.pixels, prep.w, prep.h), masks: new Map() };
 }
-/** The outline of the chosen subject, or null when this browser can't find one. Remembered for each point. */
-export async function maskAt(s, point) {
-  const key = point.map(v => v.toFixed(3)).join();
+/** Everyone in the photo, and the things in it. Looked for once. Without this a tap still works, it only knows less. */
+export const whoIsIn = s => s.who ||= (async () => { try { await loadVision({ objects: true }); const found = await detect(s.small, { objects: true, fine: true }); return { people: peopleFrom(found), objects: found.objects }; } catch (e) { console.warn('No people found', e); return { people: [], objects: [] }; } })();
+/** One outline, or null when there is none. Remembered for each line of points. */
+async function trace(s, points) {
+  const key = points.map(p => p.map(v => v.toFixed(3)).join()).join(' ');
   if (!s.masks.has(key)) {
-    const m = await outline(s.small, point).catch(e => { console.warn('Using a soft oval instead of an outline', e); return null; });
+    const m = await outline(s.small, points).catch(e => { console.warn('Using a soft oval instead of an outline', e); return null; });
     let area = 0; if (m) for (const v of m.data) area += v; area = m ? area / m.data.length : 0;
-    s.masks.set(key, m && area > .004 && area < .93 ? m : null);   // nothing, or everything, isn't a subject
+    s.masks.set(key, m && area > .004 && area < .93 ? { ...m, area } : null);   // nothing, or everything, isn't a subject
   }
   return s.masks.get(key);
+}
+/** A whole person. A scarf or a blanket may stop the outline at the chest, so then it looks once more with a longer line. Growing a lot means it took in the wall. */
+async function tracePerson(s, { line, deeper }) {
+  const m = await trace(s, line); if (!m || !deeper) return m;
+  const at = m.data[Math.min(m.h - 1, deeper[1] * m.h | 0) * m.w + Math.min(m.w - 1, deeper[0] * m.w | 0)]; if (at > .5) return m;
+  const more = await trace(s, [...line, deeper]); return more && more.area < m.area * 1.5 ? more : m;
+}
+/** The outline of the chosen subject. A tap on someone's face, hair or clothes means the whole person, so nothing they wear is treated as background. */
+export async function maskAt(s, point) {
+  const hit = wholePerson((await whoIsIn(s)).people, point);
+  if (hit?.sure) { const m = await tracePerson(s, hit.person); if (m) return m; }
+  const tapped = await trace(s, [point]); if (!hit || hit.sure) return tapped;
+  const all = await tracePerson(s, hit.person); if (!all || !tapped) return all || tapped;
+  // A cup in someone's hand is its own thing. A sleeve isn't.
+  let shared = 0; for (let i = 0; i < all.data.length; i++) shared += Math.min(all.data[i], tapped.data[i]);
+  return shared / all.data.length > tapped.area * .6 && tapped.area > all.area * .06 ? all : tapped;
 }
 /** Everyone who was tapped, as one outline. */
 export async function maskFor(s, edit, subject = edit.subject || [.5, .5]) {

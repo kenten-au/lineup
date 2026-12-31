@@ -1,9 +1,9 @@
 // The light and color screen. Everything is drawn from the untouched photo, and nothing is saved until Done.
 import { h, icon, iconBtn, toast, confirmSheet } from '../ui.js';
 import { makeCanvas } from '../images.js';
-import { loadVision, detect } from '../vision.js';
 import { createRenderer, guideFor } from './develop-gl.js';
-import { study, maskAt, maskFor, placeFor, renderEdit } from './develop-render.js';
+import { study, maskAt, maskFor, placeFor, renderEdit, whoIsIn } from './develop-render.js';
+import { mainPeople } from './people.js';
 import { TABS, CONTROLS, LOOKS, PAIRS, NEW_EDIT, values, withValue, isPlain, lookById, controlById, portable, usesSubject } from './looks.js';
 
 const LAST = 'lineup.look', clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -59,13 +59,10 @@ export async function openDevelop(blob, { crop = null, light = null } = {}) {
     reguide(mask); if (show && mask) flash(); draw(); thumbs();
   }
   function flash() { const t0 = performance.now(), step = t => { const p = (t - t0) / 900; glow = p < 1 && !gone ? Math.sin(Math.PI * clamp(p)) * .85 : 0; paint(); if (p < 1 && !gone) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  /** Everyone the photo is about, else the biggest thing in it. */
   async function guess() {
-    try {
-      await loadVision({ objects: true }); const { faces, objects } = await detect(s.small, { objects: true, fine: true });
-      const near = faces.filter(f => f.score > .7 && f.h > faces[0].h * .55).slice(0, 5).map(f => [f.x + f.w / 2, clamp(f.y + f.h * .5)]); if (near.length) return near;
-      const o = objects.filter(x => !SCENERY.has(x.label)).sort((a, b) => b.w * b.h * b.score - a.w * a.h * a.score)[0]; if (o) return [[o.x + o.w / 2, o.y + o.h / 2]];
-    } catch (e) { console.warn(e); }
-    return [[.5, .55]];
+    const { people, objects } = await whoIsIn(s); if (people.length) return mainPeople(people).map(p => p.at);
+    const o = objects.filter(x => !SCENERY.has(x.label)).sort((a, b) => b.w * b.h * b.score - a.w * a.h * a.score)[0]; return [o ? [o.x + o.w / 2, o.y + o.h / 2] : [.5, .55]];
   }
 
   // ---------- Panel ----------
