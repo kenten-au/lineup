@@ -17,7 +17,7 @@ export const ANY = { ...S('any', 'Any photo', 'any', {
 export const STYLES = [
   S('selfie', 'Selfie', 'people', {
     blurb: 'You, or you and your friends, with the front camera.', facing: 'user',
-    shots: { portrait: 'selfie', group: 'selfie-group' }, principles: ['light', 'headroom', 'negative-space'], zoom: 1,
+    shots: { face: 'selfie', group: 'selfie-group' }, principles: ['light', 'headroom', 'negative-space'], zoom: 1,
     why: 'The light comes from the front, so the face is brighter than everything behind it. The eyes look into the lens, and the camera is far enough away to keep the face in its natural shape.',
     steps: ['Turn until the window, lamp or open sky is in front of you.', 'Stretch your arm. Close to the lens, noses look bigger.', 'Hold the phone a little above your eyes.', 'Look at the lens, not at yourself on the screen.', 'Turn on Auto, so you don\'t shake the phone by tapping.'],
     mistakes: ['Standing with a bright window behind you.', 'Holding the phone too close or below your chin.', 'Friends at the edge of the picture, where the lens stretches them.'],
@@ -25,7 +25,7 @@ export const STYLES = [
     coach: { target: 'face', size: [.2, .5], place: 'either', look: false, eyeLine: .36, pitch: 'any', light: 'face' }, scenes: { many: { ...PEOPLE, size: [.1, .42] } } }),
   S('portrait', 'Portrait', 'people', {
     ofMe: true, blurb: 'One person, chest up, with the eyes doing the work.',
-    shots: { portrait: 'portrait', thirds: 'portrait-thirds', centre: 'portrait-centre', frame: 'portrait-frame', spiral: 'portrait-spiral' }, principles: ['headroom', 'thirds', 'light', 'negative-space'], zoom: 2,
+    shots: { bust: 'portrait', thirds: 'portrait-thirds', centre: 'portrait-centre', frame: 'portrait-frame', spiral: 'portrait-spiral' }, principles: ['headroom', 'thirds', 'light', 'negative-space'], zoom: 2,
     why: 'The eyes sit about a third of the way down, and there is more space on the side the person faces. Stepping back and zooming to 2x keeps the face looking natural.',
     steps: ['Turn them toward a window or open shade, so the light falls on their face.', 'Stand about two big steps away and use 2x zoom.', 'Hold the phone at their eye level or slightly above.', 'Put their eyes on the upper line and leave a small gap above the head.', 'Tap to shoot, then take two more. Blinks happen.'],
     mistakes: ['Standing too close with the 1x lens, which makes noses look bigger.', 'A bright window behind them, which turns the face dark.', 'A pole or branch that seems to grow out of the head.'],
@@ -41,7 +41,7 @@ export const STYLES = [
     coach: { target: 'person', size: [.62, .86], place: 'centre', inside: true, pitch: 'level', light: 'scene' } }),
   S('landmark', 'Me and the view', 'people', {
     ofMe: true, blurb: 'A person and a famous place, both easy to see.',
-    shots: { thirds: 'landmark', layers: 'landmark-layers', phi: 'landmark-phi', frame: 'landmark-frame' }, principles: ['thirds', 'layers', 'level'], zoom: 1,
+    shots: { beside: 'landmark', layers: 'landmark-layers', phi: 'landmark-phi', frame: 'landmark-frame' }, principles: ['thirds', 'layers', 'level'], zoom: 1,
     why: 'The people sit close to the camera and to one side, and the bridge fills the space behind them. You can see both clearly.',
     steps: ['Frame the landmark first, with its top inside the picture.', 'Bring the person close to you, from the waist up. Don\'t send them to stand by the landmark.', 'Put them on the left or right line, not in front of the landmark.', 'Check the sun is on their face, not behind them.', 'Keep the horizon level.'],
     mistakes: ['A tiny person standing next to a huge building.', 'The person covering the landmark.', 'Cutting off the top of the landmark.'],
@@ -57,7 +57,7 @@ export const STYLES = [
     coach: { target: 'people', size: [.08, .3], place: 'centre', inside: true, pitch: 'level', light: 'face' } }),
   S('landscape', 'Landscape', 'places', {
     blurb: 'Wide views with depth, not just a far-away line.',
-    shots: { thirds: 'landscape', layers: 'landscape-layers', leading: 'landscape-leading', symmetry: 'landscape-symmetry', spiral: 'landscape-spiral', phi: 'landscape-phi' }, principles: ['level', 'foreground', 'layers', 'thirds'], zoom: 1,
+    shots: { horizon: 'landscape', layers: 'landscape-layers', leading: 'landscape-leading', symmetry: 'landscape-symmetry', spiral: 'landscape-spiral', phi: 'landscape-phi' }, principles: ['level', 'foreground', 'layers', 'thirds'], zoom: 1,
     why: 'The horizon is level and sits on a third line, not across the middle. Something in front gives your eye a place to start.',
     steps: ['Find something for the front: a rock, flowers or a path.', 'Crouch so it fills the lower third.', 'Put the horizon on the upper line if the ground is interesting, or on the lower line if the sky is.', 'Keep the level line straight.', 'Go near sunrise or sunset if you can.'],
     mistakes: ['A tilted horizon.', 'Nothing in front, so the picture feels flat.', 'Zooming in with your fingers. Walk closer instead.'],
@@ -65,7 +65,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'level', light: 'scene', strictLevel: true } }),
   S('closeup', 'Close-up nature', 'places', {
     blurb: 'A flower, leaf or insect, filling the frame.',
-    shots: { centre: 'closeup', thirds: 'closeup-thirds', phi: 'closeup-phi' }, principles: ['fill-frame', 'light', 'negative-space'], zoom: 2,
+    shots: { loupe: 'closeup', thirds: 'closeup-thirds', phi: 'closeup-phi' }, principles: ['fill-frame', 'light', 'negative-space'], zoom: 2,
     why: 'One subject fills most of the frame, seen from its own height, against a simple background far behind it.',
     steps: ['Get down to the same height as your subject.', 'Move closer until it fills about half the frame, and stop when it goes blurry.', 'Move sideways until the background is plain.', 'Shade it with your body if the sun is harsh.', 'Wait for the wind to stop, then shoot.'],
     mistakes: ['Shooting straight down from standing height.', 'Getting so close that the phone can\'t focus.', 'A busy background right behind it.'],
@@ -81,7 +81,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'level', light: 'scene', strictLevel: true } }),
   S('street', 'Street and city', 'places', {
     blurb: 'Everyday life, led by lines and light.',
-    shots: { thirds: 'street', leading: 'street-leading', frame: 'framing' }, principles: ['leading-lines', 'diagonals', 'framing', 'silhouette'], zoom: 1,
+    shots: { passers: 'street', leading: 'street-leading', frame: 'framing' }, principles: ['leading-lines', 'diagonals', 'framing', 'silhouette'], zoom: 1,
     why: 'Two people share a moment in front of a plain wall. They sit near the side lines, and nothing behind them competes. In busier places, kerbs and rails can point the eye to them.',
     steps: ['Look for lines first: a road, a fence, a row of lights.', 'Stand where the lines point into the picture.', 'Wait for someone to walk into the open space.', 'Shoot when they reach a line crossing.', 'Be polite: if someone minds, delete it.'],
     mistakes: ['Lots going on, but no main subject.', 'Lines that lead out of the picture.', 'Shooting the instant you arrive, without waiting for a moment.'],
@@ -97,7 +97,7 @@ export const STYLES = [
     coach: { target: 'object', things: 'food', size: [.45, .92], place: 'centre', pitch: 'any', light: 'scene' } }),
   S('table', 'The whole table', 'food', {
     blurb: 'Every plate at once, seen from straight above.',
-    shots: { centre: 'table', thirds: 'table-thirds', triangle: 'table-triangle' }, principles: ['fill-frame', 'light', 'diagonals'], zoom: 1,
+    shots: { plates: 'table', thirds: 'table-thirds', triangle: 'table-triangle' }, principles: ['fill-frame', 'light', 'diagonals'], zoom: 1,
     why: 'From straight above, plates become simple circles and the table becomes the background. Plates that run over the edge make it feel like there is more of everything.',
     steps: ['Stand up, and hold the phone flat above the middle of the table.', 'Move plates closer together than feels normal.', 'Let one or two plates run over the edge.', 'Leave in a hand, a glass or a fork, so it looks like a real meal.', 'Lean aside if your shadow falls on the food.'],
     mistakes: ['Holding the phone at a slant, so the plates look like ovals.', 'Big empty gaps between plates.', 'Your own shadow in the middle.'],
@@ -113,7 +113,7 @@ export const STYLES = [
     coach: { target: 'object', things: 'drink', size: [.35, .85], place: 'either', pitch: 'any', light: 'drama' } }),
   S('dinner', 'Dinner with friends', 'food', {
     blurb: 'The people around the table, not just the plates.',
-    shots: { group: 'dinner', thirds: 'dinner-thirds', centre: 'dinner-centre' }, principles: ['light', 'layers', 'symmetry'], zoom: 1,
+    shots: { dining: 'dinner', thirds: 'dinner-thirds', centre: 'dinner-centre' }, principles: ['light', 'layers', 'symmetry'], zoom: 1,
     why: 'People are busy with each other, not posing. The table in front leads your eye to them.',
     steps: ['Stand at the end of the table, so you see everyone\'s face.', 'Keep a little of the table in the front.', 'Ask them to lean in, or to raise their glasses.', 'Use the lamp above the table, not flash.', 'Take a few while they laugh. Those are the good ones.'],
     mistakes: ['Shooting across the table, so half of them have their backs to you.', 'Flash, which turns the room black and the faces white.', 'Waiting until the plates are empty and messy.'],
@@ -121,7 +121,7 @@ export const STYLES = [
     coach: { target: 'people', size: [.07, .32], place: 'centre', inside: true, pitch: 'any', light: 'scene' } }),
   S('cooking', 'Cooking', 'food', {
     blurb: 'Hands, steam and ingredients, halfway through.',
-    shots: { thirds: 'cooking', centre: 'cooking-centre' }, principles: ['light', 'fill-frame', 'layers'], zoom: 1,
+    shots: { hands: 'cooking', centre: 'cooking-centre' }, principles: ['light', 'fill-frame', 'layers'], zoom: 1,
     why: 'Hands doing something tell a story that a finished plate can\'t. Your eye goes to where the hands meet the food.',
     steps: ['Wait for a moment with movement: pouring, stirring, cutting.', 'Get close, so hands and food fill the picture.', 'Stand on the window side, so the light falls across the food.', 'Wipe the steam off the lens.', 'Take several. Hands blur easily.'],
     mistakes: ['The whole messy kitchen in the background.', 'Faces cut in half. Show the hands, or show the whole person.', 'Holding the phone over hot oil or steam.'],
@@ -129,7 +129,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'any', light: 'scene' } }),
   S('product', 'Product', 'things', {
     blurb: 'Clean pictures of something you made or want to sell.',
-    shots: { centre: 'product', thirds: 'product-thirds', symmetry: 'product-symmetry' }, principles: ['negative-space', 'fill-frame', 'light'], zoom: 2,
+    shots: { item: 'product', thirds: 'product-thirds', symmetry: 'product-symmetry' }, principles: ['negative-space', 'fill-frame', 'light'], zoom: 2,
     why: 'One object, one plain background and soft light from the side. Nothing competes with it.',
     steps: ['Put it on plain paper or a clean table near a window.', 'Wipe it. Phones show every fingerprint.', 'Step back and use 2x zoom so its shape stays true.', 'Hold the phone level with the object.', 'Take the front, one angle and one close detail.'],
     mistakes: ['Clutter in the background.', 'Flash reflections on shiny parts.', 'Too close with the 1x lens, which bends straight edges.'],
@@ -137,7 +137,7 @@ export const STYLES = [
     coach: { target: 'object', size: [.45, .8], place: 'centre', inside: true, pitch: 'level', light: 'scene' } }),
   S('pet', 'Pets', 'things', {
     blurb: 'Down at their level, eyes sharp.',
-    shots: { thirds: 'pet-thirds', portrait: 'pet-portrait', centre: 'pet-centre', frame: 'pet-frame' }, principles: ['fill-frame', 'headroom', 'light'], zoom: 2,
+    shots: { ears: 'pet-portrait', thirds: 'pet-thirds', centre: 'pet-centre', frame: 'pet-frame' }, principles: ['fill-frame', 'headroom', 'light'], zoom: 2,
     why: 'The camera is at the pet\'s eye height, so you meet them face to face and don\'t look down on them.',
     steps: ['Sit or lie on the floor.', 'Put a treat or toy right next to the camera.', 'Leave space on the side they are looking toward.', 'Take lots quickly. Pets don\'t pose.', 'Use window light.'],
     mistakes: ['Shooting from standing height.', 'Flash, which makes eyes glow and can scare them.', 'Calling their name so often that they stop caring.'],

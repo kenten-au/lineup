@@ -107,7 +107,7 @@
   "author": "Kimon Maritz",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Lake_Oeschinen_(Unsplash).jpg",
-  "note": "The edge of the lake is on the lower line, so the mountains get most of the picture."
+  "note": "The edge of the lake is on the long line, so the mountains get most of the picture."
  },
  "closeup": {
   "src": "assets/ref/closeup.jpg",
@@ -129,7 +129,7 @@
   "author": "Annie Spratt",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Butterfly_on_leaf_(Unsplash).jpg",
-  "note": "The butterfly fills the circle, and the dark leaf behind it stays plain."
+  "note": "The butterfly fills the magnifying glass, and the dark leaf behind it stays plain."
  },
  "architecture": {
   "src": "assets/ref/architecture.jpg",
@@ -173,7 +173,7 @@
   "author": "Cristina Gottardi",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Old_people_conversing_(Unsplash).jpg",
-  "note": "Each person stands close to a side line. The space between them is where the story is."
+  "note": "You see both people from head to toe. The space between them is where the story is."
  },
  "food": {
   "src": "assets/ref/food.jpg",
@@ -217,7 +217,7 @@
   "author": "Annie Spratt",
   "license": "CC0 1.0",
   "source": "https://commons.wikimedia.org/wiki/File:Annie_Spratt_2016-03-10_(Unsplash).jpg",
-  "note": "The lens is in the middle of the circle, with plain space all around."
+  "note": "The camera stands on the table line and fills the box, with plain space all around."
  },
  "pet": {
   "src": "assets/ref/pet.jpg",
@@ -934,7 +934,7 @@
   "w": 900,
   "h": 1200,
   "alt": "Three plates of pasta and two glasses of red wine on a white tablecloth, seen from above",
-  "note": "Three plates make a circle around the middle, and the glasses and fork fill the gaps.",
+  "note": "Each plate is a full circle, because the phone is flat above the table. The glasses and fork fill the gaps.",
   "focus": [
    0.5,
    0.5
@@ -1009,7 +1009,7 @@
   "w": 960,
   "h": 640,
   "alt": "Two friends laughing and touching wine glasses over a plate of pasta",
-  "note": "Both faces are inside the box, and the plate in front shows where they are.",
+  "note": "Both faces are at the top, and the plate in front shows where they are.",
   "focus": [
    0.55,
    0.33
@@ -1054,7 +1054,7 @@
   "w": 1080,
   "h": 720,
   "alt": "Hand in flour pulling fresh pasta out of a pasta machine",
-  "note": "The hand is on the right line. The strands lead your eye straight to it.",
+  "note": "The hand is in the circle, right where the work happens. The strands lead your eye straight to it.",
   "focus": [
    0.667,
    0.42

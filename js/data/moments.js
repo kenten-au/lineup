@@ -4,22 +4,22 @@ import { styleById, photoFor } from './styles.js';
 export const MOMENTS = [
   { id: 'dinner', name: 'Eating out', cover: 'food-layers', did: 'took some yellow out of the lamplight and opened the shadows',
     finish: { look: 'clean', delta: { warmth: -10, shadows: 10 } },
-    shots: [['food', 'layers', 'Your dish'], ['drinks', 'glass', 'The drinks'], ['table', 'centre', 'The whole table'], ['dinner', 'group', 'Everyone']] },
+    shots: [['food', 'layers', 'Your dish'], ['drinks', 'glass', 'The drinks'], ['table', 'plates', 'The whole table'], ['dinner', 'dining', 'Everyone']] },
   { id: 'friends', name: 'With friends', cover: 'group-thirds', did: 'evened out the light and brought back quiet colors',
     finish: { look: 'clean', delta: { warmth: 4 } },
     shots: [['group', 'group', 'Everyone'], ['portrait', 'thirds', 'One person'], ['group', 'centre', 'Two together'], ['landmark', 'layers', 'Where you are']] },
   { id: 'trip', name: 'On a trip', cover: 'landscape', did: 'brought back the sky and the quiet colors',
     finish: { look: 'clean', delta: { vibrance: 8, highlights: -12 } },
-    shots: [['landscape', 'thirds', 'The view'], ['landmark', 'thirds', 'You and the view'], ['street', 'leading', 'A street'], ['food', 'plate', 'Something you ate']] },
+    shots: [['landscape', 'horizon', 'The view'], ['landmark', 'beside', 'You and the view'], ['street', 'leading', 'A street'], ['food', 'plate', 'Something you ate']] },
   { id: 'cooking', name: 'Cooking at home', cover: 'cooking', did: 'made it brighter and a little warmer',
     finish: { look: 'clean', delta: { exposure: 6, warmth: 6 } },
-    shots: [['table', 'thirds', 'What goes in'], ['cooking', 'thirds', 'Hands at work'], ['food', 'plate', 'The result']] },
+    shots: [['table', 'thirds', 'What goes in'], ['cooking', 'hands', 'Hands at work'], ['food', 'plate', 'The result']] },
   { id: 'pet', name: 'My pet', cover: 'pet-portrait', did: 'evened out the light and sharpened the fur a little',
     finish: { look: 'clean', delta: { clarity: 6 } },
-    shots: [['pet', 'portrait', 'The face'], ['pet', 'thirds', 'All of them'], ['pet', 'frame', 'In their spot']] },
+    shots: [['pet', 'ears', 'The face'], ['pet', 'thirds', 'All of them'], ['pet', 'frame', 'In their spot']] },
   { id: 'person', name: 'Someone special', cover: 'portrait', did: 'softened the contrast and kept the skin natural',
     finish: { look: 'clean', delta: { clarity: -14, shadows: 8 } },
-    shots: [['portrait', 'portrait', 'The face'], ['portrait', 'frame', 'Framed by something'], ['full-body', 'fullbody', 'Head to toe']] },
+    shots: [['portrait', 'bust', 'The face'], ['portrait', 'frame', 'Framed by something'], ['full-body', 'fullbody', 'Head to toe']] },
 ].map(m => ({ ...m, shots: m.shots.map(([style, guide, name]) => ({ style, guide, name, ref: photoFor(styleById(style), guide) })) }));
 export const momentById = id => MOMENTS.find(m => m.id === id);
 

@@ -13,6 +13,17 @@ export const LOOK = {
   triangle: 'Look along the long slanted line, then at the points where the short lines meet it.',
   plate: 'Look at the big circle. The plate or the dish fills it, so the food is large in the picture.',
   glass: 'Look at the outline of the glass. The rim is near the top, the foot near the bottom, and it stands straight.',
+  plates: 'Look at the circles. Each plate fills one, seen from straight above.',
+  dining: 'Look at the heads above the curve. The faces go at the top, and the edge of the table goes at the bottom.',
+  hands: 'Look at the circle above the bowl. The hands and what they are doing go there.',
+  face: 'Look at the big oval. Your face fills it, with your eyes on the short line.',
+  bust: 'Look at the head and shoulders. The eyes go on the line, with a small gap above the hair.',
+  beside: 'Look at the person on one side. The view gets the rest of the picture.',
+  horizon: 'Look at the long line. The water or the ground ends there, and the hills or the sky go above it.',
+  passers: 'Look at the two people. They are seen from head to toe, with some street around them.',
+  loupe: 'Look at the magnifying glass. One small thing fills it, and everything around it stays plain.',
+  item: 'Look at the box. The whole item fits inside it, standing on the table line.',
+  ears: 'Look at the ears and the eye line. Hold the phone as low as the pet, so its eyes land on the line.',
   centre: 'Look at the circle. The subject sits inside it, with even space around.',
   symmetry: 'Compare the two sides of the middle line. They should nearly match.',
   portrait: 'Look at the eyes. They go near the second line down, with a small gap above the head.',
@@ -31,6 +42,7 @@ export async function refFor(id) {
 /** The turn (0-3) that fits a guide to where the subject is. */
 export function flipFor(guide, focus) {
   if (guide === 'spiral') return bestFlip(focus);
+  if (guide === 'beside') return focus[0] < .5 ? 1 : 0;
   if (guide !== 'triangle') return 0;
   const near = f => Math.min(...targets('triangle', f).map(([x, y]) => Math.hypot(x - focus[0], y - focus[1])));
   return near(1) < near(0) ? 1 : 0;

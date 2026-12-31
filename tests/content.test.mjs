@@ -23,7 +23,7 @@ if (process.argv.includes('--write')) {
 } else {
   const { STYLES, GROUPS, photoFor } = await import('../js/data/styles.js');
   const { PRINCIPLES } = await import('../js/data/principles.js');
-  const { OVERLAYS, targets, bestFlip } = await import('../js/overlays.js');
+  const { OVERLAYS, guidesFor, targets, bestFlip } = await import('../js/overlays.js');
   const { ICONS } = await import('../js/icons.js');
   const sw = readFileSync(at('sw.js'), 'utf8');
   const listed = [...sw.match(/files:start \*\/([\s\S]*?)\/\* files:end/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
@@ -63,7 +63,6 @@ if (process.argv.includes('--write')) {
     }
   });
   test('every guide has its own photo, framed for that guide', () => {
-    assert.notEqual(STYLES.find(s => s.id === 'food').overlays[0], STYLES.find(s => s.id === 'drinks').overlays[0], 'food and drinks open with different guides');
     const refs = JSON.parse(readFileSync(at('assets/ref/refs.json'), 'utf8')), used = new Map();
     for (const s of STYLES) for (const o of s.overlays) {
       const id = photoFor(s, o), r = refs[id]; assert.equal(id, s.shots[o]); assert.ok(r && existsSync(at(`assets/ref/${id}.jpg`)), `${s.id}, ${o}: no photo`);
@@ -73,6 +72,11 @@ if (process.argv.includes('--write')) {
       if (o === 'spiral') assert.ok(targets(o, bestFlip(r.focus)).some(t => Math.hypot(t[0] - r.focus[0], t[1] - r.focus[1]) < .2), `${id}: the subject is not in the curl`);
       if (o === 'thirds' || o === 'phi') assert.ok([1 / 3, 2 / 3].some(v => Math.abs(v - r.horizon) < .05) || targets(o).some(t => Math.abs(t[0] - r.focus[0]) < .09 || Math.abs(t[1] - r.focus[1]) < .09), `${id}: the subject is not near a line`);
     }
+  });
+  test('every kind opens with its own guide, and outlines stay with their kind', async () => {
+    const { ANY } = await import('../js/data/styles.js'), first = [ANY, ...STYLES].map(s => s.overlays[0]);
+    assert.equal(new Set(first).size, first.length, `the same guide twice: ${first.filter((o, i) => first.indexOf(o) !== i)}`);
+    for (const s of [ANY, ...STYLES]) for (const o of guidesFor(s.overlays)) assert.ok(!OVERLAYS[o].only || s.overlays.includes(o), `${s.id}: ${o}`);
   });
   test('icons used in the code exist', () => {
     for (const f of only('js', /\.js$/)) for (const m of readFileSync(at(f), 'utf8').matchAll(/\b(?:icon|iconBtn)\('([\w-]+)'/g)) assert.ok(ICONS[m[1]], `${f}: icon ${m[1]}`);

@@ -3,7 +3,7 @@ import { h, icon, iconBtn, toast, sheet, go, isDesktop } from '../ui.js';
 import { settings, setSetting } from '../settings.js';
 import { ANY, STYLES, styleById, photoFor } from '../data/styles.js';
 import { refs } from '../data/refs.js';
-import { OVERLAYS, overlaySVG } from '../overlays.js';
+import { OVERLAYS, guidesFor, overlaySVG } from '../overlays.js';
 import { addPhoto, setEdited, isQuotaError } from '../store.js';
 import { asFile, saveFiles, shareFiles, sharing, makeCanvas, scaled } from '../images.js';
 import { fileFor, markSaved } from '../photos/shared.js';
@@ -50,7 +50,7 @@ export async function render(root, { id, query }) {
   const refAlt = () => refList?.[photoFor(style, S.overlay)]?.alt || `Example of a ${style.name.toLowerCase()} photo`;
   /** The reference photo, or nothing if the file isn't there. */
   const refImg = (cls, gone) => { const i = h('img', { class: cls, alt: refAlt(), src: refSrc(), 'data-ref': '' }); i.addEventListener('error', () => { gone?.(); i.remove(); }); return i; };
-  const guideOrder = [...style.overlays, ...Object.keys(OVERLAYS).filter(k => !style.overlays.includes(k))];
+  const guideOrder = guidesFor(style.overlays);
   const leave = () => go(moment ? '#/moment/' + moment.id : handoff ? '#/camera/' + style.id : '#/photos');
 
   // ---------- Live parts ----------
@@ -207,7 +207,7 @@ export async function render(root, { id, query }) {
     if (S.tray === 'guide') {
       const chip = (label, active, fn) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(active), onclick: () => { const x = ui.tray.querySelector('.chips').scrollLeft; fn(); setSetting('guides', S.guides); drawGuide(); drawTray(); ui.tray.querySelector('.chips').scrollLeft = x; } }, label);
       const flips = OVERLAYS[S.overlay].flips;
-      ui.tray.replaceChildren(S.guides && flips ? iconBtn('flip-horizontal', 'Flip the guide', () => { S.flip = (S.flip + 1) % flips; drawGuide(); }) : '', h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' },
+      ui.tray.replaceChildren(S.guides && flips ? iconBtn('flip-horizontal', 'Flip the guide', () => { S.flip = (S.flip + 1) % flips; S.turned = true; drawGuide(); }) : '', h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' },
         chip('Off', !S.guides, () => { S.guides = false; }), guideOrder.map(k => chip(OVERLAYS[k].short, S.guides && k === S.overlay, () => { if (k !== S.overlay) S.flip = 0; S.overlay = k; S.guides = true; newRef(); }))));
     } else if (S.tray === 'light') {
       const slide = ui.lightSlide = h('input', { type: 'range', min: '-2', max: '2', step: '.1', value: String(S.ev), 'aria-label': 'Brightness', oninput: e => { const v = +e.target.value; byHand(Math.abs(v) < .15 ? 0 : v); } });
@@ -234,6 +234,11 @@ export async function render(root, { id, query }) {
     if (!ui) return;
     const [w, h1] = session.size;
     ui.guide.replaceChildren(S.guides ? overlaySVG(S.overlay, { ratio: w && h1 ? w / h1 : .75, flip: S.flip }) : '');
+  }
+  /** The outline of a person stands on the side where the person is, as long as nobody turned it by hand. */
+  function sideGuide() {
+    const x = S.target?.x; if (S.overlay !== 'beside' || S.turned || x === undefined) return;
+    const flip = x < .45 ? 1 : x > .55 ? 0 : S.flip; if (flip !== S.flip) { S.flip = flip; drawGuide(); }
   }
   // ---------- Brightness ----------
   const evText = v => `${v > 0 ? '+' : '\u2212'}${Math.abs(v).toFixed(1)}`;
@@ -314,7 +319,7 @@ export async function render(root, { id, query }) {
           const see = { ...found, zoom: plan, light: settling ? null : S.light, tilt: motion?.tilt || null, shake: motion?.shake ?? null, selfie: session.selfie, tap: S.tap, vision: S.vision === 'on' };
           if (plan?.go) zoomSelf(plan.go);
           if (live) {
-            let m = coach.update(see, performance.now()); S.target = coach.target;
+            let m = coach.update(see, performance.now()); S.target = coach.target; sideGuide();
             // Without a subject the app can't know what matters, so it says nothing instead of "Ready". Views don't need one.
             if (m?.ok && !S.target && S.vision !== 'failed' && (style.any || coach.style.coach.target !== 'none')) { m = { ...m, ok: false, id: 'open', kind: 'tip', text: '' }; if (S.auto && !tapTold && performance.now() - S.openedAt > 2500) { tapTold = true; note('Tap what you want to photograph, or press the button.'); } }
             if (m?.ok && plan?.to) m = { ...m, ok: false, id: 'open', kind: 'tip', text: '' };   // about to zoom: not ready yet

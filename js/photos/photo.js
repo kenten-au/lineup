@@ -2,7 +2,7 @@
 import { h, icon, iconBtn, toast, sheet, go, pickImages, isDesktop } from '../ui.js';
 import { getPhoto, listPhotos, updatePhoto, setEdited, current, takenTime } from '../store.js';
 import { saveFiles, shareFiles, sharing, savesByMenu, imageSize } from '../images.js';
-import { overlaySVG, OVERLAYS } from '../overlays.js';
+import { overlaySVG, OVERLAYS, guidesFor } from '../overlays.js';
 import { settings } from '../settings.js';
 import { styleById } from '../data/styles.js';
 import { cameraURL, lastShot, fold } from '../guide/common.js';
@@ -154,7 +154,7 @@ export async function render(root, { id, query }) {
   }
 
   function guides(inner, show, style) {
-    const box = h('div', { class: 'ph-guides' }), order = [...new Set([...(style?.overlays || []), ...Object.keys(OVERLAYS)])];
+    const box = h('div', { class: 'ph-guides' }), order = guidesFor(style?.overlays || []);
     const paint = () => {
       inner.querySelector('.guide-svg')?.remove();
       if (guide) inner.append(overlaySVG(guide, { ratio: show.w / show.h, flip }));
