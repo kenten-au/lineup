@@ -20,6 +20,7 @@ export function createAuto({ hold = 900, rest = 1500 } = {}) {
      */
     update(look, now) {
       const { ok, busy = false, shake = null, moved = 0, changed = 1, sharp = 1, slow = false, zoom = 1 } = look, dt = clamp(now - (seen ?? now), 0, 700); seen = now;
+      sharps = [...sharps.filter(x => now - x.t < 3000), { t: now, v: sharp }];
       if (ok) off = null; else off ??= now;   // one look that wavers is not a new picture
       if (!armed && now - last > rest && (changed > .035 || (off !== null && now - off > 800))) armed = true;
       if (busy || !armed || now - last < rest || (off !== null && now - off > 600)) { clear(); return { p: 0, fire: false, why: null }; }
@@ -29,7 +30,6 @@ export function createAuto({ hold = 900, rest = 1500 } = {}) {
       const ease = clamp((now - up - 1000) / 2500, 0, 1), far = clamp(dt / 150, 1, 3) * Math.max(1, zoom) ** .8, slack = steady ? 1.3 : 1;
       const turns = shake === null ? 0 : shake / ((5 + 5 * ease) * slack), shifts = moved / (((shake === null ? .24 : .32) + .3 * ease) * far * slack), wild = Math.max(turns, shifts);
       steady = wild < 1;
-      sharps = [...sharps.filter(x => now - x.t < 3000), { t: now, v: sharp }];
       // A plain wall or a dark room never looks crisp. Then "about as sharp as it has been" is good enough.
       const focused = sharp >= .12 || (sharps.length >= 5 && sharp >= Math.max(...sharps.map(x => x.v)) * (.8 - .35 * ease));
       const step = begun ? dt / (slow ? hold * 2.8 : hold) : 0;
