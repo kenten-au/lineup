@@ -62,14 +62,18 @@ test('every sign has a real picture and at most a few words', () => {
   for (const style of STYLES) for (const o of lots) for (const selfie of [false, true]) { const s = look({ ...o, selfie }, style); if (s?.icon) assert.ok(ICONS[s.icon], s.icon); if (['badge', 'size'].includes(s?.type)) assert.ok(s.word && s.word.split(' ').length <= 5, `${style.id}: ${s.word}`); }
   assert.equal(look({}, landscape).type, 'ok'); assert.equal(look({ faces: [face(.4)] }, group).type, 'badge'); assert.ok(look({ objects: [thing('person', .35, .3, .3, .7)], faces: [] }, landmark).type === 'arrow');
 });
-test('brightness helps a face in the dark a little, and otherwise leaves the picture alone', () => {
-  const settle = (raw, style = portrait, own = false, ev = 0) => { for (let i = 0; i < 40; i++) { const k = 2 ** (ev / 2.2); ev = autoLight(ev, { ...raw, brightness: Math.min(1, raw.brightness * k), subject: raw.subject === null ? null : Math.min(1, raw.subject * k) }, style, own); } return ev; };
-  assert.equal(settle(light()), 0);
-  assert.equal(settle(light({ subject: .3, brightness: .4 })), 0);                        // darker skin in good light stays as it is
-  const dark = settle(light({ subject: .15, brightness: .2 })); assert.ok(dark >= .5 && dark <= .7, dark);
-  assert.ok(settle(light({ subject: .15, brightness: .6, clippedLight: .3 })) <= .4);     // a white sky doesn't get worse
+test('the subject decides the brightness, a little darker than a phone would', () => {
+  const food = styleById('food'), settle = (raw, style = portrait, own = false, ev = 0) => { raw = { thing: null, ...raw }; for (let i = 0; i < 40; i++) { const k = 2 ** (ev / 2.2), at = v => v === null ? null : Math.min(1, v * k); ev = autoLight(ev, { ...raw, brightness: at(raw.brightness), subject: at(raw.subject), thing: at(raw.thing) }, style, own); } return ev; };
+  const near = (v, a, b) => assert.ok(v >= a && v <= b, `${v} is not between ${a} and ${b}`);
+  assert.equal(settle(light({ subject: .42, brightness: .45 })), 0); assert.equal(settle(light({ subject: .3, brightness: .4 })), 0);   // good light and darker skin stay as they are
+  near(settle(light({ subject: .66, brightness: .5 })), -.5, -.3); near(settle(light({ subject: .95, brightness: .9 })), -.5, -.3);
+  near(settle(light({ subject: .15, brightness: .2 })), .3, .4); near(settle(light({ subject: .15, brightness: .6, clippedLight: .3 })), .2, .3);   // a white sky doesn't get worse
+  near(settle(light({ subject: null, thing: .75, brightness: .4 }), food), -.5, -.3); assert.equal(settle(light({ subject: null, thing: .4, brightness: .5 }), food), 0);
+  near(settle(light({ subject: null, thing: .12, brightness: .5 }), food), .2, .3); assert.equal(settle(light({ subject: null, thing: .12, brightness: .15 }), food), 0);   // dark food in a dark room is a mood
+  near(settle(light({ subject: null, brightness: .8 }), landscape), -.3, -.2); assert.equal(settle(light({ subject: null, brightness: .1 }), landscape), 0); assert.equal(settle(light({ subject: null, brightness: .1 }), food), 0);   // no subject never makes it brighter
+  assert.equal(settle(light({ subject: null, brightness: .8, clippedLight: .3 }), landscape), 0); near(settle(light({ subject: .75, brightness: .7, clippedLight: .3 })), -.5, -.3);   // a burnt-out sky would only turn gray, but a face still comes first
   assert.equal(settle(light({ subject: null, brightness: .05 }), styleById('night')), 0);
-  assert.equal(settle(light({ clippedLight: .2 }), styleById('drama'), false), 0); assert.ok(settle(light({ clippedLight: .2 }), styleById('drama'), true) <= -.9);
-  assert.equal(settle(light(), portrait, false, .7), 0);
-  const seen = new Set(); let ev = 0; for (let i = 0; i < 60; i++) { const k = 2 ** (ev / 2.2); ev = autoLight(ev, light({ subject: .19 * k, brightness: .3 * k }), portrait); if (i > 20) seen.add(ev); } assert.equal(seen.size, 1);   // never flickers
+  assert.equal(settle(light({ clippedLight: .2 }), styleById('drama'), false), 0); assert.ok(settle(light({ clippedLight: .2 }), styleById('drama'), true) <= -.8);
+  assert.equal(settle(light({ subject: .42, brightness: .45 }), portrait, false, .7), 0);
+  for (const s of [.15, .19, .215, .55, .58, .6, .62, .7]) { const seen = new Set(); let ev = 0; for (let i = 0; i < 80; i++) { const k = 2 ** (ev / 2.2), n = 1 + (i % 2 ? .01 : -.01); ev = autoLight(ev, light({ subject: s * k * n, brightness: .4 * k }), portrait); if (i > 30) seen.add(ev); } assert.equal(seen.size, 1, 'flickers at ' + s); }
 });

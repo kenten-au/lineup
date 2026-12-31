@@ -188,7 +188,7 @@ export async function render(root, { id, query }) {
     // The front camera is for selfies, so the help changes with it.
     if (!moment && own.any && next === 'user') return swap('selfie'); if (!moment && style.facing === 'user' && next === 'environment') return swap('any');
     ui.flipBtn.disabled = ui.shutter.disabled = true; auto.reset(); stillness.reset();
-    dropTap(); coach.reset(); S.light = S.target = null; S.ev = 0; S.evAuto = true;
+    dropTap(); coach.reset(); S.light = S.target = null; S.ev = 0; S.evAuto = true; S.evSlid = false;
     try { await session.open(next, next === 'user' ? 1 : own.zoom); if (S.gone || document.hidden) session.close(); else setLight(0, true); }
     catch (e) { console.warn(e); await session.open(next === 'user' ? 'environment' : 'user', own.zoom).catch(() => {}); toast('That camera didn\'t open'); }
     if (ui) ui.flipBtn.disabled = ui.shutter.disabled = false;
@@ -213,7 +213,7 @@ export async function render(root, { id, query }) {
       ui.tray.replaceChildren(S.guides && flips ? iconBtn('flip-horizontal', 'Flip the guide', () => { S.flip = (S.flip + 1) % flips; S.turned = true; drawGuide(); }) : '', h('div', { class: 'chips', role: 'group', 'aria-label': 'Guide' },
         chip('Off', !S.guides, () => { S.guides = false; }), guideOrder().map(k => chip(OVERLAYS[k].short, S.guides && k === S.overlay, () => { if (k !== S.overlay) S.flip = 0; S.overlay = k; S.picked = S.guides = true; newRef(); }))));
     } else if (S.tray === 'light') {
-      const slide = ui.lightSlide = h('input', { type: 'range', min: '-2', max: '2', step: '.1', value: String(S.ev), 'aria-label': 'Brightness', oninput: e => { const v = +e.target.value; byHand(Math.abs(v) < .15 ? 0 : v); } });
+      const slide = ui.lightSlide = h('input', { type: 'range', min: '-2', max: String(BRIGHTEST), step: '.1', value: String(S.ev), 'aria-label': 'Brightness', oninput: e => { const v = +e.target.value; byHand(Math.abs(v) < .15 ? 0 : v); } });
       ui.tray.replaceChildren(iconBtn('minus', 'Darker', () => byHand(S.ev - .3)), slide, iconBtn('plus', 'Brighter', () => byHand(S.ev + .3)), h('button', { type: 'button', class: 'cam-reset', 'aria-pressed': String(S.evAuto), onclick: () => { S.evAuto = true; setLight(0, true); drawTray(); } }, 'Auto'));
     } else if (S.tray === 'ref') {
       const slide = h('input', { type: 'range', min: '10', max: '80', value: String(S.ghostAlpha * 100), 'aria-label': 'How strongly the example shows', disabled: !S.ghost, oninput: e => { S.ghostAlpha = e.target.value / 100; ui.ghost.style.opacity = S.ghostAlpha; } });
@@ -257,26 +257,31 @@ export async function render(root, { id, query }) {
     const flip = x < .45 ? 1 : x > .55 ? 0 : S.flip; if (flip !== S.flip) { S.flip = flip; drawGuide(); }
   }
   // ---------- Brightness ----------
+  const BRIGHTEST = 1;   // twice the light. More only burns a photo out.
   const evText = v => `${v > 0 ? '+' : '\u2212'}${Math.abs(v).toFixed(1)}`;
   let evNext = null;
-  function byHand(v) { if (S.evAuto) { S.evAuto = false; ui.tray.querySelector('.cam-reset')?.setAttribute('aria-pressed', 'false'); } return setLight(v); }
+  /** Safari can only multiply, which burns bright parts more than the photo does, so the screen shows a little less than the full change. */
+  const onScreen = v => v ? `brightness(${2 ** (v * (v > 0 ? .7 : 1) / 2.2)})` : '';
+  function byHand(v, slid = false) { S.evSlid = slid; if (S.evAuto) { S.evAuto = false; ui.tray.querySelector('.cam-reset')?.setAttribute('aria-pressed', 'false'); } return setLight(v); }
   /** In stops: +1 is twice as much light. Where the camera can't be told, the picture on screen shows the result and the photo gets it after the shot. */
   async function setLight(v, quiet = false) {
-    S.ev = Math.round(Math.min(2, Math.max(-2, v)) * 10) / 10; if (Math.abs(S.ev) < .05) S.ev = 0;
-    if (!S.evHard) video.style.filter = S.ev && !session.ownBrightness ? `brightness(${2 ** (S.ev / 2.2)})` : '';
+    S.ev = Math.round(Math.min(BRIGHTEST, Math.max(-2, v)) * 10) / 10; if (Math.abs(S.ev) < .05) S.ev = 0;
+    if (!S.evHard) video.style.filter = session.ownBrightness ? '' : onScreen(S.ev);
     if (ui) { drawTools(); ui.sunMark.style.top = `${50 - S.ev * 25}%`; ui.dot.classList.toggle('cam-lit', !!S.ev); if (S.tray === 'light' && ui.lightSlide && document.activeElement !== ui.lightSlide) ui.lightSlide.value = S.ev; else if (ui.lightSlide && Math.abs(ui.lightSlide.value - S.ev) > .15) ui.lightSlide.value = S.ev; ui.lightSlide?.setAttribute('aria-valuetext', S.ev ? `${evText(S.ev)} stops` : 'Normal'); }
     if (!quiet && S.ev && !S.evTold && !session.ownBrightness) { S.evTold = true; note('Your photo is saved this way. The original is kept too.'); }
     const busy = evNext !== null; evNext = S.ev; if (busy) return;   // a fast drag only sends the newest value
     while (evNext !== null) { const want = evNext; S.evHard = await session.setBrightness(want); if (evNext === want) evNext = null; }
-    video.style.filter = S.ev && !S.evHard ? `brightness(${2 ** (S.ev / 2.2)})` : '';
+    video.style.filter = S.evHard ? '' : onScreen(S.ev);
   }
 
   function gestures(el) {
-    let ev0 = null;
+    // Brightness only follows a clear slide up or down that starts at the tapped spot. A finger that slips while tapping is still a tap.
+    const SLIP = 24, NEAR = 110; let slide = null, start = null;
+    const atDot = e => { if (!S.tap || !ui) return false; const r = ui.dot.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < NEAR; };
     const pts = new Map(); let from = null, moved = false, z0 = 1, many = false;
     const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    el.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (pts.size === 1) { moved = many = false; ev0 = S.ev; } if (pts.size === 2) { many = true; from = gap(); z0 = session.zoom || 1; } });
-    el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) moved = true; if (moved && pts.size === 1 && !many && S.tap && !handoff && !S.shooting) byHand(ev0 - (e.clientY - p.y) / (el.clientHeight * .2)); if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; if (session.zoomRange && !handoff) zoomTo(z0 * gap() / from); } });
+    el.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (pts.size === 1) { moved = many = false; slide = null; start = atDot(e); } if (pts.size === 2) { many = true; from = gap(); z0 = session.zoom || 1; } });
+    el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!moved && Math.hypot(dx, dy) > SLIP) { moved = true; if (start && Math.abs(dy) > Math.abs(dx) * 1.5) slide = { y: e.clientY, ev: S.ev }; } if (slide && pts.size === 1 && !many && S.tap && !handoff && !S.shooting) byHand(slide.ev - (e.clientY - slide.y) / (el.clientHeight * .3), true); if (pts.size === 2) { p.x = e.clientX; p.y = e.clientY; if (session.zoomRange && !handoff) zoomTo(z0 * gap() / from); } });
     const up = e => { if (pts.delete(e.pointerId) && !pts.size && !moved && !many && e.type === 'pointerup') pick(e); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
@@ -286,6 +291,7 @@ export async function render(root, { id, query }) {
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     if (video.classList.contains('cam-mirror')) x = 1 - x;
     const first = !S.tap; S.tap = { x, y }; S.sharp = null; S.softSince = 0; tracker.start(video, x, y); drawDot(); ui.dot.classList.remove('cam-hit'); void ui.dot.offsetWidth; ui.dot.classList.add('cam-hit');
+    if (S.evSlid) { S.evSlid = false; S.evAuto = true; setLight(0, true); if (S.tray === 'light') drawTray(); }   // a new spot starts fresh, so a slide by accident is one tap away from undone
     session.focusAt(x, y).then(ok => { S.focusHard = ok; });
     if (first && !handoff && !S.dragTold) { S.dragTold = true; note('Slide up for brighter, down for darker.'); }
   }
@@ -336,9 +342,11 @@ export async function render(root, { id, query }) {
           }
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; if (S.tap && ++looks % 3 === 0) checkFocus(); drawDot(); }
-          const face = [...found.faces].sort((a, b) => b.w * b.h - a.w * a.h)[0], chosen = coach.target?.face;
-          S.light = measure(video, chosen && found.faces.length ? found.faces.reduce((a, f) => Math.hypot(f.x - chosen.x, f.y - chosen.y) < Math.hypot(a.x - chosen.x, a.y - chosen.y) ? f : a) : face);
-          if (S.ev && !S.evHard) for (const k of ['brightness', 'subject']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
+          const face = [...found.faces].sort((a, b) => b.w * b.h - a.w * a.h)[0], t = coach.target, chosen = t?.face;
+          const thing = !face && t?.box && ['object', 'pet', 'person'].includes(coach.style.coach.target) ? { x: t.box.x + t.box.w * .2, y: t.box.y + t.box.h * .2, w: t.box.w * .6, h: t.box.h * .6 } : null;   // its middle, without the background
+          S.light = measure(video, thing || (chosen && found.faces.length ? found.faces.reduce((a, f) => Math.hypot(f.x - chosen.x, f.y - chosen.y) < Math.hypot(a.x - chosen.x, a.y - chosen.y) ? f : a) : face));
+          S.light.thing = null; if (thing) { S.light.thing = S.light.subject; S.light.subject = null; }
+          if (S.ev && !S.evHard) for (const k of ['brightness', 'subject', 'thing']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be
           let settling = false;
           if (S.evAuto) { const v = autoLight(S.ev, S.light, coach.style, session.ownBrightness); settling = v !== S.ev; if (settling) setLight(v, true); }
           const range = session.zoomRange, plan = S.zoomPlan = live && S.auto && S.zoomAuto && range && !session.selfie && !S.shooting ? zoomer.update({ target: S.target, coach: coach.style.coach, zoom: session.zoom, stops: zoomStops(range), base: style.zoom }, performance.now()) : null;
@@ -477,7 +485,7 @@ export async function render(root, { id, query }) {
     try {
       if (shot.quarter % 2) shot.blob = await turnedUpright(shot.blob, shot.quarter, session.facing === 'user', innerWidth > innerHeight);
       const rec = await addPhoto(shot.blob, { source: 'camera', styleId: saveAs(), capture: { method: shot.method, stream: shot.stream, flash: shot.flash } });
-      if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .25)) await applyLight(rec, S.ev);
+      if (S.ev && !S.evHard && !(S.evAuto && Math.abs(S.ev) < .15)) await applyLight(rec, S.ev);
       const shape = (a, b) => Math.max(a, b) / Math.min(a, b);
       if (shot.method === 'photo' && !S.gone && Math.abs(shape(rec.w, rec.h) - shape(...shot.stream)) > .04) toast('The photo shows a little more around the edges than the screen did.', { ms: 5000 });
       if (shot.method === 'frame' && !S.gone && !moment && !sizeTold) { sizeTold = true; toast(`Saved from the live view at ${rec.w} x ${rec.h}. Your camera app gives more detail.`, { ms: 5000 }); }

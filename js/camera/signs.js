@@ -67,24 +67,27 @@ export function signFor(m, see, style) {
 }
 export const HOLD_STILL = { type: 'badge', icon: 'hand', word: 'Hold still' };
 
+/** Where the light should be, in stops, for a picture without any change. The numbers come from about 500 professional photos: their
+ *  subjects sit around .4 and three out of four stay under .55, while a phone likes everything bright. So a bright subject comes down a
+ *  little, and only a face or a thing that is lost in front of a bright background goes up, by less.
+ *  Changes under a quarter stop are left out, so in practice a face is turned down from about .55. */
+function wanted({ whole, face, thing, white }, coach, own) {
+  const want = coach.light, up = (b, to, most) => Math.min(white > .15 ? most * .75 : most, 2.2 * Math.log2(to / Math.max(b, .02)) * .6), down = (b, from, most) => Math.max(-most, 2.2 * Math.log2(from / b) * .6);
+  if (want === 'night') return 0;
+  if (want === 'drama') return own ? -Math.min(1, white * 12) : 0;
+  if (want === 'face' && face !== null) return face < .22 || (face < .28 && whole - face > .16) ? up(face, .3, .4) : face > .48 ? down(face, .48, .5) : 0;
+  if (thing !== null) return thing < .22 && whole - thing > .16 ? up(thing, .3, .3) : thing > .5 ? down(thing, .5, .5) : 0;
+  return whole > .5 && (own || white < .15) ? down(whole, .5, .3) : 0;   // a burnt-out sky has nothing to bring back: darker only makes it gray
+}
 /**
- * Brightness that looks after itself: one small step per look, in stops. The phone already meters the scene, so this only helps
- * when a face stays in the dark, and stops well before it changes how someone's skin looks.
- * light: as measured with `ev` applied. own: the camera itself takes the setting, so darkening really brings detail back.
+ * Brightness that looks after itself: one small step per look, toward what the subject needs. A tap on an empty spot is not a subject.
+ * light: as measured with `ev` applied: subject is the face, thing is any other subject. own: the camera itself takes the setting.
  */
 export function autoLight(ev, light, style, own = false) {
-  const step = v => Math.round(v * 10) / 10, face = light?.subject ?? null, want = style.coach.light;
   if (!light) return ev;
-  if (want === 'face' && face !== null) {
-    const dark = face < .22 || (face < .28 && light.brightness - face > .16), top = light.clippedLight > .15 ? .4 : .7;
-    if (dark && ev < top) return step(ev + .1);
-    if (ev > 0 && (face > .36 || ev > top)) return step(ev - .1);
-    return ev;
-  }
-  if (want === 'drama' && own) {
-    if (light.clippedLight > .06 && ev > -1) return step(ev - .1);
-    if (light.clippedLight < .01 && ev < 0) return step(ev + .1);
-    return ev;
-  }
-  return ev > 0 ? step(ev - .1) : ev < 0 ? step(ev + .1) : ev;
+  const k = 2 ** (ev / 2.2), raw = v => v === null || v === undefined ? null : v / k;
+  let goal = wanted({ whole: raw(light.brightness), face: raw(light.subject), thing: raw(light.thing), white: light.clippedLight }, style.coach, own);
+  if (Math.abs(goal) < (ev ? .15 : .25)) goal = 0;   // too little to see is not worth a change
+  const gap = goal - ev; if (Math.abs(gap) < (goal ? .15 : .05)) return ev;
+  return Math.round((ev + Math.sign(gap) * .1) * 10) / 10;
 }

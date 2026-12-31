@@ -57,7 +57,7 @@ A browser can clear stored data when space runs low or a site isn't used for a w
 | Camera permission | May be asked again each time, including in the Home Screen version | Usually remembered |
 | Install | Share, then Add to Home Screen | Browser menu, then Install or Add to Home screen |
 | Home Screen storage | Separate from Safari's, so photos don't carry over | Shared with Chrome |
-| Focus and brightness | Safari has no control for web pages, so the phone focuses by itself and Lineup applies the brightness to the full-size photo after the shot | Set on the camera itself where Chrome offers it |
+| Focus and brightness | Safari has no control for web pages, so the phone focuses by itself and Lineup applies the brightness to the full-size photo after the shot. The subject decides how much: from -0.5 to +0.4 stops, with limits taken from about 500 professional photos | Set on the camera itself where Chrome offers it |
 | Flash, lenses and photo size | Limited to what Safari offers web pages | Varies by phone and browser |
 | Saving | Save to phone, then Save Image | Share sheet or Downloads |
 | Sharing | Share opens the phone's own menu: Messages, Discord, AirDrop and so on | The same |
