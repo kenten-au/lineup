@@ -11,6 +11,8 @@ export const LOOK = {
   phi: 'Look near the inner crossings. They sit a little closer to the middle than thirds.',
   spiral: 'Follow the curve in. Your subject goes where it curls up tight.',
   triangle: 'Look along the long slanted line, then at the points where the short lines meet it.',
+  plate: 'Look at the big circle. The plate or the dish fills it, so the food is large in the picture.',
+  glass: 'Look at the outline of the glass. The rim is near the top, the foot near the bottom, and it stands straight.',
   centre: 'Look at the circle. The subject sits inside it, with even space around.',
   symmetry: 'Compare the two sides of the middle line. They should nearly match.',
   portrait: 'Look at the eyes. They go near the second line down, with a small gap above the head.',

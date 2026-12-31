@@ -89,7 +89,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'level', light: 'scene' } }),
   S('food', 'Food', 'food', {
     blurb: 'Plates that look as good as they taste.',
-    shots: { centre: 'food', layers: 'food-layers', thirds: 'food-thirds', triangle: 'food-triangle' }, principles: ['light', 'fill-frame', 'negative-space'], zoom: 1,
+    shots: { plate: 'food', layers: 'food-layers', thirds: 'food-thirds', triangle: 'food-triangle' }, principles: ['light', 'fill-frame', 'negative-space'], zoom: 1,
     why: 'Window light comes from the side, so the food has shape. The angle suits the dish: overhead for flat plates, lower for tall ones.',
     steps: ['Sit by a window and turn off the ceiling light if you can.', 'Flat food like pizza or bowls: hold the phone flat above it. Burgers and cakes: shoot from the side.', 'Fill most of the frame with the plate.', 'Clear away napkins, phones and receipts.', 'Shoot in the first minute, while it looks fresh.'],
     mistakes: ['Yellow ceiling light mixed with daylight.', 'Your own shadow over the plate.', 'An in-between angle that shows neither the top nor the side.'],
@@ -105,7 +105,7 @@ export const STYLES = [
     coach: { target: 'none', pitch: 'down', light: 'scene' } }),
   S('drinks', 'Drinks', 'food', {
     blurb: 'Glasses that glow, with light coming through.',
-    shots: { centre: 'drinks', thirds: 'drinks-thirds' }, principles: ['light', 'negative-space', 'fill-frame'], zoom: 2,
+    shots: { glass: 'drinks', thirds: 'drinks-thirds' }, principles: ['light', 'negative-space', 'fill-frame'], zoom: 2,
     why: 'The glass stands against a plain dark background, so its color and the ice are the brightest things in the picture.',
     steps: ['Put the glass so a lamp or window is beside or behind it.', 'Get down to the height of the glass.', 'Move until the background is plain and dark.', 'Take it quickly, while the ice and foam still look fresh.'],
     mistakes: ['Shooting from above, so you only see the rim.', 'Bottles, phones and receipts behind the glass.', 'Your own reflection in the glass.'],

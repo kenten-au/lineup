@@ -7,6 +7,7 @@ export const OVERLAYS = {
   portrait: { name: 'Eye line and headroom', short: 'Eye line' }, fullbody: { name: 'Head and feet lines', short: 'Head to toe' },
   group: { name: 'Safe zone for faces', short: 'Safe zone' }, layers: { name: 'Front, middle, back', short: 'Layers' },
   leading: { name: 'Leading lines', short: 'Lines' }, frame: { name: 'Frame within a frame', short: 'Frame' },
+  plate: { name: 'Plate', short: 'Plate' }, glass: { name: 'Glass', short: 'Glass' },
 };
 /** Paths in 0-1 space. flip: 0-3 mirrors (bit 1 = left/right, bit 2 = top/bottom). */
 function shapes(id, portraitFrame) {
@@ -24,6 +25,9 @@ function shapes(id, portraitFrame) {
     case 'leading': return [L(0, 1, .5, t), L(1, 1, .5, t), L(.28, 1, .5, t), L(.72, 1, .5, t)];
     case 'frame': return [`M.16 1V.34Q.16 .1 .5 .1T.84 .34V1`];
     case 'triangle': { const f = .5; return [L(0, 1, 1, 0), L(0, 0, f * .72, 1 - f * .72), L(1, 1, 1 - f * .72, f * .72)]; }
+    case 'plate': return [circle(.5, .5, portraitFrame ? .4 : .31, k), { d: circle(.5, .5, portraitFrame ? .27 : .21, k), faint: true }];
+    // A tall glass: the rim at the top, the sides and the foot. Narrower in a wide picture, so it keeps its shape.
+    case 'glass': { const w = portraitFrame ? 1 : .5, X = v => .5 + v * w, r = .33 * w; return [`M${X(-.33)} .2a${r} .045 0 1 0 ${2 * r} 0a${r} .045 0 1 0 ${-2 * r} 0`, `M${X(-.33)} .2L${X(-.23)} .85A${.23 * w} .035 0 0 0 ${X(.23)} .85L${X(.33)} .2`]; }
     case 'spiral': return spiral(portraitFrame);
     default: return [];
   }

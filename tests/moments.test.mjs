@@ -24,7 +24,7 @@ test('the list goes forward, comes back for skipped shots, and then ends', () =>
   assert.equal(nextShot(m, run), 0); run.photos[1] = 'b'; assert.equal(nextShot(m, run, 2), 2); run.photos[2] = 'c'; run.photos[3] = 'd';
   assert.equal(nextShot(m, run, 4), 0); run.photos[0] = 'a'; assert.equal(nextShot(m, run), -1);
   run.extra = ['x']; assert.deepEqual(taken(m, run), ['a', 'b', 'c', 'd', 'x']);
-  assert.equal(shotURL(m, 1), '#/camera/drinks?moment=dinner&step=1&overlay=centre');
+  assert.equal(shotURL(m, 1), '#/camera/drinks?moment=dinner&step=1&overlay=glass');
 });
 test('an interruption keeps the set, another day starts fresh', () => {
   keepRun({ id: 'trip', photos: { 0: 'a' } }); assert.equal(runOf('trip').photos[0], 'a'); assert.deepEqual(runOf('pet').photos, {});
