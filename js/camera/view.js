@@ -5,7 +5,8 @@ import { ANY, STYLES, styleById, photoFor } from '../data/styles.js';
 import { refs } from '../data/refs.js';
 import { OVERLAYS, overlaySVG } from '../overlays.js';
 import { addPhoto, setEdited, isQuotaError } from '../store.js';
-import { asFile, saveFiles, makeCanvas, scaled } from '../images.js';
+import { asFile, saveFiles, shareFiles, sharing, makeCanvas, scaled } from '../images.js';
+import { fileFor, markSaved } from '../photos/shared.js';
 import { loadVision, detect, measure } from '../vision.js';
 import { createCoach, flashAdvice, isLevel } from './coach.js';
 import { signFor, autoLight, zoomStops, HOLD_STILL } from './signs.js';
@@ -343,7 +344,7 @@ export async function render(root, { id, query }) {
     // The light still settling, or a face lost for one look, only pauses the wait.
     const ok = !!m && !settling && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
     const r = auto.update({ ok, slow: !need || lost, zoom: session.zoom || 1, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
-      busy: !!S.zoomPlan?.to || now - S.zoomedAt < 900 || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
+      busy: !!S.zoomPlan?.to || now - S.zoomedAt < 900 || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!S.sharing || !!document.querySelector('dialog[open]') }, now);
     app.style.setProperty('--auto', r.p.toFixed(3)); if (r.fire) press(true); return r.why;
   }
   function setAuto(v) {
@@ -470,7 +471,13 @@ export async function render(root, { id, query }) {
   }
   let thumbUrl = null;
   function thumbSrc(rec) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); return thumbUrl = URL.createObjectURL(rec.thumb); }
-  function showThumb(rec) { ui.side.querySelector('.cam-like')?.remove(); ui.thumb.hidden = false; ui.thumb.href = `#/photo/${rec.id}?fresh=1`; ui.thumb.setAttribute('aria-label', `See your last photo, ${rec.w} by ${rec.h} pixels`); ui.thumb.replaceChildren(h('img', { src: thumbSrc(rec), alt: '' })); }
+  function showThumb(rec) { ui.side.querySelector('.cam-like')?.remove(); ui.thumb.hidden = false; ui.thumb.href = `#/photo/${rec.id}?fresh=1`; ui.thumb.setAttribute('aria-label', `See your last photo, ${rec.w} by ${rec.h} pixels`); ui.thumb.replaceChildren(h('img', { src: thumbSrc(rec), alt: '' }));
+    app.querySelector('.cam-share')?.remove(); const b = shareButton(rec, 'cam-share'); if (b) { ui.side.before(b); setTimeout(() => b.remove(), 12000); } }
+  /** A Share button for a photo that was just taken, or null where the phone has no share menu. The file is ready before the tap. */
+  function shareButton(rec, cls) {
+    const file = fileFor(rec); if (!sharing(file)) return null;
+    return h('button', { type: 'button', class: cls, onclick: async () => { S.sharing = true; try { if (await shareFiles([file]) === 'shared') { await markSaved([rec.id]); toast('Shared'); } } catch (e) { toast(e.message); } S.sharing = false; } }, icon('share'), 'Share');
+  }
   /** After a shot from an occasion: keep it and go on, or take it again. Feedback and editing stay in Photos. */
   function review(rec) {
     stopLoop(); window.speechSynthesis?.cancel();
@@ -480,7 +487,7 @@ export async function render(root, { id, query }) {
       n === 1 && rec.capture?.method === 'frame' ? h('p', { class: 'small' }, `Taken at ${rec.w} x ${rec.h}. Your camera app gives more detail.`) : null,
       h('div', { class: 'stack tight' },
         h('button', { type: 'button', class: 'btn primary wide', onclick: () => go(next < 0 ? `#/moment/${moment.id}/done` : shotURL(moment, next)) }, next < 0 ? [icon('sparkles'), 'Make my post'] : ['Next: ' + moment.shots[next].name.toLowerCase(), icon('chevron-right')]),
-        h('div', { class: 'cam-two' }, h('button', { type: 'button', class: 'btn', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); auto.reset(); resume(); } }, icon('rotate-ccw'), 'Again'),
+        h('div', { class: 'cam-two' }, h('button', { type: 'button', class: 'btn', onclick: () => { panel.remove(); ui.shutter.focus({ preventScroll: true }); coach.reset(); auto.reset(); resume(); } }, icon('rotate-ccw'), 'Again'), shareButton(rec, 'btn'),
           next < 0 ? null : h('a', { class: 'btn', href: `#/moment/${moment.id}/done` }, icon('check'), n > 1 ? 'Finish here' : 'Just this one'))));
     app.append(panel); panel.querySelector('button').focus({ preventScroll: true });
   }

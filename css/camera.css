@@ -29,7 +29,7 @@ dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#ff
 .cam-row{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:1.0625rem;font-weight:620;text-align:left;text-decoration:none;cursor:pointer}.cam-row span{flex:1}.cam-row svg{width:22px;height:22px;flex:none}
 .cam-sheet .cam-ol li::before{color:var(--marker)}.cam-sheet .gd-fold>div{display:grid;gap:12px}
 .cam-like{display:block;width:48px;height:48px;padding:0;border:0;border-radius:var(--r-print);overflow:hidden;background:none;cursor:pointer;outline:1px solid rgba(255,255,255,.55)}.cam-like img{width:100%;height:100%;object-fit:cover}.cam-thumb:not([hidden])~.cam-like{display:none}
-.cam-thanks.cam-review img{max-height:calc(100dvh - 200px - var(--safe-t) - var(--safe-b));max-width:100%}.cam-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam-two .btn:only-child{grid-column:1/-1}.cam-review .btn:not(.primary){border-color:rgba(255,255,255,.6);color:#fff;padding-inline:10px}
+.cam-thanks.cam-review img{max-height:calc(100dvh - 256px - var(--safe-t) - var(--safe-b));max-width:100%}.cam-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam-two .btn:last-child:nth-child(odd){grid-column:1/-1}.cam-review .btn:not(.primary){border-color:rgba(255,255,255,.6);color:#fff;padding-inline:10px}
 .cam-say{grid-area:stage;align-self:start;justify-self:center;z-index:1;pointer-events:none;max-width:calc(100% - 20px);min-height:40px;margin-top:28px;border-radius:14px;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:5px 14px;font-size:1.125rem;line-height:1.22;font-weight:640;text-wrap:balance}
 .cam-say:empty{display:none}
 .cam-say svg{width:22px;height:22px;flex:none;stroke-width:3;color:var(--marker)}
@@ -95,6 +95,9 @@ dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#ff
 .cam-ref img{width:38px;height:48px;object-fit:cover;border-radius:var(--r-print)}.cam-ref[aria-pressed=true] img{outline:3px solid var(--marker)}
 .cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr));align-items:center;justify-items:center;padding:6px 10px 10px;max-width:480px;margin:auto}
 .cam-slot{width:48px;height:48px}.cam-thumb{display:block;width:48px;height:48px;border-radius:var(--r-print);overflow:hidden;outline:2px solid #fff}.cam-thumb img{width:100%;height:100%;object-fit:cover}
+/* The last photo, ready to send. It sits right above its small picture. */
+.cam-share{grid-area:stage;align-self:end;justify-self:start;z-index:2;margin:0 0 66px 10px;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border:0;border-radius:99px;background:var(--marker);color:var(--on-marker);font-size:1.0625rem;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 2px rgba(0,0,0,.55)}.cam-share svg{width:22px;height:22px;stroke-width:2.4}
+.cam-share~.cam-side .cam-thumb{outline-color:var(--marker)}
 .cam-shutter{width:76px;height:76px;padding:5px;border:4px solid #fff;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation;transition:border-color .2s}
 .cam-shutter i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s,background .2s}
 .cam-shutter:active i{transform:scale(.88)}.cam-ready{border-width:6px;border-color:var(--marker);padding:3px}.cam-busy i{transform:scale(.7);opacity:.6}.cam-shutter:disabled{opacity:.4}
@@ -116,6 +119,8 @@ dialog.sheet.cam-sheet{--marker:var(--pick);--on-marker:var(--on-pick);--ink:#ff
 .cam-panel .chips{margin-inline:-20px;padding-inline:20px;min-width:0}
 /* While the camera is open, short messages sit above the shutter instead of over it */
 body.cam-on #toasts{bottom:calc(var(--safe-b) + 160px)}
+/* A message never covers the Share button of the photo it is about */
+@media (orientation:portrait){body.cam-on:has(.cam-share) #toasts{bottom:auto;top:calc(var(--safe-t) + 128px)}}
 @media (orientation:portrait) and (max-height:620px){
   .cam-say{font-size:1rem;min-height:36px}.cam-tray{min-height:46px}.cam-ref,.cam-ref img{height:42px}.cam-controls{padding-block:0 6px}.cam-shutter{width:64px;height:64px}
   .cam-handoff .cam-say{font-size:1.3rem;min-height:56px}.cam-handoff .cam-shutter{width:80px;height:80px}
@@ -125,6 +130,7 @@ body.cam-on #toasts{bottom:calc(var(--safe-b) + 160px)}
   .cam-tools{flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 2px}.cam-title{flex:none}p.cam-title{display:none}.cam-title{container-type:normal!important}.cam-title .cam-kind span{display:none}.cam-kind{flex-direction:column;gap:1px;height:auto;max-width:58px;padding:5px 4px;border-radius:12px;font-size:.6875rem;white-space:normal;line-height:1.1;text-align:center}
   .cam-say{grid-area:say;align-self:center;margin-top:0;background:none;font-size:1.15rem;padding:10px 12px}
   .cam-tray{grid-area:tray;padding:0 8px;min-height:52px}.cam-wide{background:none}.cam-zoom{gap:0}.cam-reset{display:none}
+  .cam-share{margin:0 0 12px 12px}
   .cam-controls{grid-template:"s s s s" auto "a b c d" auto/1fr 1fr 1fr 1fr;gap:6px 0;padding:0 8px 8px}
   .cam-controls .cam-shutter{grid-area:s}
   .cam-handoff .cam-controls{grid-template:"s s" auto "a c" auto/1fr 1fr}.cam-likethis img{height:44px;width:36px}

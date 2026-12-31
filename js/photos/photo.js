@@ -1,7 +1,7 @@
 // #/photo/:id: one print, large, with what to do next. ?fresh=1 leads with the feedback.
 import { h, icon, iconBtn, toast, sheet, go, pickImages, isDesktop } from '../ui.js';
 import { getPhoto, listPhotos, updatePhoto, setEdited, current, takenTime } from '../store.js';
-import { saveFiles, imageSize } from '../images.js';
+import { saveFiles, shareFiles, sharing, savesByMenu, imageSize } from '../images.js';
 import { overlaySVG, OVERLAYS } from '../overlays.js';
 import { settings } from '../settings.js';
 import { styleById } from '../data/styles.js';
@@ -45,10 +45,10 @@ export async function render(root, { id, query }) {
     const zoom = zoomer(stage, print, inner, show, { onZoom: z => { zoomBtn.setAttribute('aria-pressed', String(z)); stage.classList.toggle('zoomed', z); }, onSwipe: step });
 
     const fav = iconBtn('heart', 'Favourite', async () => { const on = fav.getAttribute('aria-pressed') !== 'true'; fav.setAttribute('aria-pressed', String(on)); try { take(await updatePhoto(me, { favorite: on })); } catch (e) { fav.setAttribute('aria-pressed', String(!on)); toast(explain(e)); } }, { 'aria-pressed': String(!!p.favorite) });
-    const save = h('button', { type: 'button', class: 'btn' + (fresh ? '' : ' primary'), onclick: async () => {
-      try { const r = await saveFiles([file]); if (r === 'cancelled') return; await markSaved([me]); take(await getPhoto(me)); if (mineStill()) note.textContent = savedText(); toast(r === 'shared' ? 'Photo handed over' : 'Photo downloaded'); } catch (e) { toast(explain(e)); }
-    } }, icon('download'), isDesktop() ? 'Download' : 'Save to phone');
-    const savedText = () => p.savedAt ? `Saved or shared ${new Date(p.savedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : needsSaving(p) ? `Not saved to your ${isDesktop() ? 'computer' : 'phone'} yet` : '';
+    const hand = async (fn, said) => { try { const r = await fn([file]); if (r === 'cancelled') return; await markSaved([me]); take(await getPhoto(me)); if (mineStill()) note.textContent = savedText(); toast(r === 'downloaded' ? 'Photo downloaded' : said); } catch (e) { toast(explain(e)); } };
+    const canShare = sharing(file), share = canShare ? h('button', { type: 'button', class: 'btn primary', onclick: () => hand(shareFiles, 'Shared') }, icon('share'), 'Share') : null;
+    const save = h('button', { type: 'button', class: 'btn' + (canShare ? '' : ' primary'), onclick: () => hand(saveFiles, 'Photo handed over') }, icon('download'), isDesktop() ? 'Download' : 'Save to phone');
+    const savedText = () => p.savedAt ? `Saved or shared ${new Date(p.savedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : needsSaving(p) ? `Not saved to your ${isDesktop() ? 'computer' : 'phone'} yet.${savesByMenu(file) ? ' Tap Save to phone, then choose Save Image.' : ''}` : '';
     const note = h('p', { class: 'small quiet' }, savedText());
     const del = async () => { try { const gone = p.id, back = fresh; if (await deleteWithUndo([p], () => go('#/photo/' + gone))) go(back && p.styleId ? '#/shot/' + p.styleId : '#/photos'); } catch (e) { toast(explain(e)); } };
 
@@ -57,10 +57,12 @@ export async function render(root, { id, query }) {
     const talk = h('section', { class: 'ph-talk', 'aria-label': 'Feedback', 'aria-live': 'polite' });
     const freshRow = h('div', { class: 'ph-fresh' },
       h('a', { class: 'btn', href: cameraURL(p.styleId || 'any', lastShot()?.id === p.styleId ? lastShot() : {}) }, icon('rotate-ccw'), 'Try again'),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
-    const tools = h('div', { class: 'ph-actions' }, h('button', { type: 'button', class: 'btn', onclick: lightTool }, icon('sliders-horizontal'), 'Light and color'), h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop'));
-    const actions = h('div', { class: 'stack tight' }, fresh ? null : tools, h('div', { class: 'ph-actions' }, save, h('a', { class: 'btn', href: '#/create/new?photos=' + p.id }, icon('layout-grid'), 'Make a post')), note);
-    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage), h('div', { class: 'ph-right' }, fresh ? [tools, talk, freshRow, actions] : [actions, talk], h('div', {}, guideFold(inner, show, style), editing()))));
+      h('button', { type: 'button', class: 'btn', onclick: () => { fresh = false; history.replaceState(null, '', '#/photo/' + p.id); toast('Kept in Photos'); open(p.id); } }, icon('check'), 'Keep it'), iconBtn('trash-2', 'Delete photo', del));
+    const tools = h('div', { class: 'ph-actions ph-tools' }, h('button', { type: 'button', class: 'btn', onclick: lightTool }, icon('sliders-horizontal'), 'Light and color'), h('button', { type: 'button', class: 'btn', onclick: () => cropTool() }, icon('crop'), 'Crop'));
+    tools.append(h('a', { class: 'btn', href: '#/create/new?photos=' + p.id, 'aria-label': 'Make a post' }, icon('layout-grid'), 'Post'));
+    // Sending it to someone comes first: that is what most photos are taken for.
+    const actions = h('div', { class: 'stack tight' }, h('div', { class: 'ph-actions ph-send' }, share, save), tools, note);
+    page.replaceChildren(h('div', { class: 'ph-cols' + (fresh ? ' is-fresh' : '') }, top, h('div', { class: 'ph-left' }, stage), h('div', { class: 'ph-right' }, fresh ? [actions, talk, freshRow] : [actions, talk], h('div', {}, guideFold(inner, show, style), editing()))));
 
     /* Feedback */
     async function getFeedback() {

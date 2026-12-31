@@ -33,17 +33,23 @@ export const makeThumb = async blob => (await thumbAndSize(blob)).thumb;
 export const extension = blob => ({ 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heic' })[blob.type] || 'jpg';
 export const asFile = (blob, name) => new File([blob], `${name}.${extension(blob)}`, { type: blob.type || 'image/jpeg' });
 
+const canShare = files => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+/** Can this device open its share menu for photos? */
+export const sharing = file => canShare([file]);
 /**
- * Hand finished files to the phone. Call directly from a tap with files that are ALREADY prepared:
- * iPhone only opens the share sheet right after a tap. Returns 'shared' | 'downloaded' | 'cancelled'.
- * On iPhone the share sheet's "Save Image" puts the full-size file in Photos.
+ * Opens the phone's own share menu: Messages, Discord, Instagram, AirDrop and so on. The person picks who gets it.
+ * Call directly from a tap with files that are ALREADY prepared: iPhone only opens the menu right after a tap. Returns 'shared' | 'cancelled'.
  */
+export async function shareFiles(files) {
+  try { await navigator.share({ files }); return 'shared'; }
+  catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return 'cancelled'; /* closed, or already open */ if (e.name === 'NotAllowedError') throw new Error('Tap once more to open the share menu'); throw new Error('The share menu didn\'t open. Save the photo and send it from there.'); }
+}
+const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+/** iPhone and iPad have no direct way into Photos: "Save Image" in the share menu puts the full-size file there. */
+export const savesByMenu = file => apple() && canShare([file]);
+/** Keep finished files on this device. The same rules as shareFiles. Returns 'shared' | 'downloaded' | 'cancelled'. */
 export async function saveFiles(files) {
-  const touch = matchMedia('(pointer:coarse)').matches;
-  if (touch && navigator.canShare?.({ files })) {
-    try { await navigator.share({ files }); return 'shared'; }
-    catch (e) { if (e.name === 'AbortError') return 'cancelled'; if (e.name === 'NotAllowedError') throw new Error('Tap save once more to open the share menu'); if (e.name === 'InvalidStateError') return 'cancelled'; /* a share menu is already open */ }
-  }
+  if (matchMedia('(pointer:coarse)').matches && canShare(files)) return shareFiles(files);
   for (const f of files) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000); if (files.length > 1) await new Promise(r => setTimeout(r, 250));

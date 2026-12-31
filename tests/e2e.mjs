@@ -42,7 +42,7 @@ const place = () => {
   const W = window.W = { x: .1, y: .45, away: 3.2, zoom: 1 }, im = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'); im.src = 'assets/ref/portrait.jpg'; c.width = 810; c.height = 1080;
   setInterval(() => { if (!im.width) return; const k = W.zoom / W.away * Math.max(810 / im.width, 1080 / im.height); g.fillStyle = '#8a8f92'; g.fillRect(0, 0, 810, 1080); g.drawImage(im, 405 - W.x * im.width * k, 540 - W.y * im.height * k, im.width * k, im.height * k); }, 60);
   MediaDevices.prototype.getUserMedia = async () => { const s = c.captureStream(15), t = s.getVideoTracks()[0]; t.getCapabilities = () => ({ zoom: { min: .5, max: 5 } }); t.getSettings = () => ({ facingMode: 'environment', zoom: W.zoom }); t.applyConstraints = async q => { W.zoom = q?.advanced?.[0]?.zoom || W.zoom; }; return s; };
-  delete window.ImageCapture;
+  delete window.ImageCapture; Navigator.prototype.canShare = () => true; Navigator.prototype.share = async q => { window.sent = q.files.length; };
 };
 const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), open(true)]);
 await d.addInitScript(place);
@@ -95,8 +95,15 @@ await Promise.all([
       const p = await until(async () => (await library(a)).find(q => q.styleId === 'drama' && q.exposure), 'the darker version'); assert.ok(p.exposure < -20 && p.size > 0);
     }],
     ['feedback appears after the shot', () => a.getByRole('button', { name: 'Keep it' }).waitFor()],
+    ['share and save hand over the full photo', async () => {
+      const [id, size] = await a.evaluate(async () => { const id = location.hash.match(/photo\/([^?]+)/)[1], { getPhoto, current } = await import(new URL('js/store.js', location.href.split('#')[0]).href); return [id, current(await getPhoto(id)).blob.size]; }); assert.ok(id);
+      await a.evaluate(() => { window.sent = []; navigator.share = async d => { window.sent.push(...d.files.map(f => [f.type, f.size])); }; });
+      if (!await a.getByRole('button', { name: 'Share', exact: true }).count()) { await a.evaluate(() => { Navigator.prototype.canShare = () => true; }); await a.evaluate(i => { location.hash = '#/photos'; setTimeout(() => { location.hash = `#/photo/${i}?fresh=1`; }, 300); }, id); }
+      await a.getByRole('button', { name: 'Share', exact: true }).click(); await a.waitForFunction(() => window.sent.length === 1); await a.getByText(/^Saved or shared/).waitFor(); await a.getByRole('button', { name: 'Save to phone' }).click(); await a.waitForFunction(() => window.sent.length === 2);
+      assert.deepEqual(await a.evaluate(() => window.sent), [['image/jpeg', size], ['image/jpeg', size]]); await a.getByRole('button', { name: 'Keep it' }).waitFor();
+    }],
     ['light and color works right after the shot', async () => {
-      const buttons = ['Light and color', 'Crop', 'Try again', 'Keep it'], big = a.viewportSize();
+      const buttons = ['Share', 'Save to phone', 'Light and color', 'Crop', 'Try again', 'Keep it'], big = a.viewportSize();
       await a.setViewportSize({ width: 375, height: 553 }); await a.evaluate(async () => (await import(new URL('js/ui.js', location.href.split('#')[0]).href)).toast('Saved from the live view at 1080 x 1440. Your camera app gives more detail.', { ms: 8000 }));
       await a.locator('.toast', { hasText: 'live view' }).waitFor(); await a.waitForTimeout(300);
       for (const name of buttons) assert.ok(await a.locator('.ph-one').getByText(name, { exact: true }).first().evaluate(e => { const x = e.closest('a,button') || e, r = x.getBoundingClientRect(); return [r.top + 4, r.bottom - 4].every(y => x.contains(document.elementFromPoint(r.left + r.width / 2, y))); }), name + ' is covered by something');
@@ -149,7 +156,7 @@ await Promise.all([
       assert.ok(Date.now() < end, 'it never fired');
       if (await sign(d) === 'arrow') await follow(d);
     }
-    assert.match(d.url(), /#\/camera\/portrait/, 'it stays in the camera'); await d.waitForTimeout(4000); assert.equal((await library(d)).length, 1, 'the same picture is taken once');
+    assert.match(d.url(), /#\/camera\/portrait/, 'it stays in the camera'); await d.locator('.cam-share').click(); await d.waitForFunction(() => window.sent === 1); await d.waitForTimeout(4000); assert.equal((await library(d)).length, 1, 'the same picture is taken once');
   }], ['with auto on, the button still works', async () => {
     await d.evaluate(() => { W.x = .1; W.y = .45; }); await d.getByRole('button', { name: 'Take photo' }).click(); await until(async () => (await library(d)).length === 2, 'the photo');
   }], ['auto shoot zooms by itself for someone near or far, and leaves a chosen zoom alone', async () => {

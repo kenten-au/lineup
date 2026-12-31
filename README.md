@@ -57,7 +57,8 @@ A browser can clear stored data when space runs low or a site isn't used for a w
 | Home Screen storage | Separate from Safari's, so photos don't carry over | Shared with Chrome |
 | Focus and brightness | Safari has no control for web pages, so the phone focuses by itself and Lineup applies the brightness to the full-size photo after the shot | Set on the camera itself where Chrome offers it |
 | Flash, lenses and photo size | Limited to what Safari offers web pages | Varies by phone and browser |
-| Saving | Share sheet, then Save Image | Share sheet or Downloads |
+| Saving | Save to phone, then Save Image | Share sheet or Downloads |
+| Sharing | Share opens the phone's own menu: Messages, Discord, AirDrop and so on | The same |
 
 A web page can't use Night mode, Portrait mode or the other processing in the phone's own camera app. You can take those photos there and import them.
 
