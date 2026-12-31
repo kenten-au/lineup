@@ -51,7 +51,7 @@ await Promise.all([
     ['the first time, the app asks what you are taking before it opens the camera', async () => {
       await a.addInitScript(() => { const real = MediaDevices.prototype.getUserMedia; window.opened = 0; MediaDevices.prototype.getUserMedia = function (q) { window.opened++; return real.call(this, q); }; });
       await a.goto(base); await a.waitForURL(/#\/camera$/); const ask = a.getByRole('dialog', { name: 'What are you taking?' }); await ask.waitFor(); await a.waitForTimeout(500);
-      assert.equal(await a.evaluate(() => window.opened), 0, 'the camera waits for the answer'); await ask.getByRole('button', { name: 'Food', exact: true }).click(); await a.waitForURL(/#\/camera\/food/); await live(a);
+      assert.equal(await a.evaluate(() => window.opened), 0, 'the camera waits for the answer'); await ask.getByRole('button', { name: 'Food', exact: true }).click(); await a.waitForURL(/#\/camera\/food/); await live(a); await a.locator('.cam-kind.cam-pulse').waitFor();
     }],
     ['after that it opens straight on the camera', async () => {
       await a.evaluate(() => localStorage.removeItem('lineup.last')); await a.goto(base + '?again'); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);
@@ -63,11 +63,11 @@ await Promise.all([
     }],
     ['a selfie uses the front camera', async () => {
       await a.evaluate(() => { const real = MediaDevices.prototype.getUserMedia; window.asked = []; MediaDevices.prototype.getUserMedia = function (q) { window.asked.push(JSON.stringify(q)); return real.call(this, q); }; });
-      await a.getByRole('button', { name: /^What are you taking/ }).click(); await a.locator('dialog').getByRole('button', { name: 'Selfie' }).click(); await a.waitForURL(/#\/camera\/selfie/);
+      await a.locator('.cam-kind.cam-pulse').waitFor(); await a.getByRole('button', { name: /^What are you taking/ }).click(); await a.locator('dialog').getByRole('button', { name: 'Selfie' }).click(); await a.waitForURL(/#\/camera\/selfie/);
       await a.getByRole('button', { name: /^Kind of picture: Selfie/ }).waitFor(); await until(async () => /user/.test((await a.evaluate(() => window.asked)).join()), 'the front camera'); await live(a);
     }],
     ['the menu on the camera has the occasions too', async () => {
-      await a.getByRole('button', { name: /^Kind of picture/ }).click(); assert.equal(await a.locator('.cam-sets li').count(), 6);
+      assert.equal(await a.locator('.cam-pulse').count(), 0, 'once found, the button stays calm'); await a.getByRole('button', { name: /^Kind of picture/ }).click(); assert.equal(await a.locator('.cam-sets li').count(), 6);
     }],
     ['an occasion ends in a finished post, without choosing anything', async () => {
       await a.getByRole('link', { name: 'Eating out' }).click(); await a.getByRole('button', { name: 'Start', exact: true }).click(); const video = () => live(a);

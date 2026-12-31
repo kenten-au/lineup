@@ -25,7 +25,7 @@ import { turnedUpright } from '../photos/exif.js';
 
 const FLASH = { off: ['zap-off', 'Off'], auto: ['zap', 'Auto'], on: ['zap', 'On'] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let sizeTold = false;   // once per visit is enough
+let sizeTold = false, kindFound = false;   // once per visit is enough
 
 export async function render(root, { id, query }) {
   const style = styleById(id) || styleById(recentKind()) || ANY, saveAs = style.any ? null : style.id, handoff = query.get('mode') === 'handoff';
@@ -102,6 +102,7 @@ export async function render(root, { id, query }) {
     } catch (e) { console.warn(e); if (!S.gone) { stopLoop(); session.close(); ui = null; app.replaceChildren(problemScreen(e, saveAs, () => start(true))); } return; }
     finally { opening = false; }
     if (!settings().welcomed) setSetting('welcomed', true);
+    if (!S.opened && !moment && !kindFound && (style.any || !settings().kindTapped)) app.querySelector('.cam-kind')?.classList.add('cam-pulse');   // until someone has found it; and always while nothing is chosen
     S.opened = true; S.openedAt = performance.now(); auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? style.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
     if (S.auto && !style.any && !settings().autoTold) { setSetting('autoTold', true); note('Hold still. Lineup zooms and takes the photo.'); }
@@ -145,7 +146,7 @@ export async function render(root, { id, query }) {
       ui.moreBtn = h('button', { type: 'button', class: 'cam-tool cam-more', 'aria-expanded': 'false', 'aria-label': 'More camera controls', onclick: () => { S.more = !S.more; if (!S.more && S.tray !== 'zoom') { S.tray = 'zoom'; drawTray(); } drawTools(); } });
       ui.moreBtn.addEventListener('click', senses);
       ui.title = moment ? h('p', { class: 'cam-title' }, h('strong', {}, moment.shots[step].name), h('span', {}, `${step + 1} of ${moment.shots.length}`))
-        : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind' + (style.any ? ' cam-ask-kind' : ''), 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${kindName(style)}. Change it`, onclick: () => { senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } },
+        : h('div', { class: 'cam-title' }, h('button', { type: 'button', class: 'cam-kind' + (style.any ? ' cam-ask-kind' : ''), 'aria-haspopup': 'dialog', 'aria-label': style.any ? 'What are you taking? Choose a kind of picture' : `Kind of picture: ${kindName(style)}. Change it`, onclick: e => { e.currentTarget.classList.remove('cam-pulse'); kindFound = true; setSetting('kindTapped', true); senses(); kindSheet(style.id, k => { senses(); if (k !== style.id) swap(k); }); } },
           style.any ? null : pic(style.ref), h('strong', {}, style.any ? 'What are you taking?' : kindName(style)), style.any ? null : h('span', {}, 'Change'), icon('chevron-down')));
       ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto shoot'));
       ui.howBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-haspopup': 'dialog', onclick: () => howSheet(style) }); tool(ui.howBtn, 'circle-help', 'How to', 'How to take this photo', false);
