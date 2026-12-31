@@ -149,6 +149,10 @@ await Promise.all([
     }
     assert.equal(await d.locator('.cam-word').innerText(), 'Ready');
     assert.ok(moves > 0 && await d.evaluate(() => W.x) > .15); assert.match(await d.getByRole('button', { name: 'Take photo' }).getAttribute('class'), /cam-ready/);
+  }], ['auto detect finds out that it is a portrait, and a tap on its answer changes it', async () => {
+    await d.goto(base + '#/camera/any'); await d.getByRole('button', { name: /^Looks like: Portrait/ }).waitFor({ timeout: 40000 * SLOW });
+    assert.equal(await d.evaluate(() => document.querySelectorAll('.guide-svg path.g').length), 3, 'the outline of a head and shoulders');
+    await d.getByRole('button', { name: /^Looks like/ }).click(); await d.locator('dialog').getByRole('button', { name: 'Portrait', exact: true }).click(); await d.waitForURL(/#\/camera\/portrait/); await d.getByRole('button', { name: /^Kind of picture: Portrait/ }).waitFor();
   }], ['auto waits while the picture is wrong, then takes one photo by itself', async () => {
     const wrong = () => d.evaluate(() => { W.x = .1; W.y = .45; }); await wrong(); await d.waitForFunction(() => document.querySelector('.cam-signs')?.dataset.sign === 'arrow');
     await d.getByRole('button', { name: /^Auto shoot/ }).click(); await d.waitForTimeout(3500); assert.equal((await library(d)).length, 0, 'it fired too early');

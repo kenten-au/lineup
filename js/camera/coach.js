@@ -4,7 +4,7 @@
 // Moving the phone toward the camera's right shifts the subject left in that picture. With the back camera the holder's
 // right is the camera's right. With the selfie camera the holder faces the lens, so left and right swap.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const PETS = new Set(['cat', 'dog', 'bird', 'horse', 'sheep', 'cow', 'bear', 'elephant', 'zebra', 'giraffe']);
+export const PETS = new Set(['cat', 'dog', 'bird', 'horse', 'sheep', 'cow', 'bear', 'elephant', 'zebra', 'giraffe']);
 const SCENERY = new Set(['person', 'dining table', 'chair', 'couch', 'bed', 'bench', 'refrigerator', 'oven', 'sink']);
 /** What counts as the subject for shots of one kind of thing. A dinner table is full of bottles, glasses and forks. */
 export const THINGS = { food: new Set(['bowl', 'cake', 'pizza', 'sandwich', 'hot dog', 'donut', 'apple', 'orange', 'banana', 'broccoli', 'carrot']), drink: new Set(['wine glass', 'cup', 'bottle', 'vase', 'bowl']) };
@@ -147,7 +147,7 @@ function turn(side, selfie, why) { const hand = selfie ? (side === 'left' ? 'rig
 
 /** Keeps the message calm: 3 of the last 5 looks must agree, and each message stays at least `hold` ms. */
 export function createCoach(style, { hold = 1200, need = 3, patience = 7000, snooze = 20000 } = {}) {
-  let shown = null, since = 0, recent = [], last = null, lastSeen = 0, scene = 'none', wants = []; const quiet = new Map(), plain = style;
+  let shown = null, since = 0, recent = [], last = null, lastSeen = 0, scene = 'none', wants = []; let plain = style; const quiet = new Map();
   /** Some kinds change with what is in the picture: nobody, one face or several. Three looks in a row must agree. */
   function follow(faces) {
     const n = faces.length > 1 ? 'many' : faces.length ? 'one' : 'none'; wants.push(n); if (wants.length > 4) wants.shift();
@@ -166,6 +166,8 @@ export function createCoach(style, { hold = 1200, need = 3, patience = 7000, sno
     /** The camera zoomed by itself: the same subject is now somewhere else in the picture. */
     zoomed(k) { if (last) last = { ...last, x: .5 + (last.x - .5) * k, y: .5 + (last.y - .5) * k }; recent = []; },
     reset() { shown = null; recent = []; last = null; scene = 'none'; wants = []; style = plain; quiet.clear(); },
+    /** Auto detect found out what it is: go on with the rules of that kind. */
+    use(s) { if (s === plain) return; plain = style = s; scene = 'none'; wants = []; recent = []; last = null; },
     update(see, now) {
       if (plain.scenes) follow(see.faces || []);
       // Some things can't be fixed, like the light in a room, or aren't wanted. Say it, wait, then help with the rest.

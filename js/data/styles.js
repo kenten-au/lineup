@@ -8,8 +8,8 @@ export const GROUPS = [{ id: 'food', name: 'Food and drinks' }, { id: 'people', 
 const S = (id, name, group, o) => ({ id, name, group, overlays: Object.keys(o.shots), ref: Object.values(o.shots)[0], ...o });
 export const photoFor = (style, overlay) => style.shots[overlay] || style.ref;
 const PEOPLE = { target: 'people', size: [.07, .34], place: 'centre', inside: true, pitch: 'any', light: 'face' };
-/** Before anyone has picked a kind: straight and bright, and once a face shows up, that face. Not in the list, because it teaches nothing. */
-export const ANY = { ...S('any', 'Any photo', 'any', {
+/** Before anyone has picked a kind. The camera works out what it sees (camera/guess.js) and goes on as that kind. Until then: straight and bright, and once a face shows up, that face. Not in the list, because it teaches nothing. */
+export const ANY = { ...S('any', 'Auto detect', 'any', {
   shots: { thirds: 'foreground', centre: 'negative-space', phi: 'golden-spiral' }, principles: ['thirds', 'light', 'level'], zoom: 1,
   steps: ['Follow the arrow.', 'Shoes mean step closer or back.', 'Shoot when the picture gets a green edge.'], flash: 'avoid', flashTip: 'Flash only reaches a few steps. A lamp or a window looks better.',
   coach: { target: 'none', pitch: 'any', light: 'scene' } }), any: true,
