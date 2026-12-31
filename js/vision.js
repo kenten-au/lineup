@@ -3,6 +3,7 @@
 //   await loadVision({ objects: false })     lazy, safe to call twice, rejects when the browser can't run it
 //   await detect(source, { objects, fine })  → { faces:[{x,y,w,h,score,eyes:[x,y]|null,turn}], objects:[{label,score,x,y,w,h}] }
 //   await outline(source, [[x, y], ...])     → { data: 0-1 for every pixel, w, h }: the thing at that point, or the one thing a line of points runs through
+//   await gist(source)                       → 1024 numbers that say what the whole picture is like, for camera/guess.js
 //   measure(source, box?)                    → { brightness, contrast, clippedLight, clippedDark, sharpness, subject }   (not async)
 //
 // All positions are fractions 0-1 of the picture as displayed. `turn` is -1 to 1: which side of the picture the face looks toward.
@@ -11,7 +12,7 @@
 import { makeCanvas } from './images.js';
 
 const at = p => new URL('../vendor/mediapipe/' + p, import.meta.url).href;
-const MODELS = { face: 'models/blaze_face_short_range.tflite', object: 'models/efficientdet_lite0.tflite', outline: 'models/interactive_segmentation.task' };
+const MODELS = { face: 'models/blaze_face_short_range.tflite', object: 'models/efficientdet_lite0.tflite', outline: 'models/interactive_segmentation.task', scene: 'models/mobilenet_v3_small.tflite' };
 const tasks = {};            // kind → promise of a detector
 let lib, queue = Promise.resolve();
 
@@ -23,6 +24,7 @@ async function create(kind, delegate) {
   const m = await lib, files = await m.FilesetResolver.forVisionTasks(at('wasm'));
   const base = { baseOptions: { modelAssetPath: at(MODELS[kind]), delegate }, runningMode: 'IMAGE' };
   if (kind === 'outline') return m.InteractiveSegmenter.createFromOptions(files, { baseOptions: base.baseOptions });
+  if (kind === 'scene') return m.ImageEmbedder.createFromOptions(files, { ...base, l2Normalize: true });
   return kind === 'face' ? m.FaceDetector.createFromOptions(files, { ...base, minDetectionConfidence: .55 })
     : m.ObjectDetector.createFromOptions(files, { ...base, scoreThreshold: .35, maxResults: 10 });
 }
@@ -31,9 +33,9 @@ function task(kind) {
     if (typeof WebAssembly !== 'object') throw new Error('Live coaching isn\'t supported in this browser');
     const blank = makeCanvas(64, 64); blank.getContext('2d').fillRect(0, 0, 64, 64);
     let last;
-    for (const delegate of ['GPU', 'CPU']) {
+    for (const delegate of kind === 'scene' ? ['CPU'] : ['GPU', 'CPU']) {   // the scene model is small, and its numbers must be the same everywhere
       let t;
-      try { t = await create(kind, delegate); if (kind === 'outline') { t.setImage(blank); t.segment(touch(.5, .5)).close(); } else t.detect(blank); return t; }   // a trial run catches GPUs that load but can't work
+      try { t = await create(kind, delegate); if (kind === 'outline') { t.setImage(blank); t.segment(touch(.5, .5)).close(); } else if (kind === 'scene') t.embed(blank); else t.detect(blank); return t; }   // a trial run catches GPUs that load but can't work
       catch (e) { last = e; try { t?.close(); } catch { /* already gone */ } }
     }
     throw last;
@@ -91,6 +93,12 @@ export async function detect(source, { objects = false, fine = !isVideo(source) 
     const found = object ? object.detect(c).detections.map(d => ({ label: d.categories[0]?.categoryName || '', score: d.categories[0]?.score || 0, ...toBox(d.boundingBox, w, h, tiles[0]) })) : [];
     return { faces: faces.sort((a, b) => b.w * b.h - a.w * a.h), objects: found };
   });
+}
+
+export const loadScenes = () => task('scene');
+export async function gist(source) {
+  const t = await task('scene');
+  return inLine(() => { const c = shrink(source, 480); return c ? t.embed(c).embeddings[0].floatEmbedding : null; });
 }
 
 // A short stroke, not a dot: on the graphics chip a single point draws nothing.

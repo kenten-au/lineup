@@ -7,13 +7,13 @@ import { OVERLAYS, guidesFor, overlaySVG } from '../overlays.js';
 import { addPhoto, setEdited, isQuotaError } from '../store.js';
 import { asFile, saveFiles, shareFiles, sharing, makeCanvas, scaled } from '../images.js';
 import { fileFor, markSaved } from '../photos/shared.js';
-import { loadVision, detect, measure } from '../vision.js';
+import { loadVision, detect, measure, gist, loadScenes } from '../vision.js';
 import { createCoach, flashAdvice, isLevel } from './coach.js';
 import { signFor, autoLight, zoomStops, HOLD_STILL } from './signs.js';
 import { createSigns } from './signs-view.js';
 import { createAuto, createStillness } from './auto.js';
 import { kindSheet, howSheet, menuSheet, kindName, pic } from './menus.js';
-import { createGuess, skyAbove } from './guess.js';
+import { createGuess, sceneOf } from './guess.js';
 import { recentKind, rememberShot } from '../guide/common.js';
 import { createAutoZoom } from './zoom.js';
 import { createTracker } from './track.js';
@@ -309,8 +309,12 @@ export async function render(root, { id, query }) {
   }
 
   // ---------- Coaching loop ----------
-  let small;
-  function sky(v) { small ||= makeCanvas(96, 128).getContext('2d', { willReadFrequently: true }); small.drawImage(v, 0, 0, 96, 128); return skyAbove(small.getImageData(0, 0, 96, 128).data, 96, 128); }
+  /** What the whole picture is like. Every third look is enough: a place doesn't change as fast as a dog. */
+  let scene = null, turn = 0, scenes = 'off';
+  async function place() {
+    if (scenes === 'off') { scenes = 'loading'; loadScenes().then(() => { scenes = 'on'; }, e => { console.warn('Scenes are off', e); scenes = 'failed'; }); }
+    if (scenes === 'on' && turn++ % 3 === 0) scene = sceneOf(await gist(video)); return scene;
+  }
   /** Someone else is holding the phone: they always get instructions. */
   const helping = () => handoff || settings().coachLive || S.auto;
   /** Sentences are optional, except for someone who was just handed the phone. */
@@ -326,7 +330,10 @@ export async function render(root, { id, query }) {
         try {
           const live = helping() && !heldSideways(), found = live && S.vision === 'on' ? await detect(video, { objects: wantsObjects, fine: coach.style.coach.target === 'people' || (!seen && ['face', 'person'].includes(coach.style.coach.target)) }) : { faces: [], objects: [] };
           if (mine !== loop || !ui) return;
-          if (own.any && live && S.vision === 'on') adopt(guess.update({ ...found, tap: S.tap, pitch: motion?.tilt?.pitch ?? null, sky: !found.objects.length && sky(video) }, performance.now()));
+          if (own.any && live && S.vision === 'on') {
+            const where = await place(); if (mine !== loop || !ui) return;
+            adopt(guess.update({ ...found, tap: S.tap, pitch: motion?.tilt?.pitch ?? null, scene: where, bright: S.light?.brightness ?? null }, performance.now()));
+          }
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; if (S.tap && ++looks % 3 === 0) checkFocus(); drawDot(); }
           const face = [...found.faces].sort((a, b) => b.w * b.h - a.w * a.h)[0], chosen = coach.target?.face;
