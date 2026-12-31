@@ -1,32 +1,41 @@
-// Takes the photo by itself: lined up, held still and sharp for a moment. Pure rules, so tests/auto.test.mjs can check them.
+// Takes the photo by itself: lined up, and still and sharp enough for a moment. Pure rules, so tests/auto.test.mjs can check them.
 // Google's Photobooth works the same way: it waits for a steady camera, throws out blurred frames and shows what it is waiting for.
+//
+// A hand is never quite still, and zoom makes every tremble look bigger. So a wobble pauses the wait instead of starting it again,
+// zoom is taken into account, and the longer a picture is lined up the less still it has to be. A blurred result is taken again (clearer() in view.js).
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function createAuto({ hold = 900, rest = 1500 } = {}) {
-  let since = null, last = -Infinity, armed = true, steady = false, shaky = null, off = null, sharps = [];
-  const clear = () => { since = null; shaky = null; };
+  let p = 0, seen = null, up = null, last = -Infinity, armed = true, steady = false, shaky = null, off = null, sharps = [];
+  const clear = () => { p = 0; shaky = null; up = null; };
   return {
     /** False right after a photo, until there is something new to take. */
     get armed() { return armed; },
-    reset() { clear(); armed = true; last = -Infinity; steady = false; sharps = []; },
+    reset() { clear(); armed = true; last = -Infinity; steady = false; sharps = []; seen = null; },
     /** One photo per picture: the next one needs a new view, a new pose or a new start. */
     taken(now) { clear(); armed = false; last = now; sharps = []; },
     /**
-     * look: { ok: the coach is happy, busy: a menu is open, shake: degrees per second or null without a sensor,
+     * look: { ok: the coach is happy, busy: a menu is open, shake: degrees per second or null without a sensor, zoom,
      *         moved: how far the picture shifted since the last look, in 1/32 of its width, changed: from the last photo, sharp: 0-1, slow: nothing to recognise, so wait longer }
      * → { p: 0-1 how far along, fire, why: 'still' when only the shaking is in the way }
      */
     update(look, now) {
-      const { ok, busy = false, shake = null, moved = 0, changed = 1, sharp = 1, slow = false } = look;
-      // A little easier to stay steady than to become it, so a small wobble doesn't start the wait again.
-      const s = steady ? 6 : 4, m = (shake === null ? .2 : .28) * (steady ? 1.3 : 1); steady = (shake === null || shake < s) && moved < m;
-      sharps = [...sharps.filter(x => now - x.t < 3000), { t: now, v: sharp }];
-      // A plain wall or a dark room never looks crisp. Then "as sharp as it has been" is good enough.
-      const focused = sharp >= .12 || (sharps.length >= 5 && sharp >= Math.max(...sharps.map(x => x.v)) * .8);
+      const { ok, busy = false, shake = null, moved = 0, changed = 1, sharp = 1, slow = false, zoom = 1 } = look, dt = clamp(now - (seen ?? now), 0, 700); seen = now;
       if (ok) off = null; else off ??= now;   // one look that wavers is not a new picture
       if (!armed && now - last > rest && (changed > .035 || (off !== null && now - off > 800))) armed = true;
-      if (busy || !ok || !armed || now - last < rest) { clear(); return { p: 0, fire: false, why: null }; }
-      if (!steady || !focused) { since = null; shaky ??= now; return { p: 0, fire: false, why: !steady && now - shaky > 700 ? 'still' : null }; }
-      shaky = null; since ??= now; const p = Math.min(1, (now - since) / (slow ? hold * 2.8 : hold));
-      return { p, fire: p >= 1, why: null };
+      if (busy || !armed || now - last < rest || (off !== null && now - off > 600)) { clear(); return { p: 0, fire: false, why: null }; }
+      if (!ok) return { p, fire: false, why: null };
+      const begun = up !== null; up ??= now;
+      // Strict for the first second, then more and more forgiving. A picture seen after a longer pause or through a longer lens shifts further.
+      const ease = clamp((now - up - 1000) / 2500, 0, 1), far = clamp(dt / 150, 1, 3) * Math.max(1, zoom) ** .8, slack = steady ? 1.3 : 1;
+      const turns = shake === null ? 0 : shake / ((5 + 5 * ease) * slack), shifts = moved / (((shake === null ? .24 : .32) + .3 * ease) * far * slack), wild = Math.max(turns, shifts);
+      steady = wild < 1;
+      sharps = [...sharps.filter(x => now - x.t < 3000), { t: now, v: sharp }];
+      // A plain wall or a dark room never looks crisp. Then "about as sharp as it has been" is good enough.
+      const focused = sharp >= .12 || (sharps.length >= 5 && sharp >= Math.max(...sharps.map(x => x.v)) * (.8 - .35 * ease));
+      const step = begun ? dt / (slow ? hold * 2.8 : hold) : 0;
+      if (!steady) { shaky ??= now; p = wild > 2 ? 0 : Math.max(0, p - step * .5); return { p, fire: false, why: now - shaky > 700 ? 'still' : null }; }
+      shaky = null; if (focused) p = Math.min(1, p + step);
+      return { p, fire: focused && p >= .999, why: null };
     },
   };
 }

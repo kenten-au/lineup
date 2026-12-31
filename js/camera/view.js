@@ -339,9 +339,10 @@ export async function render(root, { id, query }) {
   /** Lined up, still and sharp for a moment: take it. A ring fills up meanwhile, so it never comes as a surprise. */
   function autoLook(m, see, settling) {
     const need = coach.style.coach.target !== 'none' || style.any, lost = S.vision === 'failed', b = S.target?.box, now = performance.now();
-    const ok = !!m && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
-    const r = auto.update({ ok, slow: !need || lost, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
-      busy: settling || !!S.zoomPlan?.to || now - S.zoomedAt < 900 || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
+    // The light still settling, or a face lost for one look, only pauses the wait.
+    const ok = !!m && !settling && (m.ok ? coach.sure && (!need || !!S.target || lost) : lost && m.id === 'manual');
+    const r = auto.update({ ok, slow: !need || lost, zoom: session.zoom || 1, shake: see.shake, ...stillness.look(video), sharp: measure(video, b || (S.tap ? { x: S.tap.x - .07, y: S.tap.y - .05, w: .14, h: .1 } : undefined)).sharpness,
+      busy: !!S.zoomPlan?.to || now - S.zoomedAt < 900 || S.vision === 'loading' || S.more || S.tray !== 'zoom' || !!S.stopTimer || handoffDone() || S.light?.brightness < .04 || !!document.querySelector('dialog[open]') }, now);
     app.style.setProperty('--auto', r.p.toFixed(3)); if (r.fire) press(true); return r.why;
   }
   function setAuto(v) {

@@ -94,7 +94,7 @@ export function evaluate(see, style, prev = null, target = undefined) {
       if (light.clippedLight > more('bright', .35, -.07)) return say('bright', 'light', 'Point a little away from the brightest light', 'light');
     }
   }
-  if (c.steady && shake !== null && shake > (prev === 'still' ? 2.5 : 4)) return say('still', 'steady', 'Hold still. Lean on a wall or rest the phone', 'still');
+  if (c.steady && !skip.has('steady') && shake !== null && shake > (prev === 'still' ? 3.5 : 5)) return say('still', 'steady', 'Hold still. Lean on a wall or rest the phone', 'still');
 
   // 2. Distance
   const b = t?.box, closer = selfie ? 'Bring the phone closer' : 'Move closer', back = selfie ? 'Hold the phone further away' : 'Step back';
@@ -169,7 +169,7 @@ export function createCoach(style, { hold = 1200, need = 3, patience = 7000, sno
     update(see, now) {
       if (plain.scenes) follow(see.faces || []);
       // Some things can't be fixed, like the light in a room, or aren't wanted. Say it, wait, then help with the rest.
-      if (shown && ['light', 'find', 'level'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
+      if (shown && ['light', 'find', 'level', 'steady'].includes(shown.kind) && shown.id !== 'find' && now - since > patience) quiet.set(shown.kind, now + snooze);
       // Nothing recognised: ask once, then let them shoot instead of repeating it.
       if (shown?.id === 'find' && now - since > patience * .6) quiet.set('nobody', Infinity);
       const skip = new Set([...quiet].filter(([, until]) => until > now).map(([k]) => k));

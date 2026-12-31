@@ -13,23 +13,35 @@ const many = (l, n = 20) => Array(n).fill(l);
 test('it waits until the picture is lined up, still and sharp, and then for a moment more', () => {
   const at = run(createAuto(), many(good)); assert.ok(at >= 900 && at <= 1200, String(at));
   assert.equal(run(createAuto(), many({ ...good, ok: false }, 60)), null);
-  assert.equal(run(createAuto(), many({ ...good, shake: 9 }, 60)), null, 'shaking');
-  assert.equal(run(createAuto(), many({ ...good, moved: .6 }, 60)), null, 'something moves');
+  assert.equal(run(createAuto(), many({ ...good, shake: 20 }, 60)), null, 'swinging the phone around');
+  assert.equal(run(createAuto(), many({ ...good, moved: 1.4 }, 60)), null, 'something moves a lot');
   assert.equal(run(createAuto(), many({ ...good, busy: true }, 60)), null, 'a menu is open');
 });
-test('without a motion sensor the picture itself has to be still', () => {
-  assert.equal(run(createAuto(), many({ ...good, shake: null, moved: .27 }, 60)), null); assert.ok(run(createAuto(), many({ ...good, shake: null })) !== null);
+test('a normal hand is still enough, zoomed in too, with or without a motion sensor', () => {
+  const soon = (l, what) => { const at = run(createAuto(), many({ ...good, ...l }, 60)); assert.ok(at !== null && at < 2500, `${what}: ${at}`); };
+  soon({ shake: 4.5, moved: .28 }, 'one hand'); soon({ shake: 3, moved: .8, zoom: 5 }, '5x'); soon({ shake: 3, moved: .5, zoom: 2 }, '2x'); soon({ shake: null, moved: .22 }, 'no sensor');
 });
-test('one shake starts the wait again', () => {
-  const at = run(createAuto(), [...many(good, 5), { ...good, shake: 20 }, ...many(good)]); assert.ok(at >= 900 + 6 * 150, String(at));
+test('a restless hand waits longer, but not forever', () => {
+  const at = run(createAuto(), many({ ...good, shake: 8, moved: .4 }, 60)); assert.ok(at > 1500 && at < 6000, String(at));
+});
+test('a wobble pauses the wait, a real swing starts it again', () => {
+  const plain = run(createAuto(), many(good)), wobble = run(createAuto(), [...many(good, 5), { ...good, shake: 7.5 }, ...many(good)]), swing = run(createAuto(), [...many(good, 5), { ...good, shake: 40 }, ...many(good)]);
+  assert.ok(wobble > plain && wobble <= plain + 450, `${plain} ${wobble}`); assert.ok(swing >= 900 + 5 * 150, String(swing));
+});
+test('one look where the coach is unsure pauses it and never takes the photo', () => {
+  const at = run(createAuto(), [...many(good, 5), { ...good, ok: false }, ...many(good)]); assert.ok(at <= 1350, String(at));
+  assert.equal(run(createAuto(), [...many(good, 6), ...many({ ...good, ok: false }, 30)]), null);
+});
+test('a slow phone looks less often and still needs the full moment', () => {
+  const auto = createAuto(); let fired = null; for (let t = 0; t < 6000 && fired === null; t += 450) if (auto.update({ ...good, moved: .35 }, t).fire) fired = t; assert.ok(fired >= 900 && fired < 2000, String(fired));
 });
 test('it waits for focus, but a plain scene that is never crisp still gets its photo', () => {
-  const focusing = [.03, .05, .06, .08, .1].map(sharp => ({ ...good, sharp })), at = run(createAuto(), [...focusing, ...many(good)]); assert.ok(at >= 900 + 4 * 150, String(at));
+  const focusing = [.03, .05, .06, .08, .1].map(sharp => ({ ...good, sharp })), at = run(createAuto(), [...focusing, ...many(good)]); assert.ok(at >= 900 + 3 * 150, String(at));
   assert.ok(run(createAuto(), many({ ...good, sharp: .04 })) !== null);
   const auto = createAuto(); run(auto, many({ ...good, ok: false }, 6)); assert.equal(run(auto, many({ ...good, sharp: .05 }, 10), 900), null, 'it was sharper a moment ago');
 });
 test('it says why when only the shaking is in the way', () => {
-  const auto = createAuto(); let why = null; for (let t = 0; t < 1500; t += 150) why = auto.update({ ...good, shake: 12 }, t).why; assert.equal(why, 'still');
+  const auto = createAuto(); let why = null; for (let t = 0; t < 1500; t += 150) why = auto.update({ ...good, shake: 20 }, t).why; assert.equal(why, 'still');
 });
 test('the same picture is taken once; a new pose gets a new photo', () => {
   const auto = createAuto(), at = run(auto, many(good)); auto.taken(at);
