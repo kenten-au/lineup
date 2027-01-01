@@ -341,7 +341,7 @@ export async function render(root, { id, query }) {
           seen = found.faces.length > 0;   // nobody found: the next look searches harder, for a small face far away
           if (S.tap) { const p = tracker.step(video); if (p) S.tap = p; else S.tap = null; if (S.tap && ++looks % 3 === 0) checkFocus(); drawDot(); }
           const face = [...found.faces].sort((a, b) => b.w * b.h - a.w * a.h)[0], t = coach.target, chosen = t?.face;
-          const thing = !face && t?.box && ['object', 'pet', 'person'].includes(coach.style.coach.target) ? { x: t.box.x + t.box.w * .2, y: t.box.y + t.box.h * .2, w: t.box.w * .6, h: t.box.h * .6 } : null;   // its middle, without the background
+          const thing = t?.box && (['object', 'pet'].includes(coach.style.coach.target) || (!face && coach.style.coach.target === 'person')) ? { x: t.box.x + t.box.w * .2, y: t.box.y + t.box.h * .2, w: t.box.w * .6, h: t.box.h * .6 } : null;   // its middle, without the background
           S.light = measure(video, thing || (chosen && found.faces.length ? found.faces.reduce((a, f) => Math.hypot(f.x - chosen.x, f.y - chosen.y) < Math.hypot(a.x - chosen.x, a.y - chosen.y) ? f : a) : face));
           S.light.thing = null; if (thing) { S.light.thing = S.light.subject; S.light.subject = null; }
           if (S.ev && !S.evHard) for (const k of ['brightness', 'subject', 'thing']) if (S.light[k] !== null) S.light[k] = Math.min(1, S.light[k] * 2 ** (S.ev / 2.2));   // the coach judges what the photo will be

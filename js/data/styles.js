@@ -1,6 +1,7 @@
 // Shot styles: what to show, what to say and what the live coach should check.
 // coach.target: face | person | people | pet | object | none
 // coach.size: wanted height of the target as a share of the frame [min, max]
+// coach.top: how bright the whole picture may get before it is turned down (0 to 1, normally .5), when there is no subject to go by
 // coach.look: false = a turned face needs no extra space, because in a selfie the eyes stay on the lens
 // coach.place: thirds | centre | either | side      coach.pitch: 'down' = from straight above. 'level' and strictLevel only matter for the feedback after the shot and the level line.
 export const GROUPS = [{ id: 'food', name: 'Food and drinks' }, { id: 'people', name: 'People' }, { id: 'places', name: 'Places' }, { id: 'things', name: 'Things and animals' }];
@@ -70,7 +71,7 @@ export const STYLES = [
     steps: ['Get down to the same height as your subject.', 'Move closer until it fills about half the frame, and stop when it goes blurry.', 'Move sideways until the background is plain.', 'Shade it with your body if the sun is harsh.', 'Wait for the wind to stop, then shoot.'],
     mistakes: ['Shooting straight down from standing height.', 'Getting so close that the phone can\'t focus.', 'A busy background right behind it.'],
     flash: 'avoid', flashTip: 'Flash makes petals and leaves shiny. Soft daylight is better.',
-    coach: { target: 'object', size: [.4, .85], place: 'either', pitch: 'any', light: 'scene' } }),
+    coach: { target: 'object', size: [.4, .85], place: 'either', pitch: 'any', light: 'scene', top: .45 } }),
   S('architecture', 'Buildings', 'places', {
     blurb: 'Straight lines, symmetry and strong shapes.',
     shots: { symmetry: 'architecture', leading: 'architecture-leading', spiral: 'architecture-spiral', thirds: 'architecture-thirds' }, principles: ['symmetry', 'leading-lines', 'framing'], zoom: 1,
@@ -86,7 +87,7 @@ export const STYLES = [
     steps: ['Look for lines first: a road, a fence, a row of lights.', 'Stand where the lines point into the picture.', 'Wait for someone to walk into the open space.', 'Shoot when they reach a line crossing.', 'Be polite: if someone minds, delete it.'],
     mistakes: ['Lots going on, but no main subject.', 'Lines that lead out of the picture.', 'Shooting the instant you arrive, without waiting for a moment.'],
     flash: 'avoid', flashTip: 'Flash surprises strangers and flattens the light.',
-    coach: { target: 'none', pitch: 'level', light: 'scene' } }),
+    coach: { target: 'none', pitch: 'level', light: 'scene', top: .47 } }),
   S('food', 'Food', 'food', {
     blurb: 'Plates that look as good as they taste.',
     shots: { plate: 'food', layers: 'food-layers', thirds: 'food-thirds', triangle: 'food-triangle' }, principles: ['light', 'fill-frame', 'negative-space'], zoom: 1,
@@ -110,7 +111,7 @@ export const STYLES = [
     steps: ['Put the glass so a lamp or window is beside or behind it.', 'Get down to the height of the glass.', 'Move until the background is plain and dark.', 'Take it quickly, while the ice and foam still look fresh.'],
     mistakes: ['Shooting from above, so you only see the rim.', 'Bottles, phones and receipts behind the glass.', 'Your own reflection in the glass.'],
     flash: 'avoid', flashTip: 'Flash bounces off glass as a white spot. Turn the glass toward a lamp.',
-    coach: { target: 'object', things: 'drink', size: [.35, .85], place: 'either', pitch: 'any', light: 'drama' } }),
+    coach: { target: 'object', things: 'drink', size: [.35, .85], place: 'either', pitch: 'any', light: 'drama', top: .45 } }),
   S('dinner', 'Dinner with friends', 'food', {
     blurb: 'The people around the table, not just the plates.',
     shots: { dining: 'dinner', thirds: 'dinner-thirds', centre: 'dinner-centre' }, principles: ['light', 'layers', 'symmetry'], zoom: 1,
@@ -118,7 +119,7 @@ export const STYLES = [
     steps: ['Stand at the end of the table, so you see everyone\'s face.', 'Keep a little of the table in the front.', 'Ask them to lean in, or to raise their glasses.', 'Use the lamp above the table, not flash.', 'Take a few while they laugh. Those are the good ones.'],
     mistakes: ['Shooting across the table, so half of them have their backs to you.', 'Flash, which turns the room black and the faces white.', 'Waiting until the plates are empty and messy.'],
     flash: 'avoid', flashTip: 'Flash lights the nearest person and leaves the rest dark. Move closer to the lamp.',
-    coach: { target: 'people', size: [.07, .32], place: 'centre', inside: true, pitch: 'any', light: 'scene' } }),
+    coach: { target: 'people', size: [.07, .32], place: 'centre', inside: true, pitch: 'any', light: 'scene', top: .47 } }),
   S('cooking', 'Cooking', 'food', {
     blurb: 'Hands, steam and ingredients, halfway through.',
     shots: { hands: 'cooking', centre: 'cooking-centre' }, principles: ['light', 'fill-frame', 'layers'], zoom: 1,
@@ -150,7 +151,7 @@ export const STYLES = [
     steps: ['Find a light source to build the photo around.', 'Lean on a wall or rest the phone on something.', 'Use the 3-second timer so your tap doesn\'t shake it.', 'Stay on 1x, which has the best lens for the dark.', 'For very dark scenes, use Night mode in your phone\'s own camera and import the photo here.'],
     mistakes: ['Zooming in, which adds noise.', 'Shooting while walking.', 'Flash at a far-away view. It only lights the dust.'],
     flash: 'close-only', flashTip: 'Flash only helps for a person within two steps. It can\'t light a street or a skyline.',
-    coach: { target: 'none', pitch: 'level', light: 'night', steady: true } }),
+    coach: { target: 'none', pitch: 'level', light: 'night', top: .28, steady: true } }),
   S('drama', 'Light and shadow', 'places', {
     blurb: 'One strong light on your subject, and quiet dark around it.',
     shots: { triangle: 'drama-triangle', thirds: 'drama-thirds', centre: 'drama-centre', frame: 'drama-frame' }, principles: ['light', 'silhouette', 'framing', 'negative-space'], zoom: 1,
@@ -158,6 +159,6 @@ export const STYLES = [
     steps: ['Find one strong light: a window, a doorway, a street lamp or sun through trees.', 'Turn off or move away from other lights, so the rest goes dark.', 'Put your subject in the light, with the dark part behind them.', 'Tap the subject, then slide your finger down until the bright part shows detail again.', 'Afterwards, open Light and color and try the Light beam look.'],
     mistakes: ['Light everywhere, so nothing stands out.', 'Bright parts that turn plain white. Slide the brightness down.', 'Shadows so black that the whole picture looks empty.'],
     flash: 'avoid', flashTip: 'Flash fills the shadows and flattens the picture.',
-    coach: { target: 'none', pitch: 'any', light: 'drama' } }),
+    coach: { target: 'none', pitch: 'any', light: 'drama', top: .34 } }),
 ];
 export const styleById = id => id === 'any' ? ANY : STYLES.find(s => s.id === id);

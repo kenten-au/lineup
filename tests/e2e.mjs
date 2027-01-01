@@ -99,7 +99,7 @@ await Promise.all([
     ['brightness is easy to turn down, and the photo gets it', async () => {
       await a.goto(base + '?b#/camera/drama'); await live(a); await a.waitForTimeout(800);
       const f = await a.locator('.cam-finder').boundingBox(), x = f.x + f.width / 2, y = f.y + f.height * .4; assert.ok(f.width >= 430, `the picture is only ${f.width} px wide`);
-      await a.mouse.click(x, y); await a.locator('.cam-dot').waitFor({ state: 'attached' }); await a.mouse.move(x, y); await a.mouse.down(); await a.mouse.move(x, y + 15); await a.mouse.up(); assert.equal(await a.locator('.cam-dot.cam-lit').count(), 0, 'a finger that slips must not change the brightness');
+      await a.mouse.click(x, y); await a.locator('.cam-dot').waitFor({ state: 'attached' }); await a.mouse.move(x, y); await a.mouse.down(); await a.mouse.move(x, y + 15); await a.mouse.up(); assert.equal(await a.locator('[aria-label="Brightness: automatic"]').count(), 1, 'a finger that slips must not change the brightness');
       const drag = async dy => { const d = await a.locator('.cam-dot').boundingBox(), X = d.x + d.width / 2, Y = d.y + d.height / 2; await a.mouse.move(X, Y); await a.mouse.down(); await a.mouse.move(X, Y + dy, { steps: 8 }); await a.mouse.up(); };
       await drag(-150); await a.getByRole('button', { name: /^Brightness: \+/ }).waitFor(); await a.mouse.click(x, y); await a.getByRole('button', { name: /^Brightness: \+/ }).waitFor({ state: 'detached' });   // the next tap undoes it
       await drag(190);

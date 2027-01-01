@@ -70,14 +70,24 @@ export const HOLD_STILL = { type: 'badge', icon: 'hand', word: 'Hold still' };
 /** Where the light should be, in stops, for a picture without any change. The numbers come from about 500 professional photos: their
  *  subjects sit around .4 and three out of four stay under .55, while a phone likes everything bright. So a bright subject comes down a
  *  little, and only a face or a thing that is lost in front of a bright background goes up, by less.
- *  Changes under a quarter stop are left out, so in practice a face is turned down from about .55. */
-function wanted({ whole, face, thing, white }, coach, own) {
-  const want = coach.light, up = (b, to, most) => Math.min(white > .15 ? most * .75 : most, 2.2 * Math.log2(to / Math.max(b, .02)) * .6), down = (b, from, most) => Math.max(-most, 2.2 * Math.log2(from / b) * .6);
-  if (want === 'night') return 0;
-  if (want === 'drama') return own ? -Math.min(1, white * 12) : 0;
-  if (want === 'face' && face !== null) return face < .22 || (face < .28 && whole - face > .16) ? up(face, .3, .4) : face > .48 ? down(face, .48, .5) : 0;
-  if (thing !== null) return thing < .22 && whole - thing > .16 ? up(thing, .3, .3) : thing > .5 ? down(thing, .5, .5) : 0;
-  return whole > .5 && (own || white < .15) ? down(whole, .5, .3) : 0;   // a burnt-out sky has nothing to bring back: darker only makes it gray
+ *  Without a subject the whole picture counts, and how bright it may be depends on the kind (coach.top): a night has to stay a night.
+ *  Changes under a quarter stop are left out, so in practice a face is turned down from about .55. lit: it is already turned up. */
+function wanted({ whole, face, thing, white, contrast }, { coach, any }, own, lit) {
+  const top = coach.top ?? .5, moody = coach.light === 'night' || coach.light === 'drama', blank = white > .15;
+  const up = (b, to, most) => Math.min(blank ? Math.max(.26, most * .75) : most, 2.2 * Math.log2(to / Math.max(b, .02)) * .6), down = (b, from, most) => b > from ? Math.max(-most, 2.2 * Math.log2(from / b) * .6) : 0;
+  if (face !== null && ['face', 'person', 'people'].includes(coach.target)) return face < .22 || (face < .28 && whole - face > .16) ? up(face, .3, coach.light === 'face' ? .4 : .3) : down(face, .48, .5);
+  if (moody) {   // never brighter: the dark is the point. Where the camera itself can do it, the lamps get their detail back
+    const calm = thing === null ? down(whole, top, white > .05 ? .3 : .4) : down(thing, .5, .5);
+    return own && coach.light === 'drama' ? Math.min(calm, -Math.min(1, white * 12)) : calm;
+  }
+  if (thing !== null) return thing < .22 && whole - thing > .16 ? up(thing, .3, .3) : down(thing, .5, .5);
+  // A view has no subject to wait for. Dark all over, or dark under a sky that is plain white anyway: a little brighter. Dark with bright parts, like lit windows, is a choice and stays dark.
+  if (coach.target === 'none' && !any) {
+    const ground = (whole - white) / (1 - Math.min(white, .9));
+    if (blank && ground < .24) return up(ground, .3, .3);
+    if (whole < .17 && contrast < (lit ? .15 : .12)) return up(whole, .22, .3);
+  }
+  return own || !blank ? down(whole, top, .3) : 0;   // a burnt-out sky has nothing to bring back: darker only makes it gray
 }
 /**
  * Brightness that looks after itself: one small step per look, toward what the subject needs. A tap on an empty spot is not a subject.
@@ -86,7 +96,7 @@ function wanted({ whole, face, thing, white }, coach, own) {
 export function autoLight(ev, light, style, own = false) {
   if (!light) return ev;
   const k = 2 ** (ev / 2.2), raw = v => v === null || v === undefined ? null : v / k;
-  let goal = wanted({ whole: raw(light.brightness), face: raw(light.subject), thing: raw(light.thing), white: light.clippedLight }, style.coach, own);
+  let goal = wanted({ whole: raw(light.brightness), face: raw(light.subject), thing: raw(light.thing), white: light.clippedLight, contrast: light.contrast }, style, own, ev > 0);
   if (Math.abs(goal) < (ev ? .15 : .25)) goal = 0;   // too little to see is not worth a change
   const gap = goal - ev; if (Math.abs(gap) < (goal ? .15 : .05)) return ev;
   return Math.round((ev + Math.sign(gap) * .1) * 10) / 10;
