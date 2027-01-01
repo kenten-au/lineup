@@ -21,7 +21,7 @@ export async function render(root) {
     h('p', {}, 'If the camera stays black or you tapped Don\'t Allow:'),
     steps(['In Safari, open Lineup and tap the page menu button in the address bar.', 'Open the settings for this website and set Camera to Allow.', 'Reload the page.']),
     h('p', {}, 'If that isn\'t there, open the Settings app, find Safari, then Camera, and choose Ask or Allow.'),
-    h('p', { class: 'quiet' }, 'The Home Screen version may ask each time you open it. Tap Allow.'));
+    h('p', { class: 'quiet' }, 'iPhone may ask again each time you open Lineup. With Camera set to Allow for this website, Safari stops asking. Motion, for the level, is asked each time.'));
   const light = more('Focus and brightness', h('p', {}, 'Tap your subject to put a box on it. The box says "Sharp" when the phone has focused. Lineup sets the brightness for your subject by itself, a little darker than the phone would. To change it, put your finger on the box and slide up for brighter or down for darker, or use the Brightness button at the top. Tap again to undo a slide.'),
     h('p', {}, 'Safari doesn\'t let a web page set the iPhone\'s focus or exposure. The phone focuses by itself, and Lineup applies your brightness to the full-size photo right after the shot. The original is kept. If the sky or a lamp is already plain white, it can\'t be brought back, so take those with the phone\'s own Camera and import them.'));
   const android = more('Camera access on Android',

@@ -18,7 +18,7 @@ import { recentKind, rememberShot } from '../guide/common.js';
 import { createAutoZoom } from './zoom.js';
 import { createTracker } from './track.js';
 import { createSession } from './session.js';
-import { askMotion, motionNeedsTap, watchMotion } from './motion.js';
+import { askMotion, motionNeedsTap, motionOpen, watchMotion } from './motion.js';
 import { importButton, cameraAppButton, problemScreen } from './problems.js';
 import { momentById, runOf, keepRun, nextShot, shotURL } from '../data/moments.js';
 import { NEW_EDIT } from '../photos/looks.js';
@@ -108,6 +108,7 @@ export async function render(root, { id, query }) {
     if (!S.opened && !moment && !kindFound && (own.any || !settings().kindTapped)) app.querySelector('.cam-kind')?.classList.add('cam-pulse');   // until someone has found it; and always while nothing is chosen
     S.opened = true; S.openedAt = performance.now(); auto.reset(); stillness.reset(); ui.shutter.disabled = false; shown = ''; ui.say.textContent = helping() && written() ? own.steps[0] : ''; setLight(S.ev, true);
     coach.reset(); keepAwake(); startLoop();
+    if (!moment && !handoff && !settings().kindAsked) return firstChoice();
     if (S.auto && !own.any && !settings().autoTold) { setSetting('autoTold', true); note('Hold still. Lineup zooms and takes the photo.'); }
   }
   async function reopen() {
@@ -117,8 +118,6 @@ export async function render(root, { id, query }) {
   /** Back from another app, or a photo has just finished: make sure the live view and the coach are running. */
   function resume() { if (S.gone || !ui || document.hidden || opening || handoffDone()) return; if (!session.live) reopen(); else if (!looping) startLoop(); }
   async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); if (S.gone) wake?.release(); } catch { /* low battery mode */ } }
-  /** iPhone only lets a page ask for its motion sensors from a tap. Any tap on these buttons will do, and it asks once. */
-  function senses() { if (motionNeedsTap()) askMotion().then(ok => { if (ok && !S.gone) startMotion(); }); }
   function startMotion() { motion ||= watchMotion(() => session.selfie, drawLevel); }
 
   // ---------- Camera screen ----------
@@ -129,7 +128,7 @@ export async function render(root, { id, query }) {
     const say = h('p', { class: 'cam-say', role: 'status', 'aria-live': 'polite' });
     const shutter = h('button', { type: 'button', class: 'cam-shutter', 'aria-label': 'Take photo', onclick: press }, h('i'));
     const tray = h('div', { class: 'cam-tray' }), thumb = h('a', { class: 'cam-thumb', hidden: true });
-    const levelAsk = h('button', { type: 'button', class: 'chip cam-ask', hidden: true, onclick: async () => { levelAsk.hidden = true; needsAsk = false; if (await askMotion()) startMotion(); else toast('The level stays off. You can allow motion next time you open the camera.'); drawTools(); } }, icon('ruler'), 'Turn on level');
+    const levelAsk = h('button', { type: 'button', class: 'chip cam-ask', hidden: true, onclick: async () => { levelAsk.hidden = true; needsAsk = false; if (await askMotion()) startMotion(); else toast('The level stays off. To allow motion, close Lineup, open it again and tap Level.'); drawTools(); } }, icon('ruler'), 'Turn on level');
     ui = { signs, guide, ghost, level, dot, sunMark, focusWord, count, blink, finder, say, shutter, tray, thumb, levelAsk, tools: h('div', { class: 'cam-tools' }), side: h('div', { class: 'cam-side' }) };
     ui.stage = h('div', { class: 'cam-stage' }, finder);
     if (handoff) {
@@ -147,11 +146,10 @@ export async function render(root, { id, query }) {
       ui.voiceBtn = h('button', { type: 'button', class: 'cam-tool', onclick: () => { const v = !settings().voice; setSetting('voice', v); if (v) { unlockVoice(); speak('Voice help is on'); } else window.speechSynthesis?.cancel(); drawTools(); } });
       ui.lightBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-expanded': 'false', onclick: () => openTray('light') });
       ui.moreBtn = h('button', { type: 'button', class: 'cam-tool cam-more', 'aria-expanded': 'false', 'aria-label': 'More camera controls', onclick: () => { S.more = !S.more; if (!S.more && S.tray !== 'zoom') { S.tray = 'zoom'; drawTray(); } drawTools(); } });
-      ui.moreBtn.addEventListener('click', senses);
       ui.title = moment ? h('p', { class: 'cam-title' }, h('strong', {}, moment.shots[step].name), h('span', {}, `${step + 1} of ${moment.shots.length}`))
-        : h('div', { class: 'cam-title' }, ui.kindBtn = h('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: e => { e.currentTarget.classList.remove('cam-pulse'); kindFound = true; setSetting('kindTapped', true); senses(); kindSheet(own.id, k => { senses(); if (k !== own.id) swap(k); }); } }));
+        : h('div', { class: 'cam-title' }, ui.kindBtn = h('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: e => { e.currentTarget.classList.remove('cam-pulse'); kindFound = true; setSetting('kindTapped', true); kindSheet(own.id, k => { if (k !== own.id) swap(k); }); } }));
       drawKind();
-      ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { senses(); setAuto(!S.auto); } }, h('span', {}, 'Auto shoot'));
+      ui.autoBtn = h('button', { type: 'button', class: 'cam-auto-btn', onclick: () => { setAuto(!S.auto); } }, h('span', {}, 'Auto shoot'));
       ui.howBtn = h('button', { type: 'button', class: 'cam-tool', 'aria-haspopup': 'dialog', onclick: () => howSheet(style) }); tool(ui.howBtn, 'circle-help', 'How to', 'How to take this photo', false);
       ui.tools.append(moment ? iconBtn('x', 'Close the camera', leave) : iconBtn('menu', 'Menu', () => menuSheet(), { 'aria-haspopup': 'dialog' }), ui.title, ui.lightBtn, ui.flashBtn, ui.timerBtn, ui.levelBtn, ui.voiceBtn, ui.moreBtn);
       // The example is always in view, so nobody has to look for it.
@@ -184,7 +182,7 @@ export async function render(root, { id, query }) {
   function nextFlash() { S.flash = { off: 'auto', auto: 'on', on: 'off' }[S.flash]; drawTools(); note(advice().text); }
   async function switchCamera() {
     if (session.busy || S.shooting || S.stopTimer || opening) return;
-    const next = session.facing === 'user' ? 'environment' : 'user'; senses();
+    const next = session.facing === 'user' ? 'environment' : 'user';
     // The front camera is for selfies, so the help changes with it.
     if (!moment && own.any && next === 'user') return swap('selfie'); if (!moment && style.facing === 'user' && next === 'environment') return swap('any');
     ui.flipBtn.disabled = ui.shutter.disabled = true; auto.reset(); stillness.reset();
@@ -549,20 +547,31 @@ export async function render(root, { id, query }) {
   on(window, 'pageshow', e => { if (e.persisted) resume(); });
   on(window, 'keydown', e => { if (e.key === ' ' && ui && !e.target.closest('button,a,input,dialog')) { e.preventDefault(); press(); } });
 
-  /** First use: one question before the camera, and before the phone asks for permission. Closing it means "any photo". */
+  /** First use: one question, over the camera. Closing it means "any photo". */
   function firstChoice() {
-    let picked = false; const done = k => { picked = true; setSetting('kindAsked', true); if (k === own.id) begin(); else swap(k); };
+    let picked = false; const done = k => { picked = true; setSetting('kindAsked', true); if (k !== own.id) swap(k); };
     kindSheet(null, done, true).closed.then(() => { if (!picked && !S.gone) done('any'); });
   }
-  const begin = () => { if (!moment) rememberShot({ id: own.id, overlay: S.overlay, flip: S.flip }); start(false); };
+  /** Everything the phone has to ask, it asks here, so nothing interrupts later. iPhone only lets a page ask for motion from a tap,
+   *  and forgets the answer when Safari closes, so there it takes one tap each time Lineup opens. */
+  async function begin() {
+    if (!moment) rememberShot({ id: own.id, overlay: S.overlay, flip: S.flip });
+    const first = !settings().welcomed, moves = (settings().level || settings().coachLive) && !settings().motionNo && await motionOpen();
+    if (S.gone) return; if (!first && !moves) return start(false);
+    const why = (ic, name, text) => h('li', {}, icon(ic), h('span', {}, h('strong', {}, name), text));
+    const startBtn = h('button', { type: 'button', class: 'btn primary wide', onclick: () => { startBtn.disabled = true; navigator.storage?.persist?.().catch(() => {}); start(true); } }, icon('camera'), 'Start');
+    app.replaceChildren(h('div', { class: 'cam-panel cam-open' }, h('div', { class: 'cam-panel-top' }, moment ? iconBtn('x', 'Close', leave) : iconBtn('menu', 'Menu', () => menuSheet(), { 'aria-haspopup': 'dialog' })),
+      h('div', { class: 'cam-open-text' }, h('h1', {}, 'Tap Start, then Allow'),
+        h('ul', { class: 'cam-why' }, moves && why('ruler', 'Motion', 'Checks that the phone is level and still'), why('camera', 'Camera', 'Shows your picture on the screen')),
+        h('p', { class: 'small quiet' }, 'Your photos stay on this phone.')), startBtn));
+  }
   if (styleById(id) && !settings().kindAsked) setSetting('kindAsked', true);
   if (handoff) handoffSetup();
   else if (isDesktop()) desktopFirst();
-  else if (!moment && !settings().kindAsked) firstChoice();
   else begin();
 
   return () => {
-    S.gone = true; S.stopTimer?.(); stopLoop(); session.close(); motion?.stop(); tracker.stop(); wake?.release?.().catch?.(() => {});
+    S.gone = true; S.stopTimer?.(); stopLoop(); session.park(); motion?.stop(); tracker.stop(); wake?.release?.().catch?.(() => {});
     window.speechSynthesis?.cancel(); if (thumbUrl) URL.revokeObjectURL(thumbUrl); bin.forEach(f => f()); document.body.classList.remove('cam-on'); ui = null;
   };
 }

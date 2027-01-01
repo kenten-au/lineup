@@ -31,7 +31,7 @@ export function explain(e) {
     : { title: 'Open Lineup in your browser', text: 'This page is open somewhere that may block the camera. Use the menu to open it in Chrome or Safari.' };
   switch (e?.name) {
     case 'NotAllowedError': case 'SecurityError': return iPhone()
-      ? { title: 'Allow the camera', text: 'Tap the page menu in the address bar, choose the website settings, and set Camera to Allow. You can also go to Settings > Apps > Safari > Camera. Then try again.' }
+      ? { title: 'Lineup needs the camera', text: 'Tap Try again, then Allow. If your phone doesn\'t ask, tap the page menu in the address bar, choose the website settings and set Camera to Allow. You can also go to Settings > Apps > Safari > Camera.' }
       : { title: 'Allow the camera', text: 'Tap the icon beside the web address, set Camera to Allow, then try again.' };
     case 'NotFoundError': case 'OverconstrainedError': return { title: 'No camera found', text: 'Connect a camera and try again, or import photos you already have.' };
     case 'NotReadableError': case 'AbortError': return { title: 'The camera is busy', text: 'Another app or tab may be using it. Close that one, then try again.' };
@@ -40,6 +40,7 @@ export function explain(e) {
 }
 export function problemScreen(e, styleId, retry) {
   const { title, text } = explain(e);
+  if (e?.name === 'NotAllowedError' && iPhone()) retry = () => location.reload();   // Safari remembers a no until the page is opened again
   return h('div', { class: 'cam-panel' }, h('div', { class: 'cam-panel-top' }, iconBtn('x', 'Close', () => go('#/photos'))), h('h1', {}, title), h('p', {}, text),
     h('div', { class: 'stack tight' }, h('button', { type: 'button', class: 'btn primary wide', onclick: retry }, icon('camera'), 'Try again'), importButton(styleId, { cls: 'btn wide' }), cameraAppButton(styleId, 'btn wide')),
     h('p', { class: 'small quiet' }, 'For the best quality, take photos in your camera app and import them here afterwards.'));

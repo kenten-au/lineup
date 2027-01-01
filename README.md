@@ -54,7 +54,7 @@ A browser can clear stored data when space runs low or a site isn't used for a w
 
 | | iPhone (Safari) | Android (Chrome) |
 |---|---|---|
-| Camera permission | May be asked again each time, including in the Home Screen version | Usually remembered |
+| Permissions | Camera and motion are both asked at the opening, after one tap on Start. iPhone may ask again each time Lineup opens | Camera and motion, asked once at the first opening |
 | Install | Share, then Add to Home Screen | Browser menu, then Install or Add to Home screen |
 | Home Screen storage | Separate from Safari's, so photos don't carry over | Shared with Chrome |
 | Focus and brightness | Safari has no control for web pages, so the phone focuses by itself and Lineup applies the brightness to the full-size photo after the shot. The subject decides how much: from -0.5 to +0.4 stops, with limits taken from about 500 professional photos | Set on the camera itself where Chrome offers it |

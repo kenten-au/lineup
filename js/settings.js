@@ -2,6 +2,7 @@
 const KEY = 'lineup.settings';
 export const DEFAULTS = {
   welcomed: false,
+  motionNo: false,         // motion was refused, so the opening screen doesn't ask for it again
   kindAsked: false,        // the camera has asked once what kind of picture it is for
   kindTapped: false,       // someone found the button for it at the top of the camera, so it needn't pulse any more
   goal: 'mine',            // where Lineup opens on a phone: 'posts' = Create, anything else = the camera

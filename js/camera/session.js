@@ -11,8 +11,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('The camera took too long')), ms); })]).finally(() => clearTimeout(t)); };
 const stopAll = s => s?.getTracks().forEach(t => t.stop());
 
+let parked = null;
+/** The camera the last screen left running, if it is the right one. Otherwise it is switched off. */
+function unpark(want) {
+  const p = parked; parked = null; if (!p) return null; clearTimeout(p.timer);
+  if (p.facing === want && p.stream.getVideoTracks()[0]?.readyState === 'live') return p;
+  stopAll(p.stream); return null;
+}
 export function createSession(video, { onChange = () => {}, onEnded = () => {} } = {}) {
-  let stream = null, track = null, shooter = null, photoCaps = null, facing = 'environment', zoom = null, token = 0, busy = null, closing = false, line = Promise.resolve(), wanted = null, viaTorch = false;
+  let stream = null, track = null, shooter = null, photoCaps = null, facing = 'environment', zoom = null, token = 0, busy = null, closing = false, line = Promise.resolve(), wanted = null, viaTorch = false, normal = null;
   const caps = () => { try { return track?.getCapabilities?.() || {}; } catch { return {}; } };
   const conf = () => { try { return track?.getSettings?.() || {}; } catch { return {}; } };
   /** Constraint changes run strictly one after another. */
@@ -21,7 +28,7 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
   async function open(want = facing, startZoom = zoom) {
     const mine = ++token; shut(); facing = want;
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('No camera access'), { name: 'NotSupportedError' });
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: want }, width: { ideal: 4032 }, height: { ideal: 3024 } } });
+    const kept = unpark(want), s = kept?.stream || await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: want }, width: { ideal: 4032 }, height: { ideal: 3024 } } });
     if (mine !== token) { stopAll(s); return false; }
     stream = s; track = s.getVideoTracks()[0];
     track.addEventListener('ended', () => { if (stream === s) onEnded(); });
@@ -37,8 +44,9 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
       if (mine === token) await matchShape();
       if (mine !== token) return false;
     }
-    const z = caps().zoom; zoom = z ? conf().zoom ?? 1 : null;
-    if (z && startZoom) await setZoom(startZoom).catch(() => {});
+    const z = caps().zoom; zoom = z ? conf().zoom ?? 1 : null; normal = kept ? kept.normal : zoom;
+    if (kept && (caps().focusMode || []).includes('continuous')) apply({ focusMode: 'continuous' }).catch(() => {});   // forget what the last screen focused on
+    const to = startZoom || (kept ? normal : null); if (z && to) await setZoom(to).catch(() => {});
     onChange(); return mine === token;
   }
   /** Some phones preview 16:9 but save 4:3. Ask for a preview in the photo's shape, so the edges on screen are the real edges. */
@@ -48,6 +56,12 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     const t = track; await within(t.applyConstraints({ width: { ideal: w }, height: { ideal: h }, aspectRatio: { ideal: w / h } }), 2500).catch(() => {});
   }
   function shut() { const s = stream; stream = track = shooter = null; video.srcObject = null; stopAll(s); }
+  /** Leaving this screen: the next one can go on with the same camera. That is faster, and some iPhones ask for permission every time it opens. */
+  function park() {
+    if (busy || document.hidden || track?.readyState !== 'live') return close();
+    unpark(null); token++; parked = { stream, facing, normal, timer: setTimeout(unpark, 1200, null) }; stream = track = shooter = null; video.srcObject = null;
+  }
+  function close() { if (busy) { closing = true; return; } token++; shut(); }
   /** Only the newest zoom in a fast pinch is sent. */
   function setZoom(v) {
     const z = caps().zoom; if (!z) return Promise.resolve(null);
@@ -125,7 +139,7 @@ export function createSession(video, { onChange = () => {}, onEnded = () => {} }
     open, capture, setZoom, canFlash, setBrightness, focusAt,
     get ownBrightness() { return !!evRange(); },
     /** While a photo is being taken, the camera stays on until it has arrived. */
-    close() { if (busy) { closing = true; return; } token++; shut(); },
+    close, park,
     /** The person came back before the photo arrived. */
     keepOpen() { closing = false; },
     get live() { return !!track && track.readyState === 'live' && !track.muted; },

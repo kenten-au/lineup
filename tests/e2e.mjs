@@ -48,10 +48,20 @@ const [a, b, c, d] = await Promise.all([open(false), open(true), open(true), ope
 await d.addInitScript(place);
 await Promise.all([
   journey('shoot', [
-    ['the first time, the app asks what you are taking before it opens the camera', async () => {
-      await a.addInitScript(() => { const real = MediaDevices.prototype.getUserMedia; window.opened = 0; MediaDevices.prototype.getUserMedia = function (q) { window.opened++; return real.call(this, q); }; });
-      await a.goto(base); await a.waitForURL(/#\/camera$/); const ask = a.getByRole('dialog', { name: 'What are you taking?' }); await ask.waitFor(); await a.waitForTimeout(500);
-      assert.equal(await a.evaluate(() => window.opened), 0, 'the camera waits for the answer'); await ask.getByRole('button', { name: 'Food', exact: true }).click(); await a.waitForURL(/#\/camera\/food/); await live(a); await a.locator('.cam-kind.cam-pulse').waitFor();
+    ['the first time, one tap asks for everything, then the app asks what you are taking', async () => {
+      // Like an iPhone: motion needs a tap, and both questions are noted down in the order they come.
+      await a.addInitScript(() => { const real = MediaDevices.prototype.getUserMedia; window.opened = []; MediaDevices.prototype.getUserMedia = function (q) { window.opened.push('camera'); return real.call(this, q); };
+        if (!localStorage.getItem('android')) { const q = Permissions.prototype.query; Permissions.prototype.query = function (d) { return d.name === 'gyroscope' ? Promise.reject(new TypeError()) : q.call(this, d); }; }
+        if (!localStorage.getItem('android')) DeviceOrientationEvent.requestPermission = async () => { if (!navigator.userActivation.isActive) throw new Error('needs a tap'); window.opened.push('motion'); return localStorage.getItem('refuse') ? 'denied' : 'granted'; }; });
+      await a.goto(base); await a.waitForURL(/#\/camera$/); const begin = a.getByRole('button', { name: 'Start', exact: true }); await begin.waitFor(); await a.waitForTimeout(500);
+      assert.deepEqual(await a.evaluate(() => window.opened), [], 'nothing is asked before the tap'); await begin.click(); const ask = a.getByRole('dialog', { name: 'What are you taking?' }); await ask.waitFor(); await live(a);
+      assert.deepEqual(await a.evaluate(() => window.opened), ['motion', 'camera']); await ask.getByRole('button', { name: 'Food', exact: true }).click(); await a.waitForURL(/#\/camera\/food/); await live(a); await a.locator('.cam-shutter:enabled').waitFor();
+      await a.getByRole('button', { name: 'More camera controls' }).click(); assert.deepEqual(await a.evaluate(() => window.opened), ['motion', 'camera'], 'nothing is asked again, and the camera stays on for the next kind');
+    }],
+    ['someone who refuses motion is not asked at every opening', async () => {
+      await a.evaluate(() => localStorage.setItem('refuse', 1)); await a.goto(base + '?no'); await a.getByRole('button', { name: 'Start', exact: true }).click(); await live(a); assert.deepEqual(await a.evaluate(() => window.opened), ['motion', 'camera']);
+      await a.goto(base + '?no2'); await live(a); assert.deepEqual(await a.evaluate(() => window.opened), ['camera']);
+      await a.evaluate(() => { localStorage.setItem('android', 1); localStorage.removeItem('refuse'); const s = JSON.parse(localStorage.getItem('lineup.settings')); localStorage.setItem('lineup.settings', JSON.stringify({ ...s, motionNo: false })); });
     }],
     ['after that it opens straight on the camera', async () => {
       await a.evaluate(() => localStorage.removeItem('lineup.last')); await a.goto(base + '?again'); await a.waitForURL(/#\/camera$/); await live(a); assert.equal(await a.locator('dialog[open]').count(), 0); assert.equal(await a.getByRole('button', { name: 'Get started' }).count(), 0);

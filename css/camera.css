@@ -141,3 +141,7 @@ body.cam-on #toasts{bottom:calc(var(--safe-b) + 160px)}
 }
 @media (orientation:landscape) and (max-height:360px){.cam-tool{height:42px}.cam-tools{gap:0}.cam-shutter,.cam-handoff .cam-shutter{width:64px;height:64px}.cam-say,.cam-handoff .cam-say{font-size:1rem}}
 .cam .chip,.cam .chip svg{flex:none}
+/* Opening: the phone's own questions come here, all at once */
+.cam-open{min-height:100%;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;padding-bottom:24px}.cam-open-text{align-self:center;display:grid;gap:28px}.cam-open h1{font-size:clamp(2rem,9.5vw,2.75rem);line-height:1.05;text-wrap:balance}
+.cam-why{list-style:none;margin:0;padding:0;display:grid;gap:20px}.cam-why li{display:grid;grid-template-columns:32px 1fr;gap:16px;align-items:center}.cam-why svg{width:30px;height:30px;color:var(--marker)}.cam-why span{display:grid;color:var(--ink-2)}.cam-why strong{color:var(--ink);font-size:1.125rem}
+.cam-open .btn.primary{min-height:60px;font-size:1.1875rem}
